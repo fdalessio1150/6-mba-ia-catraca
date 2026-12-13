@@ -69,7 +69,7 @@ Dentro disso, a organização é flexível e simples. É a hexagonal simplificad
 - **meio:** testes de componente por contexto, feitos pela borda (entrada e saída), não pelas classes internas;
 - **topo:** testes e2e dos fluxos ponta a ponta, com tudo no ar.
 
-Teste de integração separado é opcional quando o e2e roda a stack inteira pela interface real (ex.: HTTP), porque ele cumpre esse papel. Atrasos simulados (ex.: de um gateway) ficam configuráveis no ambiente de testes, desde que o modo padrão siga a fonte.
+Quando o e2e roda a stack inteira pela interface real (ex.: HTTP), o teste de integração vira uma camada opcional: não é descartado, e entra onde o e2e não alcança ou fica caro. Atrasos simulados (ex.: de um gateway) ficam configuráveis no ambiente de testes, desde que o modo padrão siga a fonte.
 
 **Onde serve:** projeto com regra de negócio própria.
 
@@ -87,6 +87,7 @@ Teste de integração separado é opcional quando o e2e roda a stack inteira pel
 **Como aplicar, em ordem de preferência:**
 1. O estado aparece no próprio domínio (ex.: o status de um pedido).
 2. Logs com um identificador que acompanha a entrada de ponta a ponta.
-3. Uma rota de inspeção, só onde o domínio não mostra o estado (ex.: uma resposta que chegou e foi ignorada de propósito), ligada por configuração e desligada fora do ambiente de testes.
+3. Métricas por etapa: quantos itens estão em cada estado e quanto cada etapa demora.
+4. Uma rota de inspeção, só onde o domínio não mostra o estado (ex.: uma resposta que chegou e foi ignorada de propósito), ligada por configuração e desligada fora do ambiente de testes.
 
 **Onde não serve:** fluxo síncrono simples, em que a resposta já mostra o resultado.
