@@ -353,7 +353,8 @@ graph LR
   - mostrar na vitrine quantas vagas restam;
   - mudar data ou local de evento com vendas, estornando e avisando quem comprou;
   - editar dados como a descrição depois do início do evento;
-  - lista dos ingressos do evento na página de gestão.
+  - lista dos ingressos do evento na página de gestão;
+  - fila de espera virtual antes da compra e lotação dividida em lotes, para evento grande com pico de vendas (arquitetura, D4).
 - Tudo o que o rascunho lista em "Fora de escopo": deploy, gateway real, e-mail e notificações, app mobile e qualidade visual, cadastro de organizador, mais de um ingresso por compra, mapa de assentos, cancelamento ou transferência pelo participante, tempo real e fuso horário.
 - Voltar um evento publicado para rascunho (A3).
 - Desfazer um check-in; avisar participantes sobre mudança de data ou local (e-mail e notificações estão fora de escopo).
@@ -370,6 +371,6 @@ graph LR
 - F04, F05: testar RN-03 exige um evento com data de início já passada, que R01 não deixa criar pela tela.
 - F06: código do check-in tolerante a minúsculas e espaços nas pontas.
 - F03: testar RN-05 exige um evento com data de início já passada, como RN-03.
-- F04: na concorrência, o usuário prefere o simples: lock otimista com retry de 3 vezes. Condição do desafio: a rajada dá exatamente 5 × 202 e 25 × 409, sempre. Todas as compras do evento disputam o mesmo contador de vagas, então 3 retries podem não bastar. O usuário também hesita em deixar a garantia só para o banco e quer, na arquitetura, um estudo do problema com 3 opções (ex.: operação condicional no banco, Redis), com custo de cada uma, para decidir.
+- F04: concorrência decidida na arquitetura (D4). Condição do desafio: a rajada dá exatamente 5 × 202 e 25 × 409, sempre.
 - F04: o atraso do gateway pode ser configurável no ambiente de testes, desde que o modo padrão siga a tabela (rascunho, "Dicas finais").
 - F04: garantir e provar R07 sob compras simultâneas faz parte do desafio; rodar a rajada várias vezes, em eventos novos (rascunho, R07 e "Dicas finais").

@@ -1,12 +1,15 @@
 # Estado
 
 - **Fluxo:** completo
-- **Fase:** arquitetura
-- **Feature atual:** —
-- **Feito:** briefing ✔, PRD ✔
-- **Arquitetura:** necessária; entra logo depois do PRD
-- **Próximo:** `/clear` e depois `/sdd arquitetura`
-- **Pendências:** levar para a 1ª rodada da arquitetura: R07 precisa valer com mais de uma instância?; o gateway simulado é processo à parte ou módulo interno?; estudo de 3 opções para R07 (Guardado F04); como o agente avaliador exercita a interface (navegador automatizado ou HTTP), o que pesa entre renderizar no servidor ou no navegador.; como retomar os pendentes depois de derrubar e subir (RNF-02); atraso do gateway como parâmetro, curto nos testes e da tabela no modo padrão (Guardado F04; vale para os testes de F04, F05 e F07)
+- **Fase:** spec
+- **Feature atual:** F01
+- **Feito:** briefing ✔, PRD ✔, arquitetura ✔
+- **Arquitetura:** criada (D1–D5), `docs/sdd/arquitetura.md`
+- **Próximo:** `/sdd spec F01`
+- **Pendências:**
+  - spec da F01: o que é "seed carregada" na F01, já que as contas da seed são da F02 (CA-07)
+  - spec da F04: a chave é conferida antes de ler o corpo, para o 401 vir antes do 422, inclusive com JSON inválido; o erro de validação e o de JSON inválido do Fastify, que por padrão são 400, viram 422 `invalid_request`
+  - spec da F04: RN-04 compara com o valor gravado. No passo 9 do fluxo do avaliador, o formulário reenvia data e local iguais junto com o preço e a lotação novos, com vagas ocupadas, e a edição precisa ser aceita
 
 ## Features
 
