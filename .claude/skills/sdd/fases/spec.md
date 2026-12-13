@@ -3,7 +3,7 @@
 - **Entrada:**
   - completo: a linha da feature no `docs/sdd/prd.md` aprovado, os passos de jornada e as transições do ciclo de vida que ela cobre, os CAs dela, os CXs atribuídos a ela, as regras que eles citam e o "Guardado por feature" dela;
   - resumido: `docs/sdd/briefing.md` aprovado;
-  - nos dois: `docs/sdd/arquitetura.md` (se existir), o código relacionado e as referências dos sistemas que a feature usa, lidas só na parte necessária.
+  - nos dois: `docs/sdd/arquitetura.md` (se não existir, `diretrizes.md` desta skill, aplicado como na fase de arquitetura), o código relacionado e as referências dos sistemas que a feature usa, lidas só na parte necessária.
 - **Saída:** `docs/sdd/features/Fnn-<nome-curto>/spec.md` e `contrato.md`, a partir de `modelos/spec.md` e `modelos/contrato.md`
 - **Próxima fase:** `plano Fnn`
 
