@@ -1,7 +1,7 @@
 # Briefing — Catraca (MVP construído em modo agente)
 
 **Status:** aprovado
-> **Pronto quando:** dá para seguir para a próxima fase (PRD no fluxo completo, spec no resumido) sem perguntar nada sobre o que é, para quem, por quê e o que fica de fora.
+> **Pronto quando:** o PRD pode começar sem voltar a perguntar o que é, para quem, por quê e o que fica de fora; essas respostas já estão aqui.
 
 <!-- Gerado a partir de docs/rascunho.txt, que é o enunciado do desafio. As regras R01–R13, o contrato da API de parceiros, o gateway simulado, os critérios de aceite e o fluxo do avaliador ficam no rascunho e são citados de lá, não copiados. -->
 

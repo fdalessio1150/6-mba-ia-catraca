@@ -141,7 +141,7 @@ Cada feature numa branch própria, integrada à `main` por PR. Commit, push e PR
 
 ## Regras dos documentos
 
-- **Topo:** `Status` e `Pronto quando`. "Em aberto" e "Assumido" vêm logo depois.
+- **Topo:** `Status` e `Pronto quando`. "Em aberto" e "Assumido" vêm logo depois. Ao criar o documento, ajuste o `Pronto quando` ao fluxo escolhido (ex.: "o PRD pode começar…" no completo), sem deixar as alternativas do modelo.
 - **Uma informação, um lugar.** Documentos de baixo citam IDs (`CA-03`, `R07`, `D1`) em vez de copiar texto.
 - **Criar uma vez, depois editar por seção.** O documento nasce do modelo numa única escrita. Depois disso, cada rodada altera só as seções afetadas, com edições pontuais; reescrever o arquivo inteiro gasta tokens e arrisca perder trechos.
 - **Estado atual.** Reescrever o conteúdo da seção, nunca acrescentar histórico, datas ou "na rodada X". Notas e decisões guardam a conclusão, não o caminho até ela.

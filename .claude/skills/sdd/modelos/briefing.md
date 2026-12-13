@@ -1,7 +1,7 @@
 # Briefing — <nome>
 
 **Status:** em planejamento | aprovado
-> **Pronto quando:** dá para seguir para a próxima fase (PRD no fluxo completo, spec no resumido) sem perguntar nada sobre o que é, para quem, por quê e o que fica de fora.
+> **Pronto quando:** a próxima fase (PRD no fluxo completo, spec no resumido) pode começar sem voltar a perguntar o que é, para quem, por quê e o que fica de fora; essas respostas já estão aqui.
 
 <!-- Gerado a partir de docs/rascunho.txt, que é do usuário e nunca é editado. Manter as palavras dele sempre que possível. -->
 
