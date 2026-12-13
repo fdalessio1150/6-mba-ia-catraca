@@ -1,7 +1,7 @@
 # PRD — <nome>
 
 **Status:** em planejamento | aprovado
-> **Pronto quando:** todo passo de toda jornada tem uma feature dona; toda feature declara o que provê e o que consome; toda dependência do grafo tem pelo menos um critério cross-feature, com a feature cujo contrato o cobre; toda regra da fonte é citada em pelo menos um critério; as exigências de entrega que apontam para o PRD estão atendidas; nenhuma pergunta bloqueante em aberto.
+> **Pronto quando:** todo passo de toda jornada tem uma feature dona; toda feature declara o que provê e o que consome, e cada item consumido aparece com o mesmo nome no provê de quem o fornece; o grafo não tem ciclo e o diagrama bate com a tabela; a wave paralela não tem duas features de fundação; toda dependência do grafo tem pelo menos um critério cross-feature, com a feature cujo contrato o cobre; toda regra da fonte é citada em pelo menos um critério; as exigências de entrega que apontam para o PRD estão atendidas; nenhuma pergunta bloqueante em aberto.
 
 <!-- Comportamento, sem termo técnico. O que vale para várias features fica aqui; o que é de uma só vai para "Guardado por feature". Critérios de aceite são o requisito: cada um é observável e dá para verificar por comando ou pela tela. -->
 
@@ -37,7 +37,7 @@ Cruza com:
 | — | | | F01 |
 
 ## Features
-<!-- Cortadas das jornadas: cada feature cobre passos de uma ou mais jornadas. -->
+<!-- Cortadas das jornadas: cada feature cobre passos de uma ou mais jornadas. Consome inclui o que não é dado (ex.: participante logado). -->
 
 | ID | Nome | O que entrega | Jornadas | Provê | Consome (de quem) | Wave |
 |---|---|---|---|---|---|---|
@@ -52,13 +52,17 @@ graph LR
 ```
 
 ## Waves
-<!-- Uma wave só tem features cujas dependências estão todas em waves anteriores. Features da mesma wave podem ser implementadas em paralelo. -->
+<!-- Wave calculada: sem dependência = 1; senão, maior wave das dependências + 1. Features da mesma wave podem ir em paralelo, exceto as de fundação entre si. -->
 
 | Wave | Features | Em paralelo? |
 |---|---|---|
 | 1 | F01 | — |
 
+**Fundação:** <!-- features que montam a base que as outras usam sem citar; não vão em paralelo entre si. -->
+- F01: <o que monta>
+
 ## Critérios de aceite por feature
+<!-- Sucesso e falha (recusa, limite, estado inválido). -->
 
 | ID | Feature | Critério | Regras |
 |---|---|---|---|

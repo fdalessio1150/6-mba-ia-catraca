@@ -14,9 +14,10 @@
 
 - Atores e sistemas externos com o papel de cada um.
 - **Jornadas** (`J1`) e **ciclo de vida**, como acima. Onde duas jornadas se cruzam, ou duas features mudam o mesmo estado, nasce um critério cross-feature.
-- **Features:** cada uma entrega algo que funciona e pode ser verificado sozinho, com ID, o que **provê** às outras e o que **consome** delas. Provê e consome falam de comportamento ou dado ("ingresso com status confirmado"), não de tecnologia.
-- **Grafo e waves:** o grafo sai das colunas provê/consome. Uma wave só tem features cujas dependências estão em waves anteriores; features da mesma wave podem ir em paralelo.
-- **Critérios de aceite por feature (CA):** comportamento observável, verificável por comando ou pela tela, com as regras que ele prova.
+- **Features:** cada uma entrega algo que funciona e pode ser verificado sozinho, com ID, o que **provê** às outras e o que **consome** delas. Provê e consome falam de comportamento ou dado ("ingresso com status confirmado"), não de tecnologia. **Consome inclui o que não é dado:** se a feature não funciona sem outra (ex.: "participante logado", "ambiente no ar com seed"), isso entra no consome e no provê da outra. Nenhuma dependência fica implícita, nem login; assim toda dependência real está no grafo e ganha CX. Cada item consumido aparece com o mesmo nome no provê de quem o fornece.
+- **Grafo e waves:** o grafo sai das colunas provê/consome, sem ciclo, e o diagrama bate com a tabela. A wave é calculada, não escolhida: sem dependência é wave 1; com dependências, é a maior wave entre elas + 1.
+- **Fundação:** feature cujo propósito principal é montar a base que as outras usam sem citar (ambiente e harness, esqueleto, login). Features de fundação mexem nos mesmos arquivos: não vão em paralelo entre si, mesmo na mesma wave. A wave paralela exigida precisa de 2+ features que não são de fundação e mexem em partes diferentes do produto.
+- **Critérios de aceite por feature (CA):** comportamento observável, verificável por comando ou pela tela, com as regras que ele prova. Cobrem o sucesso **e** a falha (recusa, limite, estado inválido).
 - **Critérios cross-feature (CX):** pelo menos um por dependência do grafo, provando que o que o provedor entrega chega e funciona no consumidor. Cada CX diz em qual contrato vai ser coberto (normalmente o do consumidor). É aqui que se pega a falha "cada parte funciona sozinha, juntas não".
 - **Regras:** se a fonte já numera regras (ex.: R01), cite esses IDs nos critérios e não as copie. Toda regra da fonte aparece em pelo menos um critério. `RN` só para regra nova.
 - Requisitos não funcionais que valem para o sistema todo, cada um com "como medir".
@@ -36,6 +37,7 @@ Para cada detalhe que aparecer, pergunte: se ele mudar, quantas features mudam j
 
 - **Sem termo técnico.** Nada de nomes de tecnologia, protocolo, tabela ou endpoint; isso vai para a arquitetura ou para as decisões técnicas da spec. Exceção: contrato externo fixo pela fonte (ex.: uma API que terceiros já usam) pode ser citado pela seção da fonte.
 - **Divisão de features.** Se descrever uma feature exige um "e" juntando duas coisas que funcionam sozinhas, são duas features. Features que alteram o mesmo dado ao mesmo tempo são candidatas a CX.
+- **Dependências suspeitas.** Feature sem dependência e sem dependente: pergunte se é isolada mesmo. Feature com 4+ dependências: confira se cada uma é real (não funciona sem ela) e não só "melhor fazer antes".
 - **Arquitetura.** Ao fechar o PRD, verifique se há decisões técnicas que valem para 2+ features (stack, integração compartilhada, padrão de erro, processamento assíncrono). Se sim, proponha o `arquitetura.md` antes da primeira spec.
 
 ## Ao aprovar
