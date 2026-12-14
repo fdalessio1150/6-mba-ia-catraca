@@ -7,7 +7,7 @@ Venda de ingressos para eventos pequenos, como shows em bar, workshops e meetups
 Pré-requisitos, em Linux ou macOS:
 - Docker rodando, com o Compose 2.20 ou mais novo
 - Git
-- Node.js LTS, 22.12 ou mais novo
+- Node.js LTS, 22.13 ou mais novo
 
 ```bash
 git clone https://github.com/fdalessio1150/6-mba-ia-catraca.git

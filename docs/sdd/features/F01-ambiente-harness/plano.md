@@ -34,7 +34,7 @@
 | T13 | Tirar o balanceador e a segunda instância (arquitetura D3); lista completa em "T13", abaixo | M1, M3, M4, M5, M18 | Gates, C01, C02, C03, C04, C06, C08, C09, C22, C23, C28, C29 | T11 | feita |
 | T14 | Corrigir os achados A3 e A4 (`avaliacoes/2026-12-14-114442-33e2c4d.md`): o executor recusa migração aplicada que mudou ou sumiu (spec A15) e nome fora do padrão (A47) | M20, M21 | C32, C33, C34 | T13 | feita |
 | T15 | Corrigir os achados A1, A2 e A5: um comando de cada vez por ambiente (spec A7, A46) e a opção engolida pelo npm (A48) | M19, M22 | C30, C31, C35 | T13 | feita |
-| T16 | Corrigir o achado A6: ESLint 10, com o Node mínimo em 22.13 (spec A34) | M6, M23 | Gates | T13 | a fazer |
+| T16 | Corrigir o achado A6: ESLint 10, com o Node mínimo em 22.13 (spec A34) | M6, M23 | Gates | T13 | feita |
 
 O achado A7 era do contrato (`CONTAINERS` sem os parados) e já está corrigido nele.
 
@@ -73,3 +73,5 @@ O achado A7 era do contrato (`CONTAINERS` sem os parados) e já está corrigido 
 - A sequência dos gates fica em `gates-run.mjs`; o `gates.mjs` só cuida da interrupção. Etapa nova dos gates entra no primeiro.
 - O `exec` no script `gates` do `package.json` é necessário: sem ele, um SIGTERM mandado só ao `npm` mata o `sh` do meio e deixa os gates rodando sozinhos. O knip não entende o `exec`, e por isso os scripts dos gates são entradas no `knip.json`.
 - O `docker compose up` 5.0.1, interrompido enquanto cria containers com a saída num terminal, às vezes trava; por isso a espera pelo grupo tem prazo de 10 s antes do SIGKILL.
+- `withLock`, do `lib.mjs`, é a trava de um comando por ambiente; só `up.mjs`, `down.mjs` e `gates.mjs` a pegam. `startStack` e `stopStack` não, porque os testes de reinício os chamam de dentro dos gates, que já a seguram.
+- Ao trocar a versão do ESLint, compare `npx eslint --print-config <arquivo>` antes e depois: regra que some não dá erro.

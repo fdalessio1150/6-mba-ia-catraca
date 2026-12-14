@@ -15,7 +15,7 @@ export class HarnessError extends Error {}
 export class PortTakenError extends HarnessError {}
 
 // O mínimo das ferramentas dos gates, e o primeiro Compose com --wait e --wait-timeout no "up".
-const minimumNode = '22.12';
+const minimumNode = '22.13';
 const minimumCompose = '2.20';
 
 export const root = realpathSync(fileURLToPath(new URL('..', import.meta.url)));

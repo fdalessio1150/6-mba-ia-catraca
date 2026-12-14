@@ -38,13 +38,13 @@ describe('projectName', () => {
 });
 
 describe('checkNode', () => {
-  test.each(['22.12.0', '22.24.0', '24.1.0'])('aceita o %s', (version) => {
+  test.each(['22.13.0', '22.24.0', '24.1.0'])('aceita o %s', (version) => {
     expect(() => checkNode(version)).not.toThrow();
   });
 
-  test.each(['22.11.0', '20.19.5', '9.11.2'])('recusa o %s, com a versão exigida e a encontrada', (version) => {
+  test.each(['22.12.0', '22.11.0', '20.19.5', '9.11.2'])('recusa o %s, com a versão exigida e a encontrada', (version) => {
     expect(() => checkNode(version)).toThrow(HarnessError);
-    expect(() => checkNode(version)).toThrow(/22\.12 ou mais novo/);
+    expect(() => checkNode(version)).toThrow(/22\.13 ou mais novo/);
     expect(() => checkNode(version)).toThrow(version);
   });
 });

@@ -4,7 +4,7 @@ MVP de venda de ingressos para eventos pequenos: vitrine, gestão de eventos e A
 
 ## Comandos
 
-Rodam na raiz do checkout. Precisam de Docker (Compose 2.20 ou mais novo), Git e Node.js 22.12 ou mais novo.
+Rodam na raiz do checkout. Precisam de Docker (Compose 2.20 ou mais novo), Git e Node.js 22.13 ou mais novo.
 
 | Comando | O que faz |
 |---|---|
