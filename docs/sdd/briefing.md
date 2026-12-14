@@ -27,7 +27,7 @@ A primeira tentativa em modo agente falhou na integração: cada feature funcion
 |---|---|
 | Visitante | Sem login, vê a vitrine |
 | Participante | Cria conta, entra, sai, compra e vê os próprios ingressos |
-| Organizador | Vem da seed; cria e opera só os próprios eventos |
+| Organizador | Vem dos dados iniciais; cria e opera só os próprios eventos |
 | Parceiro | Sistema externo que vende pela API, autenticado por chave |
 | Gateway de pagamento (simulado) | Sistema externo que aprova ou recusa a compra conforme o final do cartão, com demora (rascunho, "Gateway de pagamento simulado") |
 | Avaliador do desafio | Roda o fluxo do avaliador a partir de um clone limpo e confere os artefatos |
@@ -59,14 +59,14 @@ Conforme o rascunho ("Fora de escopo"): deploy, gateway real, e-mail e notifica�
 
 | ID | Exigência | Fonte (rascunho) | Onde |
 |---|---|---|---|
-| E01 | Repositório público no GitHub, tudo na `main` | Objetivo; Entregável | Entrega final |
+| E01 | Repositório público no GitHub, tudo na `main` | Objetivo; Entregável | Entrega (`/sdd entregar`) |
 | E02 | Produto conforme o brief: R01–R13, status do ingresso, gateway simulado e API de parceiros com contrato fixo | Comportamento esperado | Features do PRD |
 | E03 | PRD com ≥5 features com ID, provê/consome, grafo, waves (uma com 2+ features), critérios por feature, ≥1 critério cross-feature por dependência, R01–R13 citadas em critérios e fora de escopo | Requisitos 1; Critérios "Especificação" | PRD |
 | E04 | Spec (decisões técnicas), plano em etapas e contrato por feature; contrato com pré-requisitos, itens verificáveis e mapeamento de cada critério da feature; cada critério cross-feature em ≥1 contrato | Requisitos 2; Critérios "Especificação" | Spec e plano de cada feature |
-| E05 | Harness: um comando sobe tudo de um clone limpo com seed; um derruba tudo; um roda os gates com testes automatizados e passa na `main`; seed com 2 organizadores e 1 participante, que roda de novo sem erro; modo simulado sem chave; `AGENTS.md` na raiz com comandos, regras e mapa dos artefatos, e o arquivo da ferramenta (ex.: `CLAUDE.md`) apontando para ele | Requisitos 3; Critérios "Ambiente e harness" | Feature(s) do PRD |
+| E05 | Harness: um comando sobe tudo de um clone limpo com dados iniciais; um derruba tudo; um roda os gates com testes automatizados e passa na `main`; dados iniciais com 2 organizadores e 1 participante, que roda de novo sem erro; modo simulado sem chave; `AGENTS.md` na raiz com comandos, regras e mapa dos artefatos, e o arquivo da ferramenta (ex.: `CLAUDE.md`) apontando para ele | Requisitos 3; Critérios "Ambiente e harness" | Feature(s) do PRD |
 | E06 | Waves na ordem do PRD; ≥1 wave de 2+ features em paralelo, em branches separadas, integradas por PRs; o primeiro commit de cada PR é anterior ao último dos outros | Requisitos 4; Critérios "Paralelismo e entrega" | Implementação |
 | E07 | Avaliação por agente de contexto separado; relatório novo por avaliação, nunca alterado depois do commit, com data, commit, ferramenta, modelo e veredito por item com evidência; o mais recente aprova tudo | Requisitos 5; Critérios "Avaliação e estado" | Avaliação de cada feature |
 | E08 | Arquivo de estado com status e caminho do relatório mais recente de cada feature, batendo com a realidade (todas concluídas na entrega) | Requisitos 6 | `docs/sdd/ESTADO.md` |
 | E09 | README com Como rodar, Endereços, Credenciais, Mapa dos artefatos (com os PRs da wave paralela) e Decisões (stack e por quê, R07 sob concorrência, resposta assíncrona do gateway, isolamento da avaliação) | Entregável | Feature do PRD; Decisões vêm da arquitetura |
 | E10 | Runtime além do Node roda em container; a máquina do avaliador tem só Docker, Git e Node.js LTS | Tecnologias e restrições | Arquitetura |
-| E11 | Fluxo do avaliador (passos 1–18) passa na `main`, a partir de um clone limpo, depois do último merge | Fluxo do avaliador; Dicas finais | Verificação final |
+| E11 | Fluxo do avaliador (passos 1–18) passa na `main`, a partir de um clone limpo, depois do último merge | Fluxo do avaliador; Dicas finais | Entrega (`/sdd entregar`) |
