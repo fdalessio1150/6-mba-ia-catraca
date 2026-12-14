@@ -1,6 +1,6 @@
 // Derruba o produto e os gates deste checkout. Os dados ficam, a não ser com --wipe-data.
 import { parseArgs } from 'node:util';
-import { gatesStack, HarnessError, main, productStack, stopStack } from './lib.mjs';
+import { checkDocker, gatesStack, HarnessError, main, productStack, stopStack } from './lib.mjs';
 
 function readOptions() {
   try {
@@ -12,6 +12,7 @@ function readOptions() {
 
 await main(async () => {
   const wipeData = readOptions()['wipe-data'];
+  await checkDocker();
   const stacks = [
     { name: 'produto', found: await stopStack(productStack(), { wipeData }) },
     { name: 'gates', found: await stopStack(gatesStack(), { wipeData }) },

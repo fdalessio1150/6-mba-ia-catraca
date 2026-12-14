@@ -5,6 +5,8 @@ import { dirname, join } from 'node:path';
 import {
   capture,
   captureLines,
+  checkDocker,
+  checkNode,
   findFreePorts,
   gatesStack,
   HarnessError,
@@ -115,6 +117,8 @@ async function saveLogs() {
 }
 
 await main(async () => {
+  checkNode();
+  await checkDocker();
   await step('Dependências (npm ci)', 'npm', ['ci', '--no-audit', '--no-fund']);
   await runChecks();
 

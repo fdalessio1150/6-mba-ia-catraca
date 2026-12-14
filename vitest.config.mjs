@@ -14,7 +14,7 @@ export default defineConfig({
         extends: true,
         test: {
           name: 'main',
-          include: ['src/**/*.spec.ts', 'tests/{architecture,db,feature}/**/*.spec.ts'],
+          include: ['src/**/*.spec.ts', 'tests/{architecture,db,feature,scripts}/**/*.spec.ts'],
         },
       },
     ],

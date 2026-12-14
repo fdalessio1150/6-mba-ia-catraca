@@ -3,7 +3,7 @@ import { spawn } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { once } from 'node:events';
 import { readFileSync, realpathSync } from 'node:fs';
-import { createServer } from 'node:net';
+import { connect, createServer } from 'node:net';
 import { basename, join } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
@@ -14,13 +14,17 @@ export class HarnessError extends Error {}
 /** Outro programa pegou a porta do host entre a escolha e a subida. */
 export class PortTakenError extends HarnessError {}
 
+// O mínimo das ferramentas dos gates, e o primeiro Compose com --wait e --wait-timeout no "up".
+const minimumNode = '22.12';
+const minimumCompose = '2.20';
+
 export const root = realpathSync(fileURLToPath(new URL('..', import.meta.url)));
 
 /**
  * O nome da pasta deixa o projeto legível; o hash do caminho separa dois checkouts com a mesma
  * pasta, que senão dividiriam containers e volume.
  */
-function projectName(directory) {
+export function projectName(directory) {
   const folder = basename(directory)
     .toLowerCase()
     .replace(/[^a-z0-9-]/g, '-');
@@ -57,6 +61,86 @@ export function gatesStack({ port = '0', dbPort = '0' } = {}) {
     dbPort,
     image: project,
   };
+}
+
+/** "v2.20.3-desktop.1" também serve: só a versão principal e a secundária contam. */
+function isAtLeast(version, minimum) {
+  const [major, minor] = minimum.split('.').map(Number);
+  const [, foundMajor, foundMinor] = /^v?(\d+)\.(\d+)/.exec(version) ?? [];
+  return Number(foundMajor) > major || (Number(foundMajor) === major && Number(foundMinor) >= minor);
+}
+
+export function checkNode(version = process.versions.node) {
+  if (!isAtLeast(version, minimumNode)) {
+    throw new HarnessError(
+      `É preciso o Node.js ${minimumNode} ou mais novo; este é o ${version}. Instale a versão LTS atual: https://nodejs.org`,
+    );
+  }
+}
+
+/** `execute` é trocado nos testes, para não depender do Docker da máquina. */
+export async function checkDocker(execute = capture) {
+  // Sem o comando "docker", o processo nem inicia; para quem roda, é o mesmo problema.
+  const server = await execute('docker', ['info', '--format', '{{.ServerVersion}}']).catch((error) => ({
+    code: 1,
+    stdout: '',
+    stderr: error.message,
+  }));
+  if (server.code !== 0 || server.stdout.trim() === '') {
+    throw new HarnessError(
+      [
+        'O Docker não está respondendo. Inicie o Docker (o Docker Desktop ou o serviço "docker"), confira se o seu',
+        'usuário tem acesso a ele com "docker info" e rode o comando de novo.',
+        server.stderr.trim(),
+      ]
+        .join('\n')
+        .trim(),
+    );
+  }
+
+  const composePlugin = await execute('docker', ['compose', 'version', '--short']);
+  const version = composePlugin.stdout.trim();
+  if (composePlugin.code !== 0 || !isAtLeast(version, minimumCompose)) {
+    const found = composePlugin.code === 0 ? `este é o ${version}` : 'o comando "docker compose" não funcionou';
+    throw new HarnessError(
+      `É preciso o Docker Compose ${minimumCompose} ou mais novo; ${found}. Atualize o Docker: https://docs.docker.com/compose/install`,
+    );
+  }
+}
+
+/** Confere a porta do produto antes de iniciar qualquer container. */
+export async function checkPort(stack, execute = capture) {
+  const port = Number(stack.port);
+  if (!/^\d+$/.test(stack.port) || port < 1 || port > 65_535) {
+    throw new HarnessError(`CATRACA_PORT inválida: "${stack.port}". Use um número de 1 a 65535.`);
+  }
+
+  // Por conexão, e não abrindo a porta: no macOS, abrir dá certo mesmo com outro programa escutando
+  // só em um dos endereços.
+  const answers = await Promise.all(['127.0.0.1', '::1'].map((host) => acceptsConnection(host, port)));
+  if (!answers.includes(true)) {
+    return;
+  }
+  // Com o produto já no ar, quem responde é o balanceador deste projeto, e a subida segue.
+  const balancer = await execute('docker', composeArgs(stack, ['port', 'lb', '80']), composeEnv(stack));
+  if (balancer.code === 0 && balancer.stdout.trim().endsWith(`:${port}`)) {
+    return;
+  }
+  throw new HarnessError(
+    `A porta ${port} está ocupada por outro programa. Libere a porta ou escolha outra: CATRACA_PORT=<porta> npm run up`,
+  );
+}
+
+async function acceptsConnection(host, port) {
+  const socket = connect({ host, port });
+  try {
+    await once(socket, 'connect', { signal: AbortSignal.timeout(2_000) });
+    return true;
+  } catch {
+    return false;
+  } finally {
+    socket.destroy();
+  }
 }
 
 /** Portas livres agora em 127.0.0.1, diferentes entre si. */

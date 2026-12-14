@@ -44,6 +44,7 @@
 - A35: O balanceador leva um rótulo com o hash de `nginx/catraca.conf` (`CATRACA_NGINX_HASH`, calculado pelo `lib.mjs`). O compose não percebe mudança dentro de um arquivo montado; sem o rótulo, uma edição no nginx seria ignorada em silêncio na subida seguinte (M4).
 - A36: O ESLint roda com `noInlineConfig` e o `ban-ts-comment` sem exceção: um `eslint-disable`, `@ts-ignore` ou `@ts-expect-error` não desliga nada, e a regra do AGENTS.md que os proíbe é conferida pelos gates, e não só escrita.
 - A37: O teste de arquitetura fica em `tests/architecture/`, no projeto `main`. A conferência é uma função que recebe os arquivos, e o teste prova cada regra com um exemplo errado antes de conferir `src/`.
+- A38: `CATRACA_PORT` que não é um número de 1 a 65535 é recusada antes de subir, com a mensagem que cita o valor; sem isso, a conferência da porta quebraria com um erro do Node.
 
 ## Contexto
 - **Cobre:** CA-01 a CA-06; RNF-01, RNF-02 (persistência). CX-01 é coberto no contrato de cada consumidor (PRD A1); a F01 provê a estrutura que ele usa.
@@ -96,8 +97,8 @@
 | # | Comando | Situação | Ação | Saída e log | Resultado |
 |---|---|---|---|---|---|
 | M1 | up | Clone limpo, Docker ok, porta livre | Build, banco, migração e dados iniciais, app ×2, balanceador | Resumo da migração e dos dados iniciais; endereço | Sai 0; `/` 200 e `/health` `{"status":"ok"}` na porta |
-| M2 | up, down, gates | Docker indisponível ou Compose anterior ao 2.20 | Nada | "Docker não está respondendo" e o que fazer | Sai 1; nenhum container |
-| M3 | up | Porta ocupada por outro programa | Nada | Porta ocupada e como usar `CATRACA_PORT` | Sai 1; nenhum container |
+| M2 | up, down, gates | Docker indisponível ou Compose anterior ao 2.20 | Nada | "Docker não está respondendo" ou, com o Compose antigo ou ausente, a versão exigida; e o que fazer | Sai 1; nenhum container |
+| M3 | up | Porta ocupada por outro programa, ou `CATRACA_PORT` inválida (A38) | Nada | Porta ocupada e como usar `CATRACA_PORT`, ou o valor recusado | Sai 1; nenhum container |
 | M4 | up | Produto já no ar | Recria só o que mudou | "migrações aplicadas: 0", "dados iniciais carregados" | Sai 0; dados e containers do mesmo projeto, sem duplicar |
 | M5 | up | A migração ou a carga dos dados iniciais falha | Desfaz a transação do arquivo; não sobe app nem balanceador | Arquivo e erro do banco | Sai 1; porta não responde; corrigido o arquivo, a subida seguinte passa |
 | M6 | up | Node < 22.12 | Nada | Versão exigida | Sai 1 |
