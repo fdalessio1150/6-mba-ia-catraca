@@ -96,11 +96,10 @@ async function startOnFreePorts() {
 
 async function runTests() {
   const stack = await startOnFreePorts();
-  await step('Testes', 'npm', ['run', '-s', 'test', '--', '--project', 'main'], {
-    ...process.env,
-    GATES_PORT: stack.port,
-    GATES_DB_PORT: stack.dbPort,
-  });
+  const env = { ...process.env, GATES_PORT: stack.port, GATES_DB_PORT: stack.dbPort };
+  // Em execuções separadas: numa só, o reinício derrubaria a stack no meio dos outros testes.
+  await step('Testes', 'npm', ['run', '-s', 'test', '--', '--project', 'main'], env);
+  await step('Testes de reinício', 'npm', ['run', '-s', 'test', '--', '--project', 'restart'], env);
 }
 
 /** Sem isto, o log que explica a falha some com os containers. */

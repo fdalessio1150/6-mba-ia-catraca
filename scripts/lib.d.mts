@@ -19,6 +19,7 @@ export class HarnessError extends Error {}
 
 export function projectName(directory: string): string;
 export function productStack(): Stack;
+export function gatesStack(ports?: { port: string; dbPort: string }): Stack;
 export function checkNode(version?: string): void;
 export function checkDocker(execute?: Capture): Promise<void>;
 export function checkPort(stack: Stack, execute?: Capture): Promise<void>;
@@ -27,3 +28,7 @@ export function findFailedServices(
   services: string[],
   execute?: Capture,
 ): Promise<{ service: string; status: string }[]>;
+export function captureLines(command: string, args: string[]): Promise<string[]>;
+export function compose(stack: Stack, args: string[]): Promise<number>;
+export function startStack(stack: Stack): Promise<void>;
+export function stopStack(stack: Stack, options?: { wipeData?: boolean }): Promise<{ running: boolean; data: boolean }>;

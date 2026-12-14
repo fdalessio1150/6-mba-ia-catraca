@@ -3,10 +3,9 @@ import { mkdtemp, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
-import pg from 'pg';
 import { afterEach, beforeEach, describe, expect, test } from 'vitest';
 import { Migrator } from '@/out/postgres/migrator.js';
-import { createTestPool } from '../_shared/database.js';
+import { createTestPool, queryOnce } from '../_shared/database.js';
 import { databaseUrl } from '../_shared/stack.js';
 
 const server = createTestPool();
@@ -30,15 +29,8 @@ function migrate(from = directory): Promise<readonly string[]> {
   return new Migrator({ databaseUrl: databaseUrl(database), directory: from }).run();
 }
 
-async function query(sql: string): Promise<unknown[]> {
-  const client = new pg.Client({ connectionString: databaseUrl(database) });
-  await client.connect();
-  try {
-    const { rows } = await client.query<Record<string, unknown>>({ text: sql });
-    return rows;
-  } finally {
-    await client.end();
-  }
+function query(sql: string): Promise<unknown[]> {
+  return queryOnce(sql, database);
 }
 
 describe('Migrator', () => {

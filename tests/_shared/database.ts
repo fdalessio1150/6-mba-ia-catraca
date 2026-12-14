@@ -8,3 +8,15 @@ import { databaseUrl } from './stack.js';
 export function createTestPool(): pg.Pool {
   return new pg.Pool({ connectionString: databaseUrl(), max: 2, allowExitOnIdle: true });
 }
+
+/** On a connection of its own: an open pool would break when the test stops the database. */
+export async function queryOnce(sql: string, database?: string): Promise<unknown[]> {
+  const client = new pg.Client({ connectionString: databaseUrl(database) });
+  await client.connect();
+  try {
+    const { rows } = await client.query<Record<string, unknown>>({ text: sql });
+    return rows;
+  } finally {
+    await client.end();
+  }
+}
