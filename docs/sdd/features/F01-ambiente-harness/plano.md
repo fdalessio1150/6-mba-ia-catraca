@@ -29,7 +29,7 @@
 | T07 | Migração ou carga dos dados iniciais que falha impede a subida, com o arquivo e o erro do banco (spec A4) | M5 | C08, C09 | T01 | feita |
 | T08 | Etapa 2 dos gates: projeto `restart` do Vitest; reinício pelo `lib.mjs`, com uma tabela de teste que sobrevive e a migração aplicando 0; instância parada, com o nginx resolvendo os nomes e passando o pedido à outra (spec, "app1 e app2 como serviços separados") | M4, M9, M15 | C21 | T05 | feita |
 | T09 | Gates interrompidos: SIGINT e SIGTERM, `down` num processo destacado, saída 130 (spec, "Gates") | M13 | C18 | T05 | feita |
-| T10 | AGENTS.md, CLAUDE.md e README (spec A12, A13 e "AGENTS.md") | — | C22, C23 | T02, T05 | a fazer |
+| T10 | AGENTS.md, CLAUDE.md e README (spec A12, A13 e "AGENTS.md") | — | C22, C23 | T02, T05 | feita |
 
 ## Notas
 - Cabeçalho com maiúsculas (`X-Instance`) só sai assim por `reply.raw.setHeader`; o `reply.header` do Fastify o manda em minúsculas.
