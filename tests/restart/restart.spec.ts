@@ -1,5 +1,7 @@
 import { afterEach, beforeEach, expect, test } from 'vitest';
 import { captureLines, startStack, stopStack } from '../../scripts/lib.mjs';
+import { signUpParticipant, type TestAccount } from '../_shared/accounts.js';
+import { Browser } from '../_shared/browser.js';
 import { queryOnce } from '../_shared/database.js';
 import { runningStack, webUrl } from '../_shared/stack.js';
 
@@ -23,20 +25,38 @@ function appliedMigrations(): Promise<unknown[]> {
   return queryOnce('select name, applied_at from schema_migrations order by name');
 }
 
+function initialAccounts(): Promise<unknown[]> {
+  return queryOnce("select * from accounts where email like '%@catraca.test' order by email");
+}
+
+async function expectStillLogsIn({ name, email, password, browser }: TestAccount): Promise<void> {
+  // The session opened before.
+  expect((await browser.open('/')).html).toContain(name);
+  expect((await new Browser().submit('/login', { email, password })).status).toBe(303);
+}
+
 test('subir com tudo no ar não recria nenhum container nem aplica migração', async () => {
   const before = { containers: await containers(), migrations: await appliedMigrations() };
   expect(before.containers).toHaveLength(2);
   expect(before.migrations).not.toEqual([]);
+  const accounts = await initialAccounts();
+  expect(accounts).toHaveLength(3);
+  const ana = await signUpParticipant({ name: 'Ana do reinício' });
 
   await startStack(stack);
 
   expect(await containers()).toEqual(before.containers);
   expect(await appliedMigrations()).toEqual(before.migrations);
   expect(await queryOnce('select x from restart_probe')).toEqual([{ x: 42 }]);
+  expect(await initialAccounts()).toEqual(accounts);
+  await expectStillLogsIn(ana);
 });
 
 test('derrubar e subir mantém os dados e não aplica migração', async () => {
   const migrations = await appliedMigrations();
+  const accounts = await initialAccounts();
+  expect(accounts).toHaveLength(3);
+  const ana = await signUpParticipant({ name: 'Ana do reinício' });
 
   await stopStack(stack);
   expect(await containers()).toEqual([]);
@@ -45,4 +65,6 @@ test('derrubar e subir mantém os dados e não aplica migração', async () => {
   expect((await fetch(`${webUrl()}/health`)).status).toBe(200);
   expect(await appliedMigrations()).toEqual(migrations);
   expect(await queryOnce('select x from restart_probe')).toEqual([{ x: 42 }]);
+  expect(await initialAccounts()).toEqual(accounts);
+  await expectStillLogsIn(ana);
 });

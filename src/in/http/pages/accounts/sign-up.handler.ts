@@ -2,6 +2,7 @@ import type { FastifyReply, FastifyRequest } from 'fastify';
 import { EmailTakenError } from '@/app/accounts/errors.js';
 import type { SignUpUseCase } from '@/app/accounts/sign-up.usecase.js';
 import { emailTaken, readSignUpForm, signUpView } from '@/in/http/pages/accounts/sign-up.model.js';
+import { defaultDestination } from '@/in/http/pages/destination.js';
 import { sendSessionCookie } from '@/in/http/pages/session-cookie.js';
 
 export class SignUpHandler {
@@ -17,7 +18,7 @@ export class SignUpHandler {
     }
     try {
       sendSessionCookie(reply, await this.signUp.execute(form.input));
-      return reply.redirect('/', 303);
+      return reply.redirect(defaultDestination('participant'), 303);
     } catch (error) {
       if (error instanceof EmailTakenError) {
         return reply.code(422).view('sign-up.ejs', signUpView(request.body, emailTaken));

@@ -135,7 +135,11 @@ test('cadastro em que a sessão falha não deixa a conta gravada', async () => {
   const email = newEmail();
   const signUp = new SignUpUseCase(
     new AccountPgRepository(db),
-    { save: () => Promise.reject(new Error('boom')), findUser: () => Promise.resolve(undefined) },
+    {
+      save: () => Promise.reject(new Error('boom')),
+      deleteExpired: () => Promise.resolve(),
+      findUser: () => Promise.resolve(undefined),
+    },
     new PgUnitOfWork(db),
   );
 

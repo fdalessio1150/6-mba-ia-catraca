@@ -35,7 +35,7 @@ export function sendFailurePage(reply: FastifyReply, status: number): void {
   sendErrorPage(reply, status, failureMessage);
 }
 
-const statusByCategory: Readonly<Record<ErrorCategory, number>> = { conflict: 422 };
+const statusByCategory: Readonly<Record<ErrorCategory, number>> = { conflict: 422, 'rule-violated': 422 };
 
 /** Besides what a use case refuses, only an error of Fastify itself, such as a body too large, is not a 500. */
 export function errorStatus(error: unknown): number {

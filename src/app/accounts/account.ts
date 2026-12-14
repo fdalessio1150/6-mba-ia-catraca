@@ -24,6 +24,17 @@ export const email = z.string().trim().toLowerCase().pipe(z.email().max(254));
 /** Only to create an account: in a log in, a short password is just a wrong one. */
 export const newPassword = z.string().min(8);
 
-export function createParticipant(data: Readonly<{ name: string; email: string; passwordHash: string }>): Account {
-  return { id: `usr_${randomBytes(12).toString('base64url')}`, role: 'participant', ...data };
+type AccountData = Readonly<Pick<Account, 'name' | 'email' | 'passwordHash'>>;
+
+export function createParticipant(data: AccountData): Account {
+  return { id: createId(), role: 'participant', ...data };
+}
+
+/** Not offered by the product: the organizers come from the initial data. */
+export function createOrganizer(data: AccountData): Account {
+  return { id: createId(), role: 'organizer', ...data };
+}
+
+function createId(): string {
+  return `usr_${randomBytes(12).toString('base64url')}`;
 }

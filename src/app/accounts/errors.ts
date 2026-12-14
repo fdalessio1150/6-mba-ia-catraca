@@ -8,3 +8,12 @@ export class EmailTakenError extends AppError {
     super('There is already an account with this e-mail');
   }
 }
+
+/** Does not tell whether the e-mail or the password is wrong. */
+export class InvalidCredentialsError extends AppError {
+  readonly category = 'rule-violated';
+
+  constructor() {
+    super('Wrong e-mail or password');
+  }
+}

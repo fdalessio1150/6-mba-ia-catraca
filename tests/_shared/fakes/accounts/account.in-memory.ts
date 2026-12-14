@@ -11,4 +11,8 @@ export class AccountInMemoryRepository implements AccountRepository {
     }
     this.saved.push(account);
   }
+
+  async findByEmail(email: string): Promise<Account | undefined> {
+    return this.saved.find((account) => account.email === email);
+  }
 }

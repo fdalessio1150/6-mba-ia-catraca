@@ -1,6 +1,7 @@
 import type { Account } from '@/app/accounts/account.js';
 import type { AccountRepository } from '@/app/accounts/account.repository.js';
 import { EmailTakenError } from '@/app/accounts/errors.js';
+import type { AccountRow } from '@/out/postgres/accounts/account.row.js';
 import type { Db } from '@/out/postgres/transaction-context.js';
 
 export class AccountPgRepository implements AccountRepository {
@@ -16,5 +17,16 @@ export class AccountPgRepository implements AccountRepository {
     if (rowCount === 0) {
       throw new EmailTakenError();
     }
+  }
+
+  async findByEmail(email: string): Promise<Account | undefined> {
+    const { rows } = await this.db.query<AccountRow>(
+      'select id, role, name, email, password_hash from accounts where email = $1',
+      [email],
+    );
+    const [row] = rows;
+    return (
+      row && { id: row.id, role: row.role, name: row.name, email: row.email, passwordHash: row.password_hash }
+    );
   }
 }

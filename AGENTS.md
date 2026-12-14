@@ -43,7 +43,7 @@ docker stop catraca-investiga   # antes dos próximos gates, que apagam o volume
 | Onde | O que é |
 |---|---|
 | `AGENTS.md` | Este guia; o `CLAUDE.md` aponta para ele |
-| `README.md` | Como rodar, endereços e decisões |
+| `README.md` | Como rodar, endereços, credenciais das contas iniciais e decisões |
 | `docs/rascunho.txt` | O enunciado: regras R01–R13, contrato da API de parceiros, gateway simulado e fluxo do avaliador |
 | `docs/sdd/ESTADO.md` | Status de cada feature, relatório mais recente e próximo passo |
 | `docs/sdd/briefing.md` | Problema, escopo e exigências de entrega |

@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import type { z } from 'zod';
-import { accountName, createParticipant, email, newPassword } from '@/app/accounts/account.js';
+import { accountName, createOrganizer, createParticipant, email, newPassword } from '@/app/accounts/account.js';
 
 const accepts = (schema: z.ZodType, value: unknown) =>
   schema.safeParse(value).success;
@@ -59,11 +59,14 @@ describe('senha nova', () => {
   });
 });
 
-test('a conta criada é de participante, com um id novo a cada vez', () => {
+test.each([
+  ['participant', createParticipant],
+  ['organizer', createOrganizer],
+])('a conta criada é de %s, com um id novo a cada vez', (role, create) => {
   const data = { name: 'Ana', email: 'ana@example.com', passwordHash: 'hash' };
 
-  const account = createParticipant(data);
+  const account = create(data);
 
-  expect(account).toEqual({ ...data, id: expect.stringMatching(/^usr_[\w-]{16}$/) as string, role: 'participant' });
-  expect(createParticipant(data).id).not.toBe(account.id);
+  expect(account).toEqual({ ...data, id: expect.stringMatching(/^usr_[\w-]{16}$/) as string, role });
+  expect(create(data).id).not.toBe(account.id);
 });
