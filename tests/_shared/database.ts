@@ -6,7 +6,13 @@ import { databaseUrl } from './stack.js';
  * process per core, each with its own pool: a bigger one would exhaust the connections of PostgreSQL.
  */
 export function createTestPool(): pg.Pool {
-  return new pg.Pool({ connectionString: databaseUrl(), max: 2, allowExitOnIdle: true });
+  return new pg.Pool({
+    connectionString: databaseUrl(),
+    max: 2,
+    allowExitOnIdle: true,
+    // A test that takes every connection and asks for one more fails, instead of waiting forever.
+    connectionTimeoutMillis: 10_000,
+  });
 }
 
 /** On a connection of its own: an open pool would break when the test stops the database. */

@@ -1,0 +1,17 @@
+import type { Session, SessionUser } from '@/app/accounts/session.js';
+import type { SessionRepository } from '@/app/accounts/session.repository.js';
+
+export class SessionInMemoryRepository implements SessionRepository {
+  readonly saved: Session[] = [];
+
+  constructor(private readonly users: readonly SessionUser[] = []) {}
+
+  async save(session: Session): Promise<void> {
+    this.saved.push(session);
+  }
+
+  async findUser(tokenHash: string): Promise<SessionUser | undefined> {
+    const session = this.saved.find((saved) => saved.tokenHash === tokenHash && saved.expiresAt > new Date());
+    return this.users.find(({ id }) => id === session?.accountId);
+  }
+}

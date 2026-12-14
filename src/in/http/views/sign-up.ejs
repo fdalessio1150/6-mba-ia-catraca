@@ -1,0 +1,17 @@
+<h1>Criar conta</h1>
+<form method="post" action="/signup">
+  <div class="field">
+    <label for="name">Nome</label>
+    <input id="name" name="name" autocomplete="name" maxlength="100" required>
+  </div>
+  <div class="field">
+    <label for="email">E-mail</label>
+    <input id="email" name="email" type="email" autocomplete="email" maxlength="254" required>
+  </div>
+  <div class="field">
+    <label for="password">Senha</label>
+    <input id="password" name="password" type="password" autocomplete="new-password" minlength="8" required aria-describedby="password-hint">
+    <p class="hint" id="password-hint">Use pelo menos 8 caracteres.</p>
+  </div>
+  <button class="primary" type="submit">Criar conta</button>
+</form>

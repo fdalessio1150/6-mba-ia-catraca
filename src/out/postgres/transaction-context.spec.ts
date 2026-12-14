@@ -30,3 +30,24 @@ describe('Db.query', () => {
     },
   );
 });
+
+test('a conexão em que nem o rollback funciona é fechada, em vez de voltar ao pool', async () => {
+  const releases: unknown[] = [];
+  const client = {
+    on: () => {},
+    off: () => {},
+    query: async (sql: string) => {
+      if (sql === 'rollback') {
+        throw new Error('no rollback');
+      }
+      return { rows: [] };
+    },
+    release: (destroy: unknown) => releases.push(destroy),
+  };
+  const db = new Db({ connect: async () => client } as unknown as ConstructorParameters<typeof Db>[0]);
+
+  await expect(db.transaction(() => Promise.reject(new Error('boom')))).rejects.toThrow('boom');
+  await db.transaction(() => Promise.resolve());
+
+  expect(releases).toEqual([true, false]);
+});

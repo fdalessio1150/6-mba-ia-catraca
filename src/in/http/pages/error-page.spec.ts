@@ -15,6 +15,19 @@ describe('renderErrorPage', () => {
     expect(renderErrorPage('Erro.', { kind: 'visitor' })).toContain('href="/login"');
   });
 
+  test.each([
+    ['organizer', 'href="/organizer/events">Meus eventos</a>', 'Meus ingressos'],
+    ['participant', 'href="/my-tickets">Meus ingressos</a>', 'Meus eventos'],
+  ] as const)('logado como %s: o nome, a página do papel e o botão de sair', (role, link, otherRole) => {
+    const html = renderErrorPage('Erro.', { kind: 'user', role, name: 'Ana' });
+
+    expect(html).toContain('Ana');
+    expect(html).toContain(link);
+    expect(html).not.toContain(otherRole);
+    expect(html).toMatch(/<form method="post" action="\/logout">\s*<button[^>]*>Sair</);
+    expect(html).not.toContain('href="/login"');
+  });
+
   test('escapa a mensagem', () => {
     const html = renderErrorPage('<script>alert(1)</script>', { kind: 'unknown' });
 

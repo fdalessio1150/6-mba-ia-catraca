@@ -1,13 +1,19 @@
+import { AuthenticateSessionUseCase } from '@/app/accounts/authenticate-session.usecase.js';
+import { SignUpUseCase } from '@/app/accounts/sign-up.usecase.js';
 import { CheckHealthUseCase } from '@/app/health/check-health.usecase.js';
 import { describeError } from '@/describe-error.js';
 import { readEnv } from '@/env.js';
 import { HealthHandler } from '@/in/http/health/health.handler.js';
+import { SignUpHandler } from '@/in/http/pages/accounts/sign-up.handler.js';
 import { HomeHandler } from '@/in/http/pages/home/home.handler.js';
 import { registerPages } from '@/in/http/pages/pages.routes.js';
 import { createServer } from '@/in/http/server.js';
+import { AccountPgRepository } from '@/out/postgres/accounts/account.pg.js';
+import { SessionPgRepository } from '@/out/postgres/accounts/session.pg.js';
 import { DatabaseHealthPgGateway } from '@/out/postgres/health/database-health.pg.js';
 import { createPool } from '@/out/postgres/pool.js';
 import { Db } from '@/out/postgres/transaction-context.js';
+import { PgUnitOfWork } from '@/out/postgres/unit-of-work.pg.js';
 
 const env = readEnv();
 
@@ -23,6 +29,7 @@ const pool = createPool(
   (error) => server.log.error({ err: error }, 'database connection lost'),
 );
 const db = new Db(pool);
+const unitOfWork = new PgUnitOfWork(db);
 
 // Health
 const databaseHealth = new DatabaseHealthPgGateway(db);
@@ -30,11 +37,22 @@ const checkHealth = new CheckHealthUseCase(databaseHealth);
 const healthHandler = new HealthHandler(checkHealth);
 server.get('/health', healthHandler.handle);
 
+// Accounts
+const accounts = new AccountPgRepository(db);
+const sessions = new SessionPgRepository(db);
+const signUp = new SignUpUseCase(accounts, sessions, unitOfWork);
+const authenticateSession = new AuthenticateSessionUseCase(sessions);
+const signUpHandler = new SignUpHandler(signUp);
+
 // Home
 const homeHandler = new HomeHandler();
 
-registerPages(server, {
-  public: [{ method: 'GET', url: '/', handler: homeHandler.handle }],
+registerPages(server, authenticateSession, {
+  public: [
+    { method: 'GET', url: '/', handler: homeHandler.handle },
+    { method: 'GET', url: '/signup', handler: signUpHandler.show },
+    { method: 'POST', url: '/signup', handler: signUpHandler.submit },
+  ],
 });
 
 // Without this, "down" would cut a request or a transaction in the middle.

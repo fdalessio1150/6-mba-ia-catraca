@@ -1,8 +1,12 @@
 import { fileURLToPath } from 'node:url';
+import fastifyCookie from '@fastify/cookie';
+import fastifyFormbody from '@fastify/formbody';
 import fastifyView from '@fastify/view';
 import ejs from 'ejs';
 import type { FastifyInstance, RouteOptions } from 'fastify';
+import type { AuthenticateSessionUseCase } from '@/app/accounts/authenticate-session.usecase.js';
 import { errorStatus, sendFailurePage, sendNotFoundPage } from '@/in/http/pages/error-page.js';
+import { readSessionToken } from '@/in/http/pages/session-cookie.js';
 import type { Viewer } from '@/in/http/pages/viewer.js';
 
 declare module 'fastify' {
@@ -18,7 +22,11 @@ type PageRoute = Readonly<Pick<RouteOptions, 'method' | 'url' | 'handler'>>;
 export type PageRoutes = Readonly<{ public: readonly PageRoute[] }>;
 
 /** The scope of the pages: what is registered here does not reach `/health` nor the partner API. */
-export function registerPages(server: FastifyInstance, routes: PageRoutes): void {
+export function registerPages(
+  server: FastifyInstance,
+  authenticateSession: AuthenticateSessionUseCase,
+  routes: PageRoutes,
+): void {
   void server.register(async (pages) => {
     await pages.register(fastifyView, {
       engine: { ejs },
@@ -28,11 +36,14 @@ export function registerPages(server: FastifyInstance, routes: PageRoutes): void
 
     // Only forms reach the pages: without this, JSON would be read, and refused, even before a 404.
     pages.removeAllContentTypeParsers();
+    await pages.register(fastifyFormbody);
+    await pages.register(fastifyCookie);
 
-    pages.addHook('onRequest', (_request, reply, done) => {
+    pages.addHook('onRequest', async (request, reply) => {
       void reply.header('Cache-Control', 'no-store');
-      reply.locals = { viewer: { kind: 'visitor' } };
-      done();
+      const token = readSessionToken(request);
+      const { user } = token === '' ? {} : await authenticateSession.execute({ token });
+      reply.locals = { viewer: user ? { kind: 'user', role: user.role, name: user.name } : { kind: 'visitor' } };
     });
 
     // Also answers every address that no other scope handles.
