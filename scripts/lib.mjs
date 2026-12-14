@@ -1,7 +1,9 @@
 // Comum a up, compose e aos outros comandos do harness. Só módulos do Node: roda sem "npm ci".
 import { spawn } from 'node:child_process';
 import { createHash } from 'node:crypto';
+import { once } from 'node:events';
 import { readFileSync, realpathSync } from 'node:fs';
+import { createServer } from 'node:net';
 import { basename, join } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
@@ -9,7 +11,10 @@ import { fileURLToPath } from 'node:url';
 /** Erro esperado: quem roda o comando vê só a mensagem, sem a pilha. */
 export class HarnessError extends Error {}
 
-const root = realpathSync(fileURLToPath(new URL('..', import.meta.url)));
+/** Outro programa pegou a porta do host entre a escolha e a subida. */
+export class PortTakenError extends HarnessError {}
+
+export const root = realpathSync(fileURLToPath(new URL('..', import.meta.url)));
 
 /**
  * O nome da pasta deixa o projeto legível; o hash do caminho separa dois checkouts com a mesma
@@ -31,21 +36,43 @@ export function productStack() {
   const project = projectName(root);
   return {
     project,
+    files: ['compose.yaml'],
+    bind: process.env.CATRACA_BIND || '127.0.0.1',
     port: process.env.CATRACA_PORT || '8081',
     image: project,
   };
 }
 
-/** O ambiente dos gates deste checkout, separado do produto: containers, rede e volume próprios. */
-export function gatesStack() {
+/**
+ * O ambiente dos gates deste checkout, separado do produto: containers, rede e volume próprios. As
+ * portas só importam para subir.
+ */
+export function gatesStack({ port = '0', dbPort = '0' } = {}) {
   const project = `${projectName(root)}-gates`;
-  return { project, port: '0', image: project };
+  return {
+    project,
+    files: ['compose.yaml', 'compose.gates.yaml'],
+    bind: '127.0.0.1',
+    port,
+    dbPort,
+    image: project,
+  };
+}
+
+/** Portas livres agora em 127.0.0.1, diferentes entre si. */
+export async function findFreePorts(count) {
+  // Todas abertas ao mesmo tempo, para o sistema não devolver a mesma duas vezes.
+  const servers = Array.from({ length: count }, () => createServer());
+  await Promise.all(servers.map((server) => once(server.listen(0, '127.0.0.1'), 'listening')));
+  const ports = servers.map((server) => String(server.address().port));
+  await Promise.all(servers.map((server) => once(server.close(), 'close')));
+  return ports;
 }
 
 /** Roda um comando guardando a saída, e devolve o código de saída, a saída e os erros. */
-export function capture(command, args) {
+export function capture(command, args, env = process.env) {
   return new Promise((resolve, reject) => {
-    const child = spawn(command, args, { cwd: root, stdio: ['ignore', 'pipe', 'pipe'] });
+    const child = spawn(command, args, { cwd: root, env, stdio: ['ignore', 'pipe', 'pipe'] });
     let stdout = '';
     let stderr = '';
     child.stdout.on('data', (chunk) => {
@@ -77,21 +104,55 @@ export function run(command, args, env = process.env) {
   });
 }
 
-export function compose(stack, args) {
-  return run('docker', ['compose', '-p', stack.project, '-f', 'compose.yaml', ...args], {
+function composeArgs(stack, args) {
+  return ['compose', '-p', stack.project, ...stack.files.flatMap((file) => ['-f', file]), ...args];
+}
+
+function composeEnv(stack) {
+  return {
     ...process.env,
     CATRACA_IMAGE: stack.image,
+    CATRACA_BIND: stack.bind,
     CATRACA_PORT: stack.port,
+    CATRACA_GATES_DB_PORT: stack.dbPort,
     CATRACA_NGINX_HASH: shortHash(readFileSync(join(root, 'nginx/catraca.conf'))),
-  });
+  };
+}
+
+export function compose(stack, args) {
+  return run('docker', composeArgs(stack, args), composeEnv(stack));
+}
+
+/** O log de todos os containers do projeto, inclusive os que já pararam. */
+export async function readLogs(stack) {
+  const args = composeArgs(stack, ['logs', '--no-color', '--timestamps']);
+  const { stdout, stderr } = await capture('docker', args, composeEnv(stack));
+  return `${stdout}${stderr}`;
 }
 
 async function step(stack, description, args) {
   console.log(`\n▸ ${description}`);
-  const code = await compose(stack, args);
-  if (code !== 0) {
-    throw new HarnessError(`Falhou: ${description}.`);
+  if ((await compose(stack, args)) === 0) {
+    return;
   }
+  if (await isPortTaken(stack)) {
+    throw new PortTakenError(`Falhou: ${description}. Outro programa ocupou a porta.`);
+  }
+  throw new HarnessError(`Falhou: ${description}.`);
+}
+
+/** O Docker guarda no container o erro que o impediu de iniciar. */
+async function isPortTaken(stack) {
+  const containers = await captureLines('docker', ['ps', '-aq', '--filter', ofProject(stack)]);
+  if (containers.length === 0) {
+    return false;
+  }
+  const errors = await captureLines('docker', ['inspect', '--format', '{{.State.Error}}', ...containers]);
+  return errors.some((error) => /port is already allocated|address already in use/i.test(error));
+}
+
+function ofProject(stack) {
+  return `label=com.docker.compose.project=${stack.project}`;
 }
 
 /** A ordem é a garantia: banco, migração, app, balanceador. */
@@ -109,10 +170,9 @@ export async function startStack(stack) {
  * antes, para quem chama dizer o que fez.
  */
 export async function stopStack(stack, { wipeData = false } = {}) {
-  const ofProject = `label=com.docker.compose.project=${stack.project}`;
-  const containers = await captureLines('docker', ['ps', '-aq', '--filter', ofProject]);
-  const networks = await captureLines('docker', ['network', 'ls', '-q', '--filter', ofProject]);
-  const volumes = wipeData ? await captureLines('docker', ['volume', 'ls', '-q', '--filter', ofProject]) : [];
+  const containers = await captureLines('docker', ['ps', '-aq', '--filter', ofProject(stack)]);
+  const networks = await captureLines('docker', ['network', 'ls', '-q', '--filter', ofProject(stack)]);
+  const volumes = wipeData ? await captureLines('docker', ['volume', 'ls', '-q', '--filter', ofProject(stack)]) : [];
   const found = { running: containers.length > 0 || networks.length > 0, data: volumes.length > 0 };
   if (!found.running && !found.data) {
     return found;
@@ -120,7 +180,7 @@ export async function stopStack(stack, { wipeData = false } = {}) {
 
   // O "down" ignora o container de um "run" do migrate (serviço em profile), e a rede ficaria presa
   // a ele. Só os de "run" são removidos à força: os outros recebem SIGTERM e encerram sem queda.
-  const oneOff = await captureLines('docker', ['ps', '-aq', '--filter', ofProject, '--filter', 'label=com.docker.compose.oneoff=True']);
+  const oneOff = await captureLines('docker', ['ps', '-aq', '--filter', ofProject(stack), '--filter', 'label=com.docker.compose.oneoff=True']);
   if (oneOff.length > 0) {
     await captureLines('docker', ['rm', '-f', ...oneOff]);
   }
@@ -131,7 +191,7 @@ export async function stopStack(stack, { wipeData = false } = {}) {
 /** O nginx leva um instante para resolver os nomes das instâncias depois de subir. */
 async function waitForHealth(stack) {
   // O endereço publicado: "localhost" pode resolver primeiro para ::1.
-  const host = process.env.CATRACA_BIND && process.env.CATRACA_BIND !== '0.0.0.0' ? process.env.CATRACA_BIND : '127.0.0.1';
+  const host = stack.bind === '0.0.0.0' ? '127.0.0.1' : stack.bind;
   const url = `http://${host}:${stack.port}/health`;
   const deadline = Date.now() + 30_000;
   let last = '';
@@ -147,7 +207,7 @@ async function waitForHealth(stack) {
     }
     await sleep(500);
   }
-  throw new HarnessError(`O produto subiu, mas ${url} não ficou saudável em 30 s (${last}).`);
+  throw new HarnessError(`O ambiente subiu, mas ${url} não ficou saudável em 30 s (${last}).`);
 }
 
 /** Roda o comando e sai com o código dele; erro esperado vira mensagem e código 1. */

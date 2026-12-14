@@ -1,0 +1,7 @@
+# Por cima do compose.yaml, só nos gates: o que o produto não tem.
+
+services:
+  db:
+    ports:
+      # Para os testes usarem o driver. O produto não expõe o banco.
+      - "127.0.0.1:${CATRACA_GATES_DB_PORT:-0}:5432"

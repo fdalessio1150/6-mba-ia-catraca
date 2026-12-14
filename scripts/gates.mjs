@@ -1,5 +1,23 @@
-// Os gates do projeto: verificadores e testes. Sai com 0 só se tudo passa.
-import { capture, captureLines, HarnessError, main, run } from './lib.mjs';
+// Os gates do projeto: verificadores e, contra um ambiente próprio, os testes. Sai com 0 só se tudo
+// passa, e nenhum container dos gates fica no ar em nenhum caso.
+import { mkdir, writeFile } from 'node:fs/promises';
+import { dirname, join } from 'node:path';
+import {
+  capture,
+  captureLines,
+  findFreePorts,
+  gatesStack,
+  HarnessError,
+  main,
+  PortTakenError,
+  readLogs,
+  root,
+  run,
+  startStack,
+  stopStack,
+} from './lib.mjs';
+
+const startAttempts = 3;
 
 const checks = [
   { name: 'arquivos ignorados', execute: findIgnoredFiles },
@@ -50,16 +68,68 @@ async function runChecks() {
   }
 }
 
-async function step(description, command, args) {
+async function step(description, command, args, env) {
   console.log(`\n▸ ${description}`);
-  if ((await run(command, args)) !== 0) {
+  if ((await run(command, args, env)) !== 0) {
     throw new HarnessError(`Gates reprovados: ${description}.`);
   }
+}
+
+/** Entre a escolha das portas e a subida, outro programa pode pegar uma delas. */
+async function startOnFreePorts() {
+  for (let attempt = 1; ; attempt++) {
+    const [port, dbPort] = await findFreePorts(2);
+    const stack = gatesStack({ port, dbPort });
+    try {
+      await startStack(stack);
+      return stack;
+    } catch (error) {
+      if (!(error instanceof PortTakenError) || attempt === startAttempts) {
+        throw error;
+      }
+      console.log(`\n${error.message} Tentando com outras portas.`);
+    }
+  }
+}
+
+async function runTests() {
+  const stack = await startOnFreePorts();
+  await step('Testes', 'npm', ['run', '-s', 'test', '--', '--project', 'main'], {
+    ...process.env,
+    GATES_PORT: stack.port,
+    GATES_DB_PORT: stack.dbPort,
+  });
+}
+
+/** Sem isto, o log que explica a falha some com os containers. */
+async function saveLogs() {
+  const logs = await readLogs(gatesStack());
+  if (logs === '') {
+    return;
+  }
+  // Data e hora locais: 2026-12-14_15-30-05.
+  const file = `logs/gates/${new Date().toLocaleString('sv-SE').replace(' ', '_').replaceAll(':', '-')}.txt`;
+  await mkdir(dirname(join(root, file)), { recursive: true });
+  await writeFile(join(root, file), logs);
+  console.log(`\nLogs do ambiente dos gates: ${file}`);
 }
 
 await main(async () => {
   await step('Dependências (npm ci)', 'npm', ['ci', '--no-audit', '--no-fund']);
   await runChecks();
-  await step('Testes', 'npm', ['run', '-s', 'test', '--', '--project', 'main']);
+
+  // O volume que uma execução com falha deixou para investigação.
+  await stopStack(gatesStack(), { wipeData: true });
+  try {
+    await runTests();
+  } catch (error) {
+    try {
+      await saveLogs();
+    } finally {
+      await stopStack(gatesStack());
+    }
+    throw error;
+  }
+  await stopStack(gatesStack(), { wipeData: true });
   console.log('\nGates aprovados.');
 });
