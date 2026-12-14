@@ -1,6 +1,6 @@
 # F02 — Contas e acesso
 
-**Status:** aprovado
+**Status:** implementado
 > **Pronto quando:** nenhuma célula da matriz tem "?"; CA-07 a CA-10 e CX-01 têm item no contrato, e cada item aponta uma linha da matriz; todo item de "Provê" e "Consome" diz a interface concreta; o contrato da feature está pronto; nenhuma pergunta bloqueante em aberto. O plano da F02 pode começar.
 
 ## Em aberto
@@ -10,7 +10,7 @@
 **Contas e sessão**
 - A1: Mensagens da tela, que o rascunho não fixa: "Informe seu nome.", "Informe um e-mail válido.", "A senha precisa ter pelo menos 8 caracteres.", "Já existe uma conta com este e-mail.", "E-mail ou senha incorretos.".
 - A2: O cadastro tem só nome, e-mail e senha, sem repetir a senha: são os campos do rascunho ("Quem usa"). Custo aceito: quem errar a digitação perde a conta, porque recuperar senha está fora de escopo.
-- A3: O nome é gravado sem os espaços das pontas; só com espaços, conta como vazio. Limites técnicos: nome até 100 caracteres e e-mail até 254, sem caracteres de controle (o PostgreSQL recusa o caractere nulo, e o pedido viraria 500). A senha não tem máximo além do tamanho do corpo do pedido, e espaços nela contam. Acima do limite, vale a mensagem do campo.
+- A3: O nome é gravado sem os espaços das pontas; só com espaços, conta como vazio. Limites técnicos: nome até 100 caracteres e e-mail até 254, sem caracteres de controle (o PostgreSQL recusa o caractere nulo, e o pedido viraria 500). A senha não tem máximo além do tamanho do corpo do pedido, e espaços nela contam. Acima do limite, vale a mensagem do campo. Não há outra regra sobre o conteúdo do nome: números, símbolos e até um caractere invisível sozinho passam, porque o nome sai sempre escapado e uma lista do que é permitido barraria nomes reais.
 - A4: No cadastro, todos os erros de campo aparecem de uma vez. O formulário volta com nome e e-mail preenchidos, e a senha vazia. Na entrada, campo vazio ou e-mail mal formado recebe a mesma mensagem de senha errada.
 - A5: O e-mail perde os espaços das pontas e vira minúsculas antes de validar, gravar e buscar, no cadastro e na entrada. Formato: o `z.email()` do zod. A compra pela API (F04) usa a mesma função direto, porque Vendas não importa Contas.
 - A6: Entrada com e-mail inexistente responde mais rápido que com senha errada. Não é disfarçado: o cadastro já diz se um e-mail tem conta (RN-01).
@@ -30,6 +30,7 @@
 - A22: Endereço mal formado (`/%zz`) é recusado pelo Fastify antes das rotas, sem saber quem pediu: a página sai com o cabeçalho de A14 para erro, também dentro de `/organizer`. A resposta desse caso na API é da F04.
 - A23: As páginas só aceitam corpo de formulário; JSON ou texto dá 415. A API continua aceitando JSON.
 - A24: `Referer` de outro site conta como ausente (M12): a página em que a pessoa estava não é do produto. Nas páginas de entrada e de cadastro, os links "Entrar" e "Criar conta" do cabeçalho também mantêm o `next`.
+- A25: Quem entra com `next` de uma área do outro papel vai para ele e recebe o 403 da área (M7, M13): a mensagem explica por que a página não abriu.
 
 **Dados iniciais**
 - A18: Contas no README, seção "Credenciais":
