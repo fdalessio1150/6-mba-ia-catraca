@@ -17,6 +17,8 @@ export type Capture = (
 
 export class HarnessError extends Error {}
 
+export const root: string;
+
 export function projectName(directory: string): string;
 export function productStack(): Stack;
 export function gatesStack(ports?: { port: string; dbPort: string }): Stack;
@@ -28,6 +30,7 @@ export function findFailedServices(
   services: string[],
   execute?: Capture,
 ): Promise<{ service: string; status: string }[]>;
+export function withLock<T>(stack: Stack, command: () => Promise<T>, onWait?: () => void): Promise<T>;
 export function captureLines(command: string, args: string[]): Promise<string[]>;
 export function startStack(stack: Stack): Promise<void>;
 export function stopStack(stack: Stack, options?: { wipeData?: boolean }): Promise<{ running: boolean; data: boolean }>;

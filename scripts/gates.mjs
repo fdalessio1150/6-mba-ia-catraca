@@ -4,7 +4,7 @@ import { spawn } from 'node:child_process';
 import { once } from 'node:events';
 import { join } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
-import { main, root } from './lib.mjs';
+import { gatesStack, main, root, withLock } from './lib.mjs';
 
 /**
  * Num grupo de processos próprio, o Ctrl+C do terminal não chega ao script, e um sinal para o grupo
@@ -61,7 +61,8 @@ function interruption() {
   });
 }
 
-await main(async () => {
+/** Antes daqui, enquanto espera outros gates, o Ctrl+C só encerra este: nada dele está no ar. */
+async function runGates() {
   const interrupted = interruption();
   const gates = startGroup('gates-run.mjs');
   const code = await Promise.race([exitCode(gates), interrupted]);
@@ -75,4 +76,6 @@ await main(async () => {
     console.error('\nO ambiente dos gates pode ter ficado no ar. Derrube com "npm run down".');
   }
   return 130;
-});
+}
+
+await main(() => withLock(gatesStack(), runGates));

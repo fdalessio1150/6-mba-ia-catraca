@@ -11,9 +11,10 @@ Rodam na raiz do checkout. Precisam de Docker (Compose 2.20 ou mais novo), Git e
 | `npm run up` | Sobe o produto em `http://localhost:8081`: imagem, banco, migração, dados iniciais e app. Rodar de novo recria só o que mudou |
 | `npm run down` | Derruba o produto e os gates deste checkout; os dados ficam |
 | `npm run down -- --wipe-data` | O mesmo, apagando os dados e as imagens deste checkout |
-| `npm run gates` | Verificadores e todos os testes, num ambiente próprio que ele sobe e derruba; não mexe no produto no ar. Um por checkout de cada vez |
+| `npm run gates` | Verificadores e todos os testes, num ambiente próprio que ele sobe e derruba; não mexe no produto no ar |
 | `npm run compose -- <args>` | `docker compose` no projeto do produto deste checkout |
 
+- Comandos iguais no mesmo checkout esperam um pelo outro, e o `npm run down` espera os dois: o aviso "Esperando outro comando" não é erro.
 - Suba só pelo `npm run up`: o `docker compose up` direto pula a migração.
 - Para ler a saída do compose, use `npm run -s compose -- …`; sem o `-s`, o npm põe o cabeçalho dele na saída.
   - SQL no banco do produto: `npm run -s compose -- exec -T db psql -U catraca -d catraca -tAc "select 1"`
@@ -90,7 +91,7 @@ As dependências apontam para `app`. Detalhes e nomes dos arquivos: `docs/sdd/ar
 - A correção de um item reprovado pelo avaliador vem com um teste que falhava antes dela.
 
 **Código e banco**
-- Migração já aplicada não se edita: mudança é outra migração.
+- Migração já aplicada não se edita, renomeia nem apaga: mudança é outra migração. O `npm run up` recusa a que mudou ou sumiu, inclusive ao voltar para uma branch que não a tem; aí, `npm run down -- --wipe-data`.
 - `catch` só com `instanceof` da classe esperada, relançando o resto.
 - Segredo, cartão e senha nunca vão para log ou arquivo.
 - Nada de arquivo temporário na raiz do projeto.

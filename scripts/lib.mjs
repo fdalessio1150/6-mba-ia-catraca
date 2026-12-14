@@ -2,7 +2,7 @@
 import { spawn } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { once } from 'node:events';
-import { realpathSync } from 'node:fs';
+import { realpathSync, rmSync, statSync } from 'node:fs';
 import { connect, createServer } from 'node:net';
 import { basename } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
@@ -138,6 +138,109 @@ async function acceptsConnection(host, port) {
   } finally {
     socket.destroy();
   }
+}
+
+/**
+ * Roda o comando com o ambiente só para ele. Outro comando do mesmo ambiente espera este terminar, em
+ * vez de disputar os mesmos containers. A trava é um socket, que o sistema fecha se o dono morrer:
+ * um arquivo com o número do processo ficaria preso.
+ */
+export async function withLock(stack, command, onWait = announceWait) {
+  const lock = await acquireLock(stack, onWait);
+  try {
+    return await command();
+  } finally {
+    await lock.release();
+  }
+}
+
+function announceWait() {
+  console.log('\nEsperando outro comando deste checkout terminar (up, down ou gates). Ctrl+C desiste.');
+}
+
+async function acquireLock(stack, onWait) {
+  // Em /tmp, e não no TMPDIR, que pode mudar de um terminal para o outro. O hash, porque o caminho de
+  // um socket tem limite de cerca de 100 caracteres.
+  const file = `/tmp/catraca-${createHash('sha256').update(stack.project).digest('hex').slice(0, 16)}.lock`;
+  let announced = false;
+  let refused;
+  for (;;) {
+    const lock = await listenOn(file);
+    if (lock !== undefined) {
+      return lock;
+    }
+    const found = fileIdentity(file);
+    const owner = await connectToOwner(file);
+    if (owner !== undefined) {
+      if (!announced) {
+        announced = true;
+        onWait();
+      }
+      // A conexão cai quando o dono termina ou morre.
+      await new Promise((resolve) => {
+        owner.on('close', resolve);
+        owner.resume();
+      });
+    } else if (found !== undefined && found === refused) {
+      // Recusou duas vezes: o dono morreu. Confere de novo, porque outro pode já ter posto o dele.
+      if (fileIdentity(file) === found) {
+        rmSync(file, { force: true });
+      }
+    } else {
+      // Recusar uma vez só pode ser o dono entre criar o socket e escutar nele.
+      refused = found;
+      await sleep(200);
+    }
+  }
+}
+
+/** A trava, ou undefined se o arquivo já existe. */
+async function listenOn(file) {
+  const waiting = new Set();
+  const server = createServer((socket) => {
+    waiting.add(socket);
+    socket.on('error', () => {});
+    socket.on('close', () => waiting.delete(socket));
+    socket.resume();
+  });
+  try {
+    await once(server.listen(file), 'listening');
+  } catch (error) {
+    if (error.code === 'EADDRINUSE') {
+      return undefined;
+    }
+    throw error;
+  }
+  return {
+    async release() {
+      const closed = once(server, 'close');
+      server.close();
+      for (const socket of waiting) {
+        socket.destroy();
+      }
+      await closed;
+    },
+  };
+}
+
+/** A conexão com quem segura a trava, ou undefined se ninguém escuta. */
+async function connectToOwner(file) {
+  const socket = connect(file);
+  try {
+    await once(socket, 'connect');
+  } catch (error) {
+    if (['ECONNREFUSED', 'ECONNRESET', 'ENOENT'].includes(error.code)) {
+      return undefined;
+    }
+    throw error;
+  }
+  socket.on('error', () => {});
+  return socket;
+}
+
+function fileIdentity(file) {
+  const found = statSync(file, { throwIfNoEntry: false });
+  return found && `${found.ino} ${found.mtimeMs}`;
 }
 
 /** Portas livres agora em 127.0.0.1, diferentes entre si. */
