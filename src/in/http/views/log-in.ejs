@@ -1,5 +1,6 @@
 <h1>Entrar</h1>
 <form method="post" action="/login">
+  <input type="hidden" name="next" value="<%= next %>">
   <% if (error) { %><p class="error" id="form-error" role="alert"><%= error %></p><% } %>
   <div class="field">
     <label for="email">E-mail</label>
@@ -11,4 +12,4 @@
   </div>
   <button class="primary" type="submit">Entrar</button>
 </form>
-<p>Ainda não tem conta? <a href="/signup">Criar conta</a></p>
+<p>Ainda não tem conta? <a href="/signup<%= nextQuery %>">Criar conta</a></p>

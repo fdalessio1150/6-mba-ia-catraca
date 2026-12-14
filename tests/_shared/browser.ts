@@ -16,8 +16,10 @@ export class Browser {
     return this.#request(path, {});
   }
 
-  submit(path: string, fields: Readonly<Record<string, string>> = {}): Promise<Page> {
-    return this.#request(path, { method: 'POST', body: new URLSearchParams(fields) });
+  /** `referer` is the address of the page of the form, which a real browser sends by itself. */
+  submit(path: string, fields: Readonly<Record<string, string>> = {}, referer?: string): Promise<Page> {
+    const headers = referer === undefined ? {} : { referer };
+    return this.#request(path, { method: 'POST', body: new URLSearchParams(fields), headers });
   }
 
   cookie(name: string): string | undefined {
@@ -28,12 +30,12 @@ export class Browser {
     this.#cookies.set(name, value);
   }
 
-  async #request(path: string, init: RequestInit): Promise<Page> {
+  async #request(path: string, init: Readonly<{ method?: string; body?: URLSearchParams; headers?: Record<string, string> }>): Promise<Page> {
     const cookie = [...this.#cookies].map(([name, value]) => `${name}=${value}`).join('; ');
     const response = await fetch(`${webUrl()}${path}`, {
       ...init,
       redirect: 'manual',
-      headers: cookie === '' ? {} : { cookie },
+      headers: cookie === '' ? { ...init.headers } : { ...init.headers, cookie },
     });
     for (const header of response.headers.getSetCookie()) {
       this.#store(header);

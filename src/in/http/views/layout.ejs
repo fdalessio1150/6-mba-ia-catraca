@@ -43,8 +43,8 @@
         <a class="brand" href="/">Catraca</a>
         <% if (viewer.kind === 'visitor') { %>
         <nav aria-label="Conta">
-          <a href="/login">Entrar</a>
-          <a href="/signup">Criar conta</a>
+          <a href="/login<%= locals.nextQuery %>">Entrar</a>
+          <a href="/signup<%= locals.nextQuery %>">Criar conta</a>
         </nav>
         <% } else if (viewer.kind === 'user') { %>
         <nav aria-label="Conta">

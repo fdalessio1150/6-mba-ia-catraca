@@ -28,7 +28,7 @@
 | T05 | Entrar, com as três contas dos dados iniciais (spec A18) e a seção "Credenciais" do README; links entre entrada e cadastro; apaga as sessões vencidas da conta (A10); em `tests/_shared/`, organizador gravado direto no banco; teste de reinício com conta e sessão que sobrevivem | M5, M6, M19, M20 | C01, C04, C05, C07, C08 | T04 | feita |
 | T06 | Sair, e o que acontece com quem já está logado e abre ou envia a entrada ou o cadastro (spec A7, A8) | M8, M9, M10 | C16, C17 | T05 | feita |
 | T07 | Áreas do organizador e do participante, com `requireUser` e as páginas provisórias (spec A12, A13): visitante, sessão vencida, papel errado; teste de reinício com o banco fora do ar | M11, M13, M14, M15, M17 | C02, C03, C06, C13, C14, C15, C18, C22, C23, C25, C26, C28 | T01, T06 | feita |
-| T08 | Voltar à página pedida depois de entrar ou criar conta, sem levar a outro site; `next` mantido nos links e nos formulários; `next` pelo `Referer` no envio de formulário | M7, M12, M24 | Gates, C19, C20, C21, C24 | T07 | a fazer |
+| T08 | Voltar à página pedida depois de entrar ou criar conta, sem levar a outro site; `next` mantido nos links e nos formulários; `next` pelo `Referer` no envio de formulário | M7, M12, M24 | Gates, C19, C20, C21, C24 | T07 | feita |
 
 ## Notas
 - Formulário enviado sem corpo chega ao handler com `request.body` indefinido, e não vazio: a validação da entrada (M6) precisa tratar esse caso, como o `sign-up.model.ts` (`body: unknown = {}`).
@@ -44,13 +44,14 @@
 - E-mail repetido se detecta com `on conflict (email) do nothing` e 0 linhas, e não pela violação: ela aborta a transação e põe o e-mail no log do PostgreSQL.
 - Nos testes: `signUpParticipant()` (`tests/_shared/accounts.ts`) cria pelo formulário, devolve o `Browser` já logado e apaga a conta no fim, se o teste passar; `Browser` (`browser.ts`) guarda os cookies e não segue redirecionamento.
 - As áreas ficam em `area.ts`: `restrictToRole` barra visitante e papel errado, e `requireUser(request)` diz quem está logado. Rota nova de área entra em `organizer` (endereço sem o `/organizer`) ou `participant`, no `registerPages` do `main.ts`.
-- O `next` de quem abre uma área sem entrar sai de `redirectToLogIn` (`area.ts`). No envio de formulário (POST), ele ainda vai a `/login` sem `next`: o `Referer` da T08 entra ali.
+- O `next` de quem abre uma área sem entrar sai de `redirectToLogIn` (`area.ts`); no envio de formulário (POST), do `Referer`.
 - Erro de consulta engolido dentro da Unit of Work a faz falhar no fim ("The transaction was rolled back"): `catch` de erro do banco fica fora dela.
-- O destino padrão de cada papel sai de `defaultDestination(role)` (`in/http/pages/destination.ts`), usado pela entrada e pelo cadastro; o `next` da T08 entra ali.
+- O destino da entrada e do cadastro sai de `destination(role, <formulário ou query>)` (`in/http/pages/destination.ts`). Link para a entrada com volta: `/login` seguido de `nextQuery(<endereço>)`, do mesmo arquivo.
 - A entrada e o cadastro recebem `previousToken`, o token do cookie que veio no pedido (vazio sem ele), e apagam essa sessão na mesma transação que grava a nova.
-- `redirectLoggedIn(reply)` (`destination.ts`) manda quem já está logado ao destino padrão; o `next` da T08 entra ali também.
+- `redirectLoggedIn(request, reply)` (`destination.ts`) manda quem já está logado ao `next` ou ao destino padrão.
+- Formulário recusado (422) fica no endereço do POST, e é esse o `Referer` do envio seguinte: se a sessão vencer ali, a volta depois de entrar é um GET nesse endereço.
 - "Sair" só apaga o cookie quando ele veio no pedido: um formulário de outro site chega sem ele (`SameSite=Lax`), e apagar ali deslogaria a pessoa.
-- Nos testes: `signUpParticipant(campos, browser)` cadastra num navegador que já existe.
+- Nos testes: `signUpParticipant(campos, browser)` cadastra num navegador que já existe; `browser.submit(endereço, campos, referer)` manda o `Referer`.
 - Nos testes: `logInOrganizer()` (`tests/_shared/accounts.ts`) grava um organizador novo no banco e devolve o `Browser` já logado. Serve também nos testes de reinício, como o `signUpParticipant()`.
 - Teste que entra com uma conta dos dados iniciais apaga no fim só a sessão que abriu, nunca a conta.
 - Nos testes de reinício: `compose(stack, ['stop', 'db'])`, do `lib.mjs`, para um serviço; o `afterEach` o sobe de novo, para não derrubar os testes seguintes.

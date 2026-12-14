@@ -1,14 +1,15 @@
 # Estado
 
 - **Fluxo:** completo
-- **Fase:** implementação da F02
+- **Fase:** avaliação da F02
 - **Feature atual:** F02
 - **Feito:** briefing ✔, PRD ✔, arquitetura ✔, F01 ✔, spec, contrato e plano da F02 ✔
 - **Arquitetura:** criada (D1–D5), `docs/sdd/arquitetura.md`
-- **Próximo:** `/sdd implementar F02-T08`
+- **Próximo:** `/sdd avaliar F02`
 - **Pendências:**
   - organização das skills: guardar as de terceiros também em `docs/referencias/` com link em `.claude/skills/`; genéricas × específicas fica para depois da entrega
   - specs da F02 em diante: a pasta de cada feature usa o nome que já está no mapa do `README.md`
+  - spec da F03: formulário de área recusado (422) fica no endereço do POST; se a sessão vencer ali, a pessoa volta da entrada por um GET nesse endereço, que precisa existir para não dar 404
   - spec da F04: o erro de validação (zod) e o de JSON inválido do Fastify, que por padrão são 400, viram 422 `invalid_request`; a chave antes do corpo está no CA-18; o prazo de 15 s do app (`handlerTimeout` do Fastify) responde 503 por padrão e na API vira 500 `internal_error`; endereço mal formado na API (spec da F02, A22)
 
 ## Features
@@ -16,7 +17,7 @@
 | Feature | Wave | Status | Branch / PR | Último relatório |
 |---|---|---|---|---|
 | F01 Ambiente e harness | 1 | concluída | `feat/F01-ambiente-harness`, PR #1 | `docs/sdd/features/F01-ambiente-harness/avaliacoes/2026-12-14-123530-c7137bd.md` |
-| F02 Contas e acesso | 2 | implementando | `feat/F02-contas-acesso` | — |
+| F02 Contas e acesso | 2 | avaliando | `feat/F02-contas-acesso` | — |
 | F03 Eventos do organizador | 3 | a planejar | — | — |
 | F04 Venda pela API de parceiros | 4 | a planejar | — | — |
 | F05 Vitrine e Meus ingressos | 5 (paralela) | a planejar | — | — |

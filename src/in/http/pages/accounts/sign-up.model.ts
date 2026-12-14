@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import { accountName, email, newPassword } from '@/app/accounts/account.js';
+import { nextQuery, readNext } from '@/in/http/pages/destination.js';
 
 const form = z.object({ name: accountName, email, password: newPassword });
 
@@ -30,7 +31,8 @@ export function readSignUpForm(
   return { errors: Object.fromEntries(Object.entries(invalidField).filter(([field]) => invalid.has(field))) };
 }
 
-/** The data of sign-up.ejs. */
+/** The data of sign-up.ejs. `body` is the refused form, or only the `next` when the page is opened. */
 export function signUpView(body: unknown = {}, errors: FieldErrors = {}) {
-  return { title: 'Criar conta', typed: typedFields.parse(body), errors };
+  const next = readNext(body);
+  return { title: 'Criar conta', typed: typedFields.parse(body), errors, next, nextQuery: nextQuery(next) };
 }

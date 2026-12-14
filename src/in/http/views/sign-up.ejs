@@ -1,6 +1,7 @@
 <% const firstInvalid = Object.keys(errors)[0]; -%>
 <h1>Criar conta</h1>
 <form method="post" action="/signup">
+  <input type="hidden" name="next" value="<%= next %>">
   <div class="field">
     <label for="name">Nome</label>
     <input id="name" name="name" autocomplete="name" maxlength="100" required value="<%= typed.name %>"<% if (errors.name) { %> aria-invalid="true" aria-describedby="name-error"<% } %><% if (firstInvalid === 'name') { %> autofocus<% } %>>
@@ -18,4 +19,4 @@
   </div>
   <button class="primary" type="submit">Criar conta</button>
 </form>
-<p>Já tem conta? <a href="/login">Entrar</a></p>
+<p>Já tem conta? <a href="/login<%= nextQuery %>">Entrar</a></p>

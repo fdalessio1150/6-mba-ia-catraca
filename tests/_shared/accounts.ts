@@ -24,7 +24,7 @@ export function newEmail(): string {
 
 /** A new participant, created by the form of the product. Deleted at the end of the test, if it passes. */
 export async function signUpParticipant(
-  chosen: Partial<Pick<TestAccount, 'name' | 'email' | 'password'>> = {},
+  chosen: Partial<Pick<TestAccount, 'name' | 'email' | 'password'>> & Readonly<{ next?: string }> = {},
   browser = new Browser(),
 ): Promise<TestAccount> {
   const fields = { name: 'Ana', email: newEmail(), password: 'segredo-123', ...chosen };

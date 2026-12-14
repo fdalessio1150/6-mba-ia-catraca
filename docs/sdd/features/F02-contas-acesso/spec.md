@@ -29,6 +29,7 @@
 - A17: Nos contratos, as telas são conferidas por HTTP (arquitetura D2), sem navegador.
 - A22: Endereço mal formado (`/%zz`) é recusado pelo Fastify antes das rotas, sem saber quem pediu: a página sai com o cabeçalho de A14 para erro, também dentro de `/organizer`. A resposta desse caso na API é da F04.
 - A23: As páginas só aceitam corpo de formulário; JSON ou texto dá 415. A API continua aceitando JSON.
+- A24: `Referer` de outro site conta como ausente (M12): a página em que a pessoa estava não é do produto. Nas páginas de entrada e de cadastro, os links "Entrar" e "Criar conta" do cabeçalho também mantêm o `next`.
 
 **Dados iniciais**
 - A18: Contas no README, seção "Credenciais":

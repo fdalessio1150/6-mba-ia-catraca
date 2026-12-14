@@ -1,6 +1,7 @@
 import type { FastifyInstance, FastifyReply, FastifyRequest } from 'fastify';
 import type { Role } from '@/app/accounts/account.js';
 import type { SessionUser } from '@/app/accounts/session.js';
+import { nextQuery } from '@/in/http/pages/destination.js';
 import { sendWrongRolePage } from '@/in/http/pages/error-page.js';
 
 declare module 'fastify' {
@@ -27,10 +28,16 @@ export function restrictToRole(area: FastifyInstance, role: Role): void {
   });
 }
 
-/** A form cannot be sent again by opening its address, so only who opens a page comes back to it. */
+/** A form cannot be sent again by opening its address, so who sends one comes back to the page of the form. */
 function redirectToLogIn(request: FastifyRequest, reply: FastifyReply): FastifyReply {
-  const next = request.method === 'POST' ? '' : `?next=${encodeURIComponent(request.url)}`;
-  return reply.redirect(`/login${next}`, 303);
+  const next = request.method === 'POST' ? refererPath(request) : request.url;
+  return reply.redirect(`/login${nextQuery(next)}`, 303);
+}
+
+/** Empty without the header, or if the form is in another site. */
+function refererPath(request: FastifyRequest): string {
+  const url = URL.parse(request.headers.referer ?? '');
+  return url?.host === request.host ? url.pathname + url.search : '';
 }
 
 /** Who is logged in. Throws outside an area, where nothing guarantees that someone is. */
