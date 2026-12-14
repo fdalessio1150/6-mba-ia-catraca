@@ -1,21 +1,21 @@
 # Estado
 
 - **Fluxo:** completo
-- **Fase:** spec
+- **Fase:** plano
 - **Feature atual:** F01
-- **Feito:** briefing ✔, PRD ✔, arquitetura ✔
+- **Feito:** briefing ✔, PRD ✔, arquitetura ✔, spec e contrato da F01 ✔
 - **Arquitetura:** criada (D1–D5), `docs/sdd/arquitetura.md`
-- **Próximo:** tratar a revisão de prontidão da spec e do contrato da F01 e aprovar; commit do planejamento (com autorização); `/clear` e `/sdd plano F01`
+- **Próximo:** `/clear` e `/sdd plano F01`; antes de `/sdd implementar F01`, commit das skills de terceiros e das referências do curso (com autorização), porque a arquitetura e a spec as citam
 - **Pendências:**
   - organização das skills: guardar as de terceiros também em `docs/referencias/` com link em `.claude/skills/`; genéricas × específicas fica para depois da entrega
-  - spec da F02: entram o layout das páginas, a página de "não encontrado" e o erro nas páginas (spec da F01, "Esqueleto do app"); as views em `src/in/http/views/`, o registro do EJS e as views no `Dockerfile` (spec da F01, A22); a Unit of Work com o contexto de transação (arquitetura, "Organização"), se a F02 for a primeira a abrir transação (spec da F01, A19); a F02 fixa as convenções de contrato das features de produto (`fases/spec.md`)
+  - spec da F02: entram o layout das páginas, a página de "não encontrado" e o erro nas páginas (spec da F01, "Esqueleto do app"); as views em `src/in/http/views/`, o registro do EJS e as views no `Dockerfile` (spec da F01, A22); o `transaction` do `Db` e a Unit of Work (arquitetura, "Organização"), se a F02 for a primeira a abrir transação (spec da F01, A19); a F02 fixa as convenções de contrato das features de produto (`fases/spec.md`)
   - spec da F04: o erro de validação (zod) e o de JSON inválido do Fastify, que por padrão são 400, viram 422 `invalid_request`; a chave antes do corpo está no CA-18
 
 ## Features
 
 | Feature | Wave | Status | Branch / PR | Último relatório |
 |---|---|---|---|---|
-| F01 Ambiente e harness | 1 | spec | — | — |
+| F01 Ambiente e harness | 1 | plano | — | — |
 | F02 Contas e acesso | 2 | a planejar | — | — |
 | F03 Eventos do organizador | 3 | a planejar | — | — |
 | F04 Venda pela API de parceiros | 4 | a planejar | — | — |
