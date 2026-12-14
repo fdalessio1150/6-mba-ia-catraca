@@ -25,7 +25,7 @@ Próxima fase e entradas extras, por documento:
 | `briefing.md` | PRD (completo) ou spec da F01 (resumido) | — |
 | `prd.md` | arquitetura ou spec da primeira feature | `arquitetura.md`, se existir |
 | `arquitetura.md` | spec da primeira feature | `prd.md` |
-| `features/Fnn/spec.md` + `contrato.md` | plano e implementação; para o contrato, avaliar sem ver o código | linha da feature e critérios no `prd.md`; `arquitetura.md`, se existir |
+| `features/Fnn/spec.md` + `contrato.md` | plano e implementação; para o contrato, avaliar sem ver o código, simulando a "Ordem", se houver, e conferindo os itens de cada CA contra o texto da fonte | linha da feature e critérios no `prd.md`; `arquitetura.md`, se existir |
 | `features/Fnn/plano.md` | implementação da primeira etapa | `spec.md` e `contrato.md` da feature |
 
 Passe só o documento revisado e o que a coluna "Ler também" lista. Não passe modelos nem instruções de fase: o "Pronto quando" do próprio documento já diz o que conferir. A fonte (ex.: `docs/rascunho.txt`) o revisor abre só no trecho que o documento cita, e só se precisar. Isso mantém a revisão barata.

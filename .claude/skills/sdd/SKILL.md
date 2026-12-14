@@ -1,7 +1,7 @@
 ---
 name: sdd
-description: Fluxo spec-driven deste projeto, em rodadas de perguntas com o usuário, do rascunho até a feature avaliada (rascunho.txt → briefing → PRD → arquitetura → spec e contrato por feature → plano → implementação → avaliação independente), retomável pelo docs/sdd/ESTADO.md. Use quando o usuário digitar /sdd ou pedir para começar, continuar ou ver o status do fluxo SDD, do briefing, do PRD, da arquitetura, da spec, do contrato, do plano, da implementação ou da avaliação de uma feature.
-argument-hint: "[fase] [alvo] [foco] — vazio continua de onde parou · briefing · prd · arquitetura · spec F01 · plano F01 · implementar F01 | F01-T02 · avaliar F01 · status"
+description: Fluxo spec-driven deste projeto, em rodadas de perguntas com o usuário, do rascunho até a feature avaliada (rascunho.txt → briefing → PRD → arquitetura → spec e contrato por feature → plano → implementação → avaliação independente → entrega), retomável pelo docs/sdd/ESTADO.md. Use quando o usuário digitar /sdd ou pedir para começar, continuar ou ver o status do fluxo SDD, do briefing, do PRD, da arquitetura, da spec, do contrato, do plano, da implementação, da avaliação de uma feature ou da entrega.
+argument-hint: "[fase] [alvo] [foco] — vazio continua de onde parou · briefing · prd · arquitetura · spec F01 · plano F01 · implementar F01 | F01-T02 · avaliar F01 · entregar · status"
 ---
 
 # SDD — planejamento em rodadas
@@ -27,6 +27,7 @@ docs/
       contrato.md           # o que o avaliador exercita
       plano.md              # etapas
       avaliacoes/           # um relatório novo por avaliação, nunca editado
+    entrega/                # relatório da verificação final, um por execução
 ```
 
 A divisão é simples: em `docs/` fica o material do usuário, em `docs/sdd/` fica o que eu produzo. Os modelos de cada documento estão em `modelos/`, nesta pasta da skill.
@@ -55,6 +56,7 @@ Argumentos desta execução: $ARGUMENTS
 | `plano F01` | Plano em etapas daquela feature |
 | `implementar F01` ou `implementar F01-T02` | Próxima etapa pronta da feature, ou a etapa citada |
 | `avaliar F01` | Avaliação independente da feature contra o contrato (`fases/avaliar.md`) |
+| `entregar` | Verificação final da entrega, depois do último merge (`fases/entregar.md`) |
 | `status` | Mostrar o estado e as perguntas pendentes, sem mudar nada |
 
 Texto depois da fase é foco ou restrição para esta execução (por exemplo `spec F01 priorizar os casos de erro`).
@@ -67,8 +69,8 @@ Uma fase só começa se o documento de entrada estiver com `Status: aprovado`. S
 
 | Fluxo | Caminho | Quando recomendar |
 |---|---|---|
-| Completo | rascunho → briefing → PRD → arquitetura (se proposta) → spec e contrato por feature → plano → implementação → avaliação | Sistema novo, várias features ou integração nova |
-| Resumido | rascunho → briefing → spec e contrato → plano → implementação → avaliação | Mudança no que já existe, uma feature, sem integração nova |
+| Completo | rascunho → briefing → PRD → arquitetura (se proposta) → spec e contrato por feature → plano → implementação → avaliação → entrega | Sistema novo, várias features ou integração nova |
+| Resumido | rascunho → briefing → spec e contrato → plano → implementação → avaliação → entrega | Mudança no que já existe, uma feature, sem integração nova |
 
 A escolha é uma pergunta da primeira rodada do briefing, com a minha recomendação, e fica no `ESTADO.md`. Se no resumido aparecer uma segunda feature ou uma integração nova, proponha trocar para o completo.
 
@@ -133,7 +135,7 @@ Quando a fonte impõe artefatos, nomes ou critérios de entrega (um enunciado, u
 
 ## Avaliação independente
 
-Quem implementou não avalia. Cada feature é avaliada contra o contrato por um subagente novo, de contexto vazio, em duas partes: o contrato (cada item com evidência) e a contraprova (tentar quebrar fora do roteiro). Cada avaliação gera um relatório novo, que não é editado depois de commitado. Detalhes em `fases/avaliar.md`.
+Quem implementou não avalia. Cada feature é avaliada contra o contrato por um subagente novo, de contexto vazio, em duas partes: o contrato (cada item com evidência, sem interpretar o gabarito) e uma rodada de contraprova (tentar quebrar fora do roteiro, guiada pelas regras e pelos critérios cross-feature). Cada avaliação gera um relatório novo, que não é editado depois de commitado. Detalhes em `fases/avaliar.md`.
 
 ## Git
 
@@ -147,8 +149,8 @@ Cada feature numa branch própria, integrada à `main` por PR. Commit, push e PR
 - **Estado atual.** Reescrever o conteúdo da seção, nunca acrescentar histórico, datas ou "na rodada X". Notas e decisões guardam a conclusão, não o caminho até ela.
 - **Sem enchimento.** Seção sem conteúdo real fica vazia em vez de ganhar texto para parecer completa.
 - **Tamanho como guia.** Spec acima de ~300 linhas ou matriz acima de ~15 linhas é sinal para propor divisão, explicando por quê. Quem decide é o usuário.
-- **Congelar ao implementar.** Quando todas as etapas de uma feature estão feitas, a spec ganha `Status: implementado` e não é mais atualizada; o comportamento passa a ser garantido pelos testes. Mudança depois disso é planejamento novo (uma spec nova que cita a antiga), e não edição da antiga.
-- **Contrato muda só com aprovação.** Depois de aprovado, o contrato só muda com o "sim" do usuário, e a mudança vale para as avaliações seguintes.
+- **Congelar ao concluir.** Quando a feature fica `concluída` (o relatório mais recente aprova tudo), a spec ganha `Status: implementado` e não é mais atualizada; o comportamento passa a ser garantido pelos testes. Mudança depois disso é planejamento novo (uma spec nova que cita a antiga), e não edição da antiga.
+- **Contrato muda só com aprovação.** Depois de aprovado, o contrato só muda com o "sim" do usuário, e a mudança vale para as avaliações seguintes. Depois de uma reprovação, só se o item contradiz outro item, os pré-requisitos ou a fonte, nunca para o código passar.
 - **Relatório é imutável.** Nunca edite um relatório de avaliação; nova avaliação, relatório novo.
 
 ## Arquitetura sob demanda
@@ -178,4 +180,4 @@ Fora do próprio documento, use o prefixo da feature: `F01-M3`, `F01-C02`, `F01-
 
 ## ESTADO.md
 
-Segue `modelos/ESTADO.md`: poucas linhas, sempre o estado atual. Atualize no fim de cada rodada, fase, etapa ou avaliação. A tabela de features (status e relatório mais recente de cada uma) é o arquivo de estado do projeto e precisa bater com a realidade. Ao ser chamado sem argumento, ele é a primeira e muitas vezes a única coisa que preciso ler para saber o próximo passo.
+Segue `modelos/ESTADO.md`: poucas linhas, sempre o estado atual. Atualize no fim de cada rodada, fase, etapa ou avaliação. A tabela de features (status e relatório mais recente de cada uma) é o arquivo de estado do projeto e precisa bater com a realidade. Ao ser chamado sem argumento, ele é a primeira e muitas vezes a única coisa que preciso ler para saber o próximo passo. Na wave paralela, ele só é atualizado na `main`; nas worktrees, o estado da feature fica no plano dela, e o `/sdd` é chamado sempre com argumento (`fases/implementar.md`).

@@ -30,6 +30,12 @@
 ## Padrões para o sistema todo
 <!-- Logs, métricas, tratamento de erro, reprocessamento, configuração. Uma linha cada. -->
 
+## Skills
+<!-- Uma linha por skill: quando usar e onde ela contradiz esta arquitetura (aqui, vale a arquitetura). -->
+
+| Skill | Quando usar | Onde vale a arquitetura |
+|---|---|---|
+
 ## Decisões
 <!-- Só as difíceis de reverter. -->
 

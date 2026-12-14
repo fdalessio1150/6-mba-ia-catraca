@@ -31,12 +31,21 @@ Se a fonte fixa um contrato, as convenções dele valem para o projeto todo, em 
 
 ## Organização
 
-**Ideia:** separar no mínimo três partes:
-- **entrada:** o que recebe pedidos (telas, rotas, consumidores de fila);
-- **saída:** o que fala com fora (banco, gateway, fila, serviços externos);
-- **aplicação:** as regras de negócio, sem depender da entrada nem da saída.
+**Ideia:** hexagonal (portas e adaptadores) simplificada, em três partes:
+- **entrada (in):** o que recebe pedidos e chama a aplicação: rotas, telas, consumidores de fila, workers;
+- **aplicação:** as regras de negócio e os casos de uso, sem depender da entrada nem da saída;
+- **saída (out):** o que fala com fora (banco, gateway, fila, serviços externos), atrás de uma interface (porta) que a aplicação define.
 
-Dentro disso, a organização é flexível e simples. É a hexagonal simplificada: nada de camadas nem abstrações que ninguém usa.
+Regras da hexagonal que valem aqui:
+- as dependências apontam para a aplicação; ela não conhece rota, framework, driver de banco nem cliente HTTP;
+- a porta de saída é definida pela aplicação, no vocabulário dela, e o adaptador a implementa;
+- a aplicação pode ser testada sem a entrada real e com adaptadores de saída falsos.
+
+A simplificação: a entrada chama o caso de uso direto, sem interface de porta de entrada, e não há camadas além dessas três.
+
+Junto com isso:
+- **injeção de dependência:** sempre, e só por construtor, com a montagem num ponto só, na inicialização;
+- **SOLID:** cada classe com um motivo para mudar; interfaces pequenas, definidas por quem as usa.
 
 **Onde serve:** serviço com regra de negócio e entrada e saída externas.
 

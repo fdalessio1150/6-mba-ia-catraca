@@ -18,6 +18,7 @@ Só quando aparece uma decisão técnica que vale para duas ou mais features. Po
 - Integrações: o que cada sistema troca e o que fazer se ele falhar. A coluna "Se falhar" é obrigatória; é a pergunta que mais evita surpresa depois.
 - Padrões para o sistema todo: logs, métricas, tratamento de erro, reprocessamento, configuração. Uma linha cada.
 - Decisões: só as difíceis de reverter, que surpreenderiam quem lê depois e vieram de uma escolha real entre alternativas. O resto não precisa de registro.
+- Skills: com a stack decidida, as skills que os agentes carregam em cada tipo de trabalho (linguagem e framework, banco, tela, arquitetura). Ver "Skills da stack".
 
 ## Cuidados
 
@@ -27,6 +28,14 @@ Só quando aparece uma decisão técnica que vale para duas ou mais features. Po
 - **Diretrizes** (`diretrizes.md`) são sugestões do usuário, não regras. Para cada uma, diga se se aplica e como vira padrão concreto em "Padrões para o sistema todo"; onde não serve, use a alternativa que ela mesma indica.
 - Componente que a fonte não exige (fila, cache, serviço a mais) entra só como proposta explícita, com o custo e o ganho.
 - Se as exigências de entrega pedem justificativas técnicas (ex.: uma seção "Decisões" no README), elas saem daqui: cada uma vira uma decisão `D` com o porquê.
+
+## Skills da stack
+
+1. Comece pelo material de referência do usuário (`docs/referencias/`, repositórios de exemplo que ele indicou): leia as skills e os `references/` que ele traz, não só o `SKILL.md`.
+2. Depois, busque fora para o que faltar, uma área por vez.
+3. Critérios: autor ou mantenedor reconhecido na área; estrelas do repositório da skill, não de uma coleção que a inclui; conteúdo que bate com a arquitetura; nenhum hook ou script que rode sozinho.
+4. Leia cada candidata antes de propor e mostre, por área, a recomendada, a alternativa e onde cada uma contradiz a arquitetura. O usuário escolhe.
+5. As escolhidas vão para `.claude/skills/` do projeto, com a licença. A seção "Skills" da arquitetura diz quando usar cada uma e onde ela contradiz a arquitetura; nesses pontos, vale a arquitetura.
 
 ## Ao aprovar
 

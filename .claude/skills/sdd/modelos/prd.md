@@ -1,7 +1,7 @@
 # PRD — <nome>
 
 **Status:** em planejamento | aprovado
-> **Pronto quando:** todo passo de toda jornada tem uma feature dona; toda feature declara o que provê e o que consome, e cada item consumido aparece com o mesmo nome no provê de quem o fornece; o grafo não tem ciclo e o diagrama bate com a tabela; a wave paralela não tem duas features de fundação; toda dependência do grafo tem pelo menos um critério cross-feature, com a feature cujo contrato o cobre; toda regra da fonte é citada em pelo menos um critério; as exigências de entrega que apontam para o PRD estão atendidas; nenhuma pergunta bloqueante em aberto.
+> **Pronto quando:** todo passo de toda jornada tem uma feature dona; toda feature declara o que provê e o que consome, e cada item consumido aparece com o mesmo nome no provê de quem o fornece; o grafo não tem ciclo e o diagrama bate com a tabela; a wave paralela não tem duas features de fundação; toda dependência do grafo tem pelo menos um critério cross-feature, com a feature cujo contrato o cobre; toda regra da fonte é citada em pelo menos um critério; toda feature tem pelo menos um critério de sucesso e um de falha; nada em "Fora do escopo" contradiz features e critérios; as exigências de entrega que apontam para o PRD estão atendidas; nenhuma pergunta bloqueante em aberto.
 
 <!-- Comportamento, sem termo técnico. O que vale para várias features fica aqui; o que é de uma só vai para "Guardado por feature". Critérios de aceite são o requisito: cada um é observável e dá para verificar por comando ou pela tela. -->
 
@@ -48,7 +48,7 @@ Cruza com:
 
 ```mermaid
 graph LR
-  F01 --> F02
+  F01[F01 Nome curto] --> F02[F02 Nome curto]
 ```
 
 ## Waves
