@@ -17,7 +17,7 @@
 
 | Feature | Wave | Status | Branch / PR | Último relatório |
 |---|---|---|---|---|
-| F01 Ambiente e harness | 1 | concluída | `feat/F01-ambiente-harness` | `docs/sdd/features/F01-ambiente-harness/avaliacoes/2026-12-14-123530-c7137bd.md` |
+| F01 Ambiente e harness | 1 | concluída | `feat/F01-ambiente-harness`, PR #1 | `docs/sdd/features/F01-ambiente-harness/avaliacoes/2026-12-14-123530-c7137bd.md` |
 | F02 Contas e acesso | 2 | a planejar | — | — |
 | F03 Eventos do organizador | 3 | a planejar | — | — |
 | F04 Venda pela API de parceiros | 4 | a planejar | — | — |
