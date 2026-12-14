@@ -25,3 +25,4 @@
     <input id="price" name="price" inputmode="decimal" autocomplete="off" required value="<%= typed.price %>" aria-describedby="price-hint"<% if (errors.price) { %> aria-invalid="true"<% } %><% if (firstInvalid === 'price') { %> autofocus<% } %>>
     <% if (errors.price) { %><p class="error" id="price-hint"><%= errors.price %></p><% } else { %><p class="hint" id="price-hint">Exemplo: 10,50.</p><% } %>
   </div>
+  <script type="module" src="/assets/price-field.js"></script>

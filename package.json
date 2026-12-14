@@ -11,8 +11,8 @@
     "down": "node scripts/down.mjs",
     "gates": "exec node scripts/gates.mjs",
     "compose": "node scripts/compose.mjs",
-    "build": "tsc -p tsconfig.build.json && tsc-alias -p tsconfig.build.json",
-    "typecheck": "tsc --noEmit -p tsconfig.json",
+    "build": "tsc -p tsconfig.build.json && tsc-alias -p tsconfig.build.json && tsc -p src/in/http/browser",
+    "typecheck": "tsc --noEmit -p tsconfig.json && tsc --noEmit -p src/in/http/browser",
     "lint": "eslint . --max-warnings=0",
     "depcruise": "depcruise src --config .dependency-cruiser.mjs",
     "knip": "knip",
@@ -21,6 +21,7 @@
   "dependencies": {
     "@fastify/cookie": "^11.1.5",
     "@fastify/formbody": "^9.0.2",
+    "@fastify/static": "^11.0.0",
     "@fastify/view": "^12.0.1",
     "ejs": "^7.0.2",
     "fastify": "^5.12.9",

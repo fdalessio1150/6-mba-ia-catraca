@@ -26,5 +26,7 @@
 
     "noEmit": true
   },
-  "include": ["src/**/*.ts", "tests/**/*.ts"]
+  "include": ["src/**/*.ts", "tests/**/*.ts"],
+  // They have their own tsconfig.json, with the types of the browser. Their masks/ stays here, without them.
+  "exclude": ["src/in/http/browser/*.ts"]
 }

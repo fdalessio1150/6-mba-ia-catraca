@@ -17,6 +17,14 @@ test('a página de criação traz o formulário, e "Meus eventos" leva a ela', a
   }
 });
 
+test('a página de criação traz a máscara do preço', async () => {
+  const { browser } = await logInOrganizer();
+
+  expect((await browser.open('/organizer/events/new')).html).toContain(
+    '<script type="module" src="/assets/price-field.js"></script>',
+  );
+});
+
 test('evento válido: grava o rascunho e leva à página de gestão, com os dados salvos e o aviso', async () => {
   const { browser } = await logInOrganizer();
 

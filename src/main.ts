@@ -8,6 +8,7 @@ import { ListEventsUseCase } from '@/app/events/list-events.usecase.js';
 import { CheckHealthUseCase } from '@/app/health/check-health.usecase.js';
 import { describeError } from '@/describe-error.js';
 import { readEnv } from '@/env.js';
+import { registerAssets } from '@/in/http/assets.routes.js';
 import { HealthHandler } from '@/in/http/health/health.handler.js';
 import { LogInHandler } from '@/in/http/pages/accounts/log-in.handler.js';
 import { LogOutHandler } from '@/in/http/pages/accounts/log-out.handler.js';
@@ -75,6 +76,7 @@ const myTicketsHandler = new MyTicketsHandler();
 // Home
 const homeHandler = new HomeHandler();
 
+registerAssets(server);
 registerPages(server, authenticateSession, {
   public: [
     { method: 'GET', url: '/', handler: homeHandler.handle },

@@ -165,7 +165,7 @@ Cada linha é um caso de teste. Só os gates provam M5 e M9, que aceitam a repet
 | `POST /organizer/events/{id}/publication`, sem campos | M12, M13, M26 |
 | `GET /organizer/events/{id}/deletion` | 200, confirmação; publicado, M24 |
 | `POST /organizer/events/{id}/deletion` | M23 a M25 |
-| `GET /assets/{arquivo}.js`, pública | 200, o script; só os arquivos que existem, qualquer outro dá 404 |
+| `GET /assets/price-field.js` e `/assets/masks/price-mask.js`, públicas | 200, o script; só os arquivos que existem, qualquer outro dá 404 |
 
 - Excluir vai a `/deletion` e publicar a `/publication`, e não a verbos HTTP, porque formulário só envia GET e POST (arquitetura, "Interface").
 - Fora `/assets/`, todas só para organizador; as de evento, só para o dono dele (M15 a M18).

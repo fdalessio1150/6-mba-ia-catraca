@@ -33,7 +33,10 @@ export default tseslint.config(
     files: ['**/*.ts'],
     extends: [tseslint.configs.recommendedTypeChecked],
     languageOptions: {
-      parserOptions: { project: './tsconfig.json', tsconfigRootDir: import.meta.dirname },
+      parserOptions: {
+        project: ['./tsconfig.json', './src/in/http/browser/tsconfig.json'],
+        tsconfigRootDir: import.meta.dirname,
+      },
     },
     rules: {
       'max-classes-per-file': ['error', 1],
@@ -89,6 +92,16 @@ export default tseslint.config(
       'no-restricted-imports': restrictImports({
         group: ['@/out/*'],
         message: 'in does not know out: receive the use case through the constructor.',
+      }),
+    },
+  },
+  {
+    files: ['src/in/http/browser/**/*.ts'],
+    ignores: ['**/*.spec.ts'],
+    rules: {
+      'no-restricted-imports': restrictImports({
+        regex: String.raw`^(?!\./)`,
+        message: 'The browser only finds what is in browser/, by a relative address (./...).',
       }),
     },
   },
