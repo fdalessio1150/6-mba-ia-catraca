@@ -22,7 +22,7 @@
 | ID | Entrega | Matriz | Contrato | Depende de | Status |
 |---|---|---|---|---|---|
 | T01 | Achados da F01: recusa de argumentos no `up`, `down` e `gates` (spec A19); migração que encerra a própria transação (A21), com a regra no AGENTS.md; log de erro sem dados da conexão no app e no `migrate.ts` (A20); `reporters: ['default']` no `vitest.config.mjs` (A6 deste plano) | M21, M22, M23 | C29, C30, C31 | — | feita |
-| T02 | Páginas com layout, estilo e cabeçalho de visitante, "não encontrado" e página de erro, inclusive para endereço mal formado (spec A14, A15, A16, A22); o `/` passa a usar o layout; views na imagem | M16 | C27 | — | a fazer |
+| T02 | Páginas com layout, estilo e cabeçalho de visitante, "não encontrado" e página de erro, inclusive para endereço mal formado (spec A14, A15, A16, A22); o `/` passa a usar o layout; views na imagem | M16 | C27 | — | feita |
 | T03 | Cadastro válido cria a conta e já entra: migração, `Db.transaction` e Unit of Work com os testes de `tests/db/`, senha, sessão, hook de sessão, cabeçalho com o nome; em `tests/_shared/`, cliente com cookies, cadastro de participante e limpeza pelos ids | M1 | C12 | T02 | a fazer |
 | T04 | Recusas do cadastro: campos, e-mail repetido, cadastros simultâneos, corpo grande ou de outro tipo (spec A23); tratador por categoria de `AppError` e o teste que percorre os `errors.ts` | M2, M3, M4, M18 | C09, C10, C11 | T03 | a fazer |
 | T05 | Entrar, com as três contas dos dados iniciais (spec A18) e a seção "Credenciais" do README; links entre entrada e cadastro; apaga as sessões vencidas da conta (A10); em `tests/_shared/`, organizador gravado direto no banco; teste de reinício com conta e sessão que sobrevivem | M5, M6, M19, M20 | C01, C04, C05, C07, C08 | T04 | a fazer |
@@ -36,3 +36,6 @@
 - O `frameworkErrors` do Fastify recebe também `/organizer/%zz`, sem passar por nenhum hook de página.
 - `removeAllContentTypeParsers` no escopo das páginas faz JSON e texto darem 415 sem afetar a API. Em endereço que não existe, o 404 vem antes do 415.
 - Para rodar só os testes que precisam do ambiente, sem os gates inteiros: um script que chama `startStack(gatesStack({ port, dbPort }))` do `scripts/lib.mjs` e, no mesmo terminal, `GATES_PORT` e `GATES_DB_PORT` com essas portas antes do `npx vitest run <arquivo>`. Chamar de novo recria a imagem e o app com o código atual.
+- O cabeçalho sai de `reply.locals.viewer` (`viewer.ts`). O hook de sessão o preenche só depois de ler a sessão: assim, com o banco fora do ar, a página de erro fica sem os links (A14). As rotas de cada área entram na lista do `registerPages`, no `main.ts`.
+- O escopo das páginas já não lê corpo nenhum (`removeAllContentTypeParsers`, em `pages.routes.ts`): o `@fastify/formbody` se registra depois dessa linha.
+- O tratador de erros das páginas já existe (`pages.routes.ts`), mas nenhuma rota falha ainda: 413, 415 e 500 por HTTP se provam na T04 e na T07.

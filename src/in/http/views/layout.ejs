@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="pt-BR">
+  <head>
+    <meta charset="utf-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1">
+    <title><%= locals.title ? `${title} · Catraca` : 'Catraca' %></title>
+    <style>
+      :root {
+        --text: #0f172a;
+        --background: #f8fafc;
+        --surface: #ffffff;
+        --border: #cbd5e1;
+        --accent: #166534;
+      }
+      * { box-sizing: border-box; }
+      body { margin: 0; background: var(--background); color: var(--text); font: 1rem/1.5 system-ui, sans-serif; }
+      a { color: var(--accent); }
+      :focus-visible { outline: 3px solid var(--accent); outline-offset: 2px; }
+      header { background: var(--surface); border-bottom: 1px solid var(--border); }
+      header > div, main { max-width: 60rem; margin: 0 auto; padding: 0 1rem; }
+      header > div, nav { display: flex; flex-wrap: wrap; align-items: center; column-gap: 1.5rem; }
+      header > div { justify-content: space-between; }
+      header a { display: inline-flex; align-items: center; min-height: 2.75rem; }
+      .brand { color: var(--text); font-size: 1.25rem; font-weight: 700; text-decoration: none; }
+      main { padding-top: 2rem; padding-bottom: 3rem; }
+      h1 { margin: 0 0 1rem; font-size: 1.75rem; line-height: 1.25; }
+    </style>
+  </head>
+  <body>
+    <header>
+      <div>
+        <a class="brand" href="/">Catraca</a>
+        <% if (viewer.kind === 'visitor') { %>
+        <nav aria-label="Conta">
+          <a href="/login">Entrar</a>
+          <a href="/signup">Criar conta</a>
+        </nav>
+        <% } %>
+      </div>
+    </header>
+    <main>
+<%- body %>
+    </main>
+  </body>
+</html>

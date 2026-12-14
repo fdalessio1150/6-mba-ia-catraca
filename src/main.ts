@@ -3,6 +3,7 @@ import { describeError } from '@/describe-error.js';
 import { readEnv } from '@/env.js';
 import { HealthHandler } from '@/in/http/health/health.handler.js';
 import { HomeHandler } from '@/in/http/pages/home/home.handler.js';
+import { registerPages } from '@/in/http/pages/pages.routes.js';
 import { createServer } from '@/in/http/server.js';
 import { DatabaseHealthPgGateway } from '@/out/postgres/health/database-health.pg.js';
 import { createPool } from '@/out/postgres/pool.js';
@@ -31,7 +32,10 @@ server.get('/health', healthHandler.handle);
 
 // Home
 const homeHandler = new HomeHandler();
-server.get('/', homeHandler.handle);
+
+registerPages(server, {
+  public: [{ method: 'GET', url: '/', handler: homeHandler.handle }],
+});
 
 // Without this, "down" would cut a request or a transaction in the middle.
 async function shutDown(): Promise<void> {
