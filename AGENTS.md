@@ -92,8 +92,9 @@ As dependências apontam para `app`. Detalhes e nomes dos arquivos: `docs/sdd/ar
 
 **Código e banco**
 - Migração já aplicada não se edita, renomeia nem apaga: mudança é outra migração. O `npm run up` recusa a que mudou ou sumiu, inclusive ao voltar para uma branch que não a tem; aí, `npm run down -- --wipe-data`.
+- Migração não leva `begin`, `commit`, `rollback` nem `create index concurrently`: cada arquivo já roda numa transação, desfeita inteira se algo falhar.
 - `catch` só com `instanceof` da classe esperada, relançando o resto.
-- Segredo, cartão e senha nunca vão para log ou arquivo.
+- Segredo, cartão e senha nunca vão para log ou arquivo. Erro só vai para o log pelo `describeError` (`src/describe-error.ts`); no log do Fastify, ele já é aplicado à chave `err`.
 - Nada de arquivo temporário na raiz do projeto.
 
 ## Skills

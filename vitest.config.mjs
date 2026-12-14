@@ -6,6 +6,8 @@ export default defineConfig({
     alias: { '@': fileURLToPath(new URL('./src', import.meta.url)) },
   },
   test: {
+    // Sem isto, rodado por um agente, o Vitest não lista os arquivos que passaram.
+    reporters: ['default'],
     // Acima dos 5 s padrão: há teste que espera a resposta atrasada do gateway.
     testTimeout: 30_000,
     hookTimeout: 30_000,

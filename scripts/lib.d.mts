@@ -30,6 +30,7 @@ export function findFailedServices(
   services: string[],
   execute?: Capture,
 ): Promise<{ service: string; status: string }[]>;
+export function readLogs(stack: Stack, options?: string[]): Promise<string>;
 export function withLock<T>(stack: Stack, command: () => Promise<T>, onWait?: () => void): Promise<T>;
 export function captureLines(command: string, args: string[]): Promise<string[]>;
 export function startStack(stack: Stack): Promise<void>;

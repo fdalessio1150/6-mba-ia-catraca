@@ -60,6 +60,25 @@ export function gatesStack({ port = '0', dbPort = '0' } = {}) {
   };
 }
 
+/**
+ * Os argumentos do comando. Um que ele não conhece, ou uma opção de apagar que o npm engoliu por falta
+ * do "--", para tudo: ignorada em silêncio, ela faria o comando dar certo sem fazer o pedido. Outra
+ * opção engolida passa: o npm a mistura com a configuração dele, e não dá para distinguir.
+ */
+export function readArguments(usage, accepted = []) {
+  const args = process.argv.slice(2);
+  const unknown = args.filter((arg) => !accepted.includes(arg));
+  if (unknown.length > 0) {
+    throw new HarnessError(`Nada foi feito: este comando não aceita "${unknown.join(' ')}".\nUso: ${usage}`);
+  }
+  const swallowed = Object.keys(process.env).find((name) => /^npm_config_wipe/i.test(name));
+  if (swallowed !== undefined) {
+    const option = swallowed.replace(/^npm_config_/i, '--').replaceAll('_', '-');
+    throw new HarnessError(`Nada foi feito: o npm ficou com a opção "${option}" e não a repassou.\nUso: ${usage}`);
+  }
+  return args;
+}
+
 /** "v2.20.3-desktop.1" também serve: só a versão principal e a secundária contam. */
 function isAtLeast(version, minimum) {
   const [major, minor] = minimum.split('.').map(Number);

@@ -1,29 +1,14 @@
 // Derruba o produto e os gates deste checkout. Os dados e as imagens ficam, a não ser com --wipe-data.
-import { parseArgs } from 'node:util';
 import {
   checkDocker,
   gatesStack,
-  HarnessError,
   main,
   productStack,
+  readArguments,
   removeImage,
   stopStack,
   withLock,
 } from './lib.mjs';
-
-function readOptions() {
-  let options;
-  try {
-    options = parseArgs({ options: { 'wipe-data': { type: 'boolean', default: false } } }).values;
-  } catch {
-    throw new HarnessError('Uso: npm run down [-- --wipe-data]');
-  }
-  // Sem o "--", o npm fica com a opção e só a repassa como variável.
-  if (process.env.npm_config_wipe_data !== undefined && !options['wipe-data']) {
-    throw new HarnessError('Nada foi derrubado: faltou o "--" antes da opção. Use: npm run down -- --wipe-data');
-  }
-  return options;
-}
 
 async function takeDown(name, stack, wipeData) {
   const found = await stopStack(stack, { wipeData });
@@ -31,7 +16,8 @@ async function takeDown(name, stack, wipeData) {
 }
 
 await main(async () => {
-  const wipeData = readOptions()['wipe-data'];
+  const usage = 'npm run down, ou, para apagar também os dados, npm run down -- --wipe-data';
+  const wipeData = readArguments(usage, ['--wipe-data']).includes('--wipe-data');
   await checkDocker();
   const product = productStack();
   const gates = gatesStack();

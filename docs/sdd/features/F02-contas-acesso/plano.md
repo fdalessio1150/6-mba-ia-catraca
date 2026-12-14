@@ -21,7 +21,7 @@
 
 | ID | Entrega | Matriz | Contrato | Depende de | Status |
 |---|---|---|---|---|---|
-| T01 | Achados da F01: recusa de argumentos no `up`, `down` e `gates` (spec A19); migração que encerra a própria transação (A21), com a regra no AGENTS.md; log de erro sem dados da conexão no app e no `migrate.ts` (A20); `reporters: ['default']` no `vitest.config.mjs` (A6 deste plano) | M21, M22, M23 | C29, C30, C31 | — | a fazer |
+| T01 | Achados da F01: recusa de argumentos no `up`, `down` e `gates` (spec A19); migração que encerra a própria transação (A21), com a regra no AGENTS.md; log de erro sem dados da conexão no app e no `migrate.ts` (A20); `reporters: ['default']` no `vitest.config.mjs` (A6 deste plano) | M21, M22, M23 | C29, C30, C31 | — | feita |
 | T02 | Páginas com layout, estilo e cabeçalho de visitante, "não encontrado" e página de erro, inclusive para endereço mal formado (spec A14, A15, A16, A22); o `/` passa a usar o layout; views na imagem | M16 | C27 | — | a fazer |
 | T03 | Cadastro válido cria a conta e já entra: migração, `Db.transaction` e Unit of Work com os testes de `tests/db/`, senha, sessão, hook de sessão, cabeçalho com o nome; em `tests/_shared/`, cliente com cookies, cadastro de participante e limpeza pelos ids | M1 | C12 | T02 | a fazer |
 | T04 | Recusas do cadastro: campos, e-mail repetido, cadastros simultâneos, corpo grande ou de outro tipo (spec A23); tratador por categoria de `AppError` e o teste que percorre os `errors.ts` | M2, M3, M4, M18 | C09, C10, C11 | T03 | a fazer |
@@ -35,3 +35,4 @@
 - O hook `onRequest` de um escopo com prefixo roda também no "não encontrado" dele e antes da leitura do corpo. Basta registrar um `setNotFoundHandler` no escopo de `/organizer` e outro no das páginas.
 - O `frameworkErrors` do Fastify recebe também `/organizer/%zz`, sem passar por nenhum hook de página.
 - `removeAllContentTypeParsers` no escopo das páginas faz JSON e texto darem 415 sem afetar a API. Em endereço que não existe, o 404 vem antes do 415.
+- Para rodar só os testes que precisam do ambiente, sem os gates inteiros: um script que chama `startStack(gatesStack({ port, dbPort }))` do `scripts/lib.mjs` e, no mesmo terminal, `GATES_PORT` e `GATES_DB_PORT` com essas portas antes do `npx vitest run <arquivo>`. Chamar de novo recria a imagem e o app com o código atual.

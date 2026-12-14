@@ -2,9 +2,13 @@ import { randomUUID } from 'node:crypto';
 import Fastify, { type FastifyInstance, LogController } from 'fastify';
 import type { HttpConfig } from '@/in/http/http.config.js';
 
-export function createServer(config: HttpConfig): FastifyInstance {
+/** `describeError` reduces every logged error to what may be in a log. */
+export function createServer(
+  config: HttpConfig,
+  describeError: (error: unknown) => { type: string; message: string; stack: string },
+): FastifyInstance {
   const server = Fastify({
-    logger: true,
+    logger: { serializers: { err: describeError } },
     requestIdHeader: 'x-request-id',
     logController: new LogController({ requestIdLogLabel: 'requestId' }),
     genReqId: () => randomUUID(),

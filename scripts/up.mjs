@@ -1,6 +1,17 @@
-import { checkDocker, checkNode, checkPort, HarnessError, main, productStack, startStack, withLock } from './lib.mjs';
+import {
+  checkDocker,
+  checkNode,
+  checkPort,
+  HarnessError,
+  main,
+  productStack,
+  readArguments,
+  startStack,
+  withLock,
+} from './lib.mjs';
 
 await main(async () => {
+  readArguments('npm run up, sem opções. Para apagar os dados: npm run down -- --wipe-data');
   const stack = productStack();
   checkNode();
   await checkDocker();

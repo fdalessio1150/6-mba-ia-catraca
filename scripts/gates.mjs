@@ -4,7 +4,7 @@ import { spawn } from 'node:child_process';
 import { once } from 'node:events';
 import { join } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
-import { gatesStack, main, root, withLock } from './lib.mjs';
+import { gatesStack, main, readArguments, root, withLock } from './lib.mjs';
 
 /**
  * Num grupo de processos próprio, o Ctrl+C do terminal não chega ao script, e um sinal para o grupo
@@ -78,4 +78,7 @@ async function runGates() {
   return 130;
 }
 
-await main(() => withLock(gatesStack(), runGates));
+await main(() => {
+  readArguments('npm run gates, sem opções. Para apagar os dados: npm run down -- --wipe-data');
+  return withLock(gatesStack(), runGates);
+});

@@ -1,4 +1,5 @@
 import { CheckHealthUseCase } from '@/app/health/check-health.usecase.js';
+import { describeError } from '@/describe-error.js';
 import { readEnv } from '@/env.js';
 import { HealthHandler } from '@/in/http/health/health.handler.js';
 import { HomeHandler } from '@/in/http/pages/home/home.handler.js';
@@ -9,7 +10,7 @@ import { Db } from '@/out/postgres/transaction-context.js';
 
 const env = readEnv();
 
-const server = createServer({ handlerTimeoutMs: env.HTTP_HANDLER_TIMEOUT_MS });
+const server = createServer({ handlerTimeoutMs: env.HTTP_HANDLER_TIMEOUT_MS }, describeError);
 const pool = createPool(
   {
     url: env.DATABASE_URL,
