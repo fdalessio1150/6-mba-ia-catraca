@@ -1,6 +1,6 @@
 # F01 — Ambiente e harness
 
-**Status:** aprovado
+**Status:** implementado
 > **Pronto quando:** nenhuma célula da matriz tem "?"; CA-01 a CA-06 têm item no contrato, e cada item aponta uma linha da matriz (coluna "Matriz"), menos os de documento (CA-05, CA-06); o contrato da feature está pronto; nenhuma pergunta bloqueante em aberto. O plano da F01 pode começar sem decidir nada que afete as outras features.
 
 ## Em aberto
