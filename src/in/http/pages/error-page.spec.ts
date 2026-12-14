@@ -19,7 +19,7 @@ describe('renderErrorPage', () => {
     ['organizer', 'href="/organizer/events">Meus eventos</a>', 'Meus ingressos'],
     ['participant', 'href="/my-tickets">Meus ingressos</a>', 'Meus eventos'],
   ] as const)('logado como %s: o nome, a página do papel e o botão de sair', (role, link, otherRole) => {
-    const html = renderErrorPage('Erro.', { kind: 'user', role, name: 'Ana' });
+    const html = renderErrorPage('Erro.', { kind: 'user', id: 'usr_1', role, name: 'Ana' });
 
     expect(html).toContain('Ana');
     expect(html).toContain(link);

@@ -1,11 +1,16 @@
 import { readFileSync } from 'node:fs';
 import ejs from 'ejs';
 import type { FastifyReply } from 'fastify';
+import type { Role } from '@/app/accounts/account.js';
 import { AppError, type ErrorCategory } from '@/app/shared/errors.js';
 import type { Viewer } from '@/in/http/pages/viewer.js';
 
 const notFoundMessage = 'Página não encontrada.';
 const failureMessage = 'Não foi possível concluir. Tente de novo.';
+const wrongRoleMessages: Readonly<Record<Role, string>> = {
+  organizer: 'Esta área é só para organizadores.',
+  participant: 'Esta área é só para participantes.',
+};
 
 function compileView(file: string): ejs.TemplateFunction {
   return ejs.compile(readFileSync(new URL(`../views/${file}`, import.meta.url), 'utf8'));
@@ -19,8 +24,8 @@ export function renderErrorPage(message: string, viewer: Viewer): string {
   return layout({ title: message.replace(/\.$/, ''), viewer, body: errorView({ message }) });
 }
 
-function sendErrorPage(reply: FastifyReply, status: number, message: string): void {
-  void reply
+function sendErrorPage(reply: FastifyReply, status: number, message: string): FastifyReply {
+  return reply
     .code(status)
     .header('Cache-Control', 'no-store')
     .type('text/html; charset=utf-8')
@@ -29,6 +34,11 @@ function sendErrorPage(reply: FastifyReply, status: number, message: string): vo
 
 export function sendNotFoundPage(reply: FastifyReply, status: 400 | 404 = 404): void {
   sendErrorPage(reply, status, notFoundMessage);
+}
+
+/** `role` is the one that the area is for. */
+export function sendWrongRolePage(reply: FastifyReply, role: Role): FastifyReply {
+  return sendErrorPage(reply, 403, wrongRoleMessages[role]);
 }
 
 export function sendFailurePage(reply: FastifyReply, status: number): void {

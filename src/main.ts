@@ -9,8 +9,10 @@ import { HealthHandler } from '@/in/http/health/health.handler.js';
 import { LogInHandler } from '@/in/http/pages/accounts/log-in.handler.js';
 import { LogOutHandler } from '@/in/http/pages/accounts/log-out.handler.js';
 import { SignUpHandler } from '@/in/http/pages/accounts/sign-up.handler.js';
+import { MyEventsHandler } from '@/in/http/pages/events/my-events.handler.js';
 import { HomeHandler } from '@/in/http/pages/home/home.handler.js';
 import { registerPages } from '@/in/http/pages/pages.routes.js';
+import { MyTicketsHandler } from '@/in/http/pages/sales/my-tickets.handler.js';
 import { createServer } from '@/in/http/server.js';
 import { AccountPgRepository } from '@/out/postgres/accounts/account.pg.js';
 import { SessionPgRepository } from '@/out/postgres/accounts/session.pg.js';
@@ -52,6 +54,12 @@ const signUpHandler = new SignUpHandler(signUp);
 const logInHandler = new LogInHandler(logIn);
 const logOutHandler = new LogOutHandler(logOut);
 
+// Events
+const myEventsHandler = new MyEventsHandler();
+
+// Sales
+const myTicketsHandler = new MyTicketsHandler();
+
 // Home
 const homeHandler = new HomeHandler();
 
@@ -64,6 +72,11 @@ registerPages(server, authenticateSession, {
     { method: 'POST', url: '/login', handler: logInHandler.submit },
     { method: 'POST', url: '/logout', handler: logOutHandler.submit },
   ],
+  organizer: [
+    { method: 'GET', url: '/', handler: myEventsHandler.redirect },
+    { method: 'GET', url: '/events', handler: myEventsHandler.show },
+  ],
+  participant: [{ method: 'GET', url: '/my-tickets', handler: myTicketsHandler.show }],
 });
 
 // Without this, "down" would cut a request or a transaction in the middle.

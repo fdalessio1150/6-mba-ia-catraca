@@ -5,6 +5,7 @@ import fastifyView from '@fastify/view';
 import ejs from 'ejs';
 import type { FastifyInstance, RouteOptions } from 'fastify';
 import type { AuthenticateSessionUseCase } from '@/app/accounts/authenticate-session.usecase.js';
+import { restrictToRole } from '@/in/http/pages/area.js';
 import { errorStatus, sendFailurePage, sendNotFoundPage } from '@/in/http/pages/error-page.js';
 import { readSessionToken } from '@/in/http/pages/session-cookie.js';
 import type { Viewer } from '@/in/http/pages/viewer.js';
@@ -19,7 +20,12 @@ declare module 'fastify' {
 type PageRoute = Readonly<Pick<RouteOptions, 'method' | 'url' | 'handler'>>;
 
 /** The routes of each area, received from main.ts. */
-export type PageRoutes = Readonly<{ public: readonly PageRoute[] }>;
+export type PageRoutes = Readonly<{
+  public: readonly PageRoute[];
+  /** The addresses are the ones after `/organizer`. */
+  organizer: readonly PageRoute[];
+  participant: readonly PageRoute[];
+}>;
 
 /** The scope of the pages: what is registered here does not reach `/health` nor the partner API. */
 export function registerPages(
@@ -43,7 +49,7 @@ export function registerPages(
       void reply.header('Cache-Control', 'no-store');
       const token = readSessionToken(request);
       const { user } = token === '' ? {} : await authenticateSession.execute({ token });
-      reply.locals = { viewer: user ? { kind: 'user', role: user.role, name: user.name } : { kind: 'visitor' } };
+      reply.locals = { viewer: user ? { kind: 'user', ...user } : { kind: 'visitor' } };
     });
 
     // Also answers every address that no other scope handles.
@@ -61,5 +67,26 @@ export function registerPages(
     for (const route of routes.public) {
       pages.route(route);
     }
+
+    await pages.register(
+      (area, _options, done) => {
+        restrictToRole(area, 'organizer');
+        // Its own, so that the role is checked also in an address that does not exist.
+        area.setNotFoundHandler((_request, reply) => sendNotFoundPage(reply));
+        for (const route of routes.organizer) {
+          area.route(route);
+        }
+        done();
+      },
+      { prefix: '/organizer' },
+    );
+    // Without a prefix, because the purchase is in another address: the "not found" stays the public one.
+    await pages.register((area, _options, done) => {
+      restrictToRole(area, 'participant');
+      for (const route of routes.participant) {
+        area.route(route);
+      }
+      done();
+    });
   });
 }
