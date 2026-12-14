@@ -31,7 +31,7 @@
 | T09 | Gates interrompidos: SIGINT e SIGTERM, `down` num processo destacado, saída 130 (spec, "Gates") | M13 | C18 | T05 | feita |
 | T10 | AGENTS.md, CLAUDE.md e README (spec A12, A13 e "AGENTS.md") | — | C22, C23 | T02, T05 | feita |
 | T11 | Corrigir achados A5, A6 e A7 (`avaliacoes/2026-12-14-100339-f6615cf.md`): `LogController` (A43), `--log-level error` no `migrate` (A42), `--wipe-data` com as imagens (A41) e a linha dele no README e no AGENTS.md | M16, M18 | C27, C28, C29 | T10 | feita |
-| T13 | Tirar o balanceador e a segunda instância (arquitetura D3); lista completa em "T13", abaixo | M1, M3, M4, M5, M18 | Gates, C01, C02, C03, C04, C06, C08, C09, C22, C23, C28, C29 | T11 | a fazer |
+| T13 | Tirar o balanceador e a segunda instância (arquitetura D3); lista completa em "T13", abaixo | M1, M3, M4, M5, M18 | Gates, C01, C02, C03, C04, C06, C08, C09, C22, C23, C28, C29 | T11 | feita |
 
 ### T13
 

@@ -9,7 +9,7 @@ import { Db } from '@/out/postgres/transaction-context.js';
 
 const env = readEnv();
 
-const server = createServer({ instance: env.INSTANCE, handlerTimeoutMs: env.HTTP_HANDLER_TIMEOUT_MS });
+const server = createServer({ handlerTimeoutMs: env.HTTP_HANDLER_TIMEOUT_MS });
 const pool = createPool(
   {
     url: env.DATABASE_URL,

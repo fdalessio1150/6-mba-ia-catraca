@@ -108,7 +108,12 @@ describe('checkPort', () => {
   }
 
   const on = (port: string) => ({ ...productStack(), port });
-  const noBalancer: Capture = async () => failed('service "lb" is not running');
+  const noApp: Capture = async () => failed('service "app" is not running');
+  /** The app of this project, published on that address. */
+  const appOn =
+    (address: string): Capture =>
+    async (_command, args) =>
+      args.slice(-3).join(' ') === 'port app 3000' ? ok(address) : failed('no such service');
 
   afterEach(async () => {
     await Promise.all(servers.splice(0).map((server) => once(server.close(), 'close')));
@@ -118,12 +123,12 @@ describe('checkPort', () => {
     const port = await listen('127.0.0.1');
     await Promise.all(servers.splice(0).map((server) => once(server.close(), 'close')));
 
-    await expect(checkPort(on(port), noBalancer)).resolves.toBeUndefined();
+    await expect(checkPort(on(port), noApp)).resolves.toBeUndefined();
   });
 
   const occupied = async (host: string) => {
     const port = await listen(host);
-    const check = checkPort(on(port), noBalancer);
+    const check = checkPort(on(port), noApp);
 
     await expect(check).rejects.toThrow(HarnessError);
     await expect(check).rejects.toThrow(`A porta ${port} `);
@@ -134,20 +139,20 @@ describe('checkPort', () => {
 
   test.skipIf(!hasIpv6)('ocupada por outro programa só em ::1: a mesma mensagem', () => occupied('::1'));
 
-  test('ocupada pelo balanceador deste projeto conta como livre', async () => {
+  test('ocupada pelo app deste projeto conta como livre', async () => {
     const port = await listen('127.0.0.1');
 
-    await expect(checkPort(on(port), async () => ok(`127.0.0.1:${port}`))).resolves.toBeUndefined();
+    await expect(checkPort(on(port), appOn(`127.0.0.1:${port}`))).resolves.toBeUndefined();
   });
 
-  test('balanceador deste projeto em outra porta não libera a ocupada', async () => {
+  test('app deste projeto em outra porta não libera a ocupada', async () => {
     const port = await listen('127.0.0.1');
 
-    await expect(checkPort(on(port), async () => ok('127.0.0.1:1'))).rejects.toThrow(`A porta ${port} `);
+    await expect(checkPort(on(port), appOn('127.0.0.1:1'))).rejects.toThrow(`A porta ${port} `);
   });
 
   test.each(['abc', '0', '65536', '80.5', '1e3'])('recusa CATRACA_PORT=%s', async (port) => {
-    const check = checkPort(on(port), noBalancer);
+    const check = checkPort(on(port), noApp);
 
     await expect(check).rejects.toThrow(HarnessError);
     await expect(check).rejects.toThrow(`CATRACA_PORT inválida: "${port}"`);
@@ -157,18 +162,18 @@ describe('checkPort', () => {
 describe('findFailedServices', () => {
   // The output of "docker ps", newest container first.
   const containers = (...lines: string[]): Capture => async () => ok(lines.join('\n'));
-  const find = (execute: Capture) => findFailedServices(productStack(), ['app1', 'app2'], execute);
+  const find = (execute: Capture) => findFailedServices(productStack(), ['app', 'db'], execute);
 
   test('traz o que parou, o que não ficou saudável e o que ainda iniciava', async () => {
-    await expect(find(containers('app2\tUp 31 seconds (unhealthy)', 'app1\tExited (1) 2 seconds ago'))).resolves.toEqual([
-      { service: 'app1', status: 'Exited (1) 2 seconds ago' },
-      { service: 'app2', status: 'Up 31 seconds (unhealthy)' },
+    await expect(find(containers('db\tUp 31 seconds (unhealthy)', 'app\tExited (1) 2 seconds ago'))).resolves.toEqual([
+      { service: 'app', status: 'Exited (1) 2 seconds ago' },
+      { service: 'db', status: 'Up 31 seconds (unhealthy)' },
     ]);
-    await expect(find(containers('app1\tUp 1 second (health: starting)'))).resolves.toHaveLength(1);
+    await expect(find(containers('app\tUp 1 second (health: starting)'))).resolves.toHaveLength(1);
   });
 
   test('não traz o saudável, o que não tem healthcheck nem o serviço de outro passo', async () => {
-    const execute = containers('db\tExited (1) 2 seconds ago', 'app2\tUp 5 seconds', 'app1\tUp 5 seconds (healthy)');
+    const execute = containers('migrate\tExited (1) 2 seconds ago', 'db\tUp 5 seconds', 'app\tUp 5 seconds (healthy)');
 
     await expect(find(execute)).resolves.toEqual([]);
   });

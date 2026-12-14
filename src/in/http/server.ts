@@ -4,7 +4,7 @@ import type { HttpConfig } from '@/in/http/http.config.js';
 
 export function createServer(config: HttpConfig): FastifyInstance {
   const server = Fastify({
-    logger: { base: { instance: config.instance } },
+    logger: true,
     requestIdHeader: 'x-request-id',
     logController: new LogController({ requestIdLogLabel: 'requestId' }),
     genReqId: () => randomUUID(),
@@ -12,8 +12,7 @@ export function createServer(config: HttpConfig): FastifyInstance {
   });
 
   server.addHook('onRequest', (request, reply, done) => {
-    // On the raw response, because `reply.header` would lowercase the names.
-    reply.raw.setHeader('X-Instance', config.instance);
+    // On the raw response, because `reply.header` would lowercase the name.
     reply.raw.setHeader('X-Request-Id', request.id);
     done();
   });

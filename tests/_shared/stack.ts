@@ -9,7 +9,7 @@ function portFrom(name: string): string {
   return port;
 }
 
-/** Interface and partner API, through the load balancer. */
+/** Interface and partner API. */
 export function webUrl(): string {
   return `http://127.0.0.1:${portFrom('GATES_PORT')}`;
 }

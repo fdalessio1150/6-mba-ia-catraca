@@ -2,7 +2,6 @@ import { describe, expect, test } from 'vitest';
 import { readEnv } from '@/env.js';
 
 const valid = {
-  INSTANCE: 'app1',
   PORT: '3000',
   HTTP_HANDLER_TIMEOUT_MS: '15000',
   DATABASE_URL: 'postgres://catraca:segredo@db:5432/catraca',
@@ -14,11 +13,11 @@ const valid = {
 
 describe('readEnv', () => {
   test('converte os números', () => {
-    expect(readEnv(valid)).toMatchObject({ INSTANCE: 'app1', PORT: 3000, DB_LOCK_TIMEOUT_MS: 5000 });
+    expect(readEnv(valid)).toMatchObject({ PORT: 3000, DB_LOCK_TIMEOUT_MS: 5000 });
   });
 
   test('variável ausente: o erro cita o nome', () => {
-    expect(() => readEnv({ ...valid, INSTANCE: undefined })).toThrow('INSTANCE');
+    expect(() => readEnv({ ...valid, DB_LOCK_TIMEOUT_MS: undefined })).toThrow('DB_LOCK_TIMEOUT_MS');
   });
 
   test('variável inválida: o erro cita o nome, nunca o valor', () => {

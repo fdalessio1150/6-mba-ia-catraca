@@ -3,7 +3,6 @@ import { z } from 'zod';
 const positiveInteger = z.coerce.number().int().positive();
 
 const envSchema = z.object({
-  INSTANCE: z.string().min(1),
   PORT: positiveInteger,
   HTTP_HANDLER_TIMEOUT_MS: positiveInteger,
   DATABASE_URL: z.url({ protocol: /^postgres(ql)?$/ }),

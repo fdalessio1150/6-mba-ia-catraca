@@ -71,9 +71,9 @@ TypeScript no Node.js com Fastify, PostgreSQL com SQL escrito à mão e páginas
 - As partes críticas são SQL de qualquer jeito (travas e atualizações condicionais); um ORM só acrescentaria uma camada.
 - Com o HTML montado no servidor, a tela se confere por HTTP, sem navegador.
 
-### Duas instâncias (D3)
+### Um container, pronto para vários pods (D3)
 
-O app roda em duas instâncias atrás de um nginx, no produto e nos gates. Assim, as garantias abaixo não dependem de haver um processo só. O cabeçalho `X-Instance` diz qual delas respondeu.
+O app roda num container só, com a porta publicada direto, no produto e nos gates. Ele não guarda estado em memória: sessão, cobrança pendente e trava ficam no banco, então as garantias abaixo valem também com vários pods. Réplicas e distribuição dos pedidos são da infraestrutura onde o app rodar, e deploy está fora do escopo.
 
 ### R07 sob concorrência: nunca vender além da lotação (D4)
 
@@ -81,7 +81,7 @@ A compra trava a linha do evento no banco (`SELECT … FOR UPDATE`), conta os in
 
 ### Resposta assíncrona do gateway (D5)
 
-O gateway simulado faz parte do app. Na compra, ele decide pelo final do cartão o resultado e a hora da resposta, e essa cobrança é gravada na mesma transação do ingresso. Um worker em cada instância pega as cobranças vencidas (`FOR UPDATE SKIP LOCKED`, para as duas não pegarem a mesma) e aplica o resultado só se o ingresso ainda estiver pendente. Por isso uma cobrança sobrevive a derrubar e subir o ambiente, e uma resposta repetida ou posterior ao cancelamento não muda nada.
+O gateway simulado faz parte do app. Na compra, ele decide pelo final do cartão o resultado e a hora da resposta, e essa cobrança é gravada na mesma transação do ingresso. Um worker no processo do app pega as cobranças vencidas (`FOR UPDATE SKIP LOCKED`, para dois pods não pegarem a mesma) e aplica o resultado só se o ingresso ainda estiver pendente. Por isso uma cobrança sobrevive a derrubar e subir o ambiente, e uma resposta repetida ou posterior ao cancelamento não muda nada.
 
 ### Avaliação isolada do implementador (D1)
 

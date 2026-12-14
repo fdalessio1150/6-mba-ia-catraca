@@ -15,16 +15,6 @@ x-app-env: &app-env
   DB_STATEMENT_TIMEOUT_MS: 10000
   DB_IDLE_IN_TRANSACTION_TIMEOUT_MS: 10000
 
-x-app-healthcheck: &app-healthcheck
-  test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:3000/health"]
-  interval: 2s
-  timeout: 6s
-  retries: 15
-
-x-app-depends-on: &app-depends-on
-  db:
-    condition: service_healthy
-
 services:
   db:
     image: postgres:17-alpine
@@ -47,47 +37,26 @@ services:
     <<: *app
     profiles: [migrate]
     command: ["node", "dist/migrate.js"]
-    environment:
-      <<: *app-env
-      INSTANCE: migrate
+    environment: *app-env
 
-  app1:
+  app:
     <<: *app
     build:
       context: .
       # No armazenamento do containerd (padrão das instalações novas do Docker), o atestado leva a
-      # hora do build e mudaria a imagem, e com ela os containers, a cada subida.
+      # hora do build e mudaria a imagem, e com ela o container, a cada subida.
       provenance: false
-    environment:
-      <<: *app-env
-      INSTANCE: app1
-    depends_on: *app-depends-on
-    healthcheck: *app-healthcheck
-
-  app2:
-    <<: *app
-    environment:
-      <<: *app-env
-      INSTANCE: app2
-    depends_on: *app-depends-on
-    healthcheck: *app-healthcheck
-
-  lb:
-    image: nginx:1.28-alpine
-    environment:
-      TZ: America/Sao_Paulo
+    environment: *app-env
     ports:
-      - "${CATRACA_BIND:-127.0.0.1}:${CATRACA_PORT:-8081}:80"
-    volumes:
-      - ./nginx/catraca.conf:/etc/nginx/conf.d/default.conf:ro
-    labels:
-      # O compose não percebe mudança dentro do arquivo montado; o hash faz o container ser recriado.
-      catraca.nginx-config: ${CATRACA_NGINX_HASH:-}
+      - "${CATRACA_BIND:-127.0.0.1}:${CATRACA_PORT:-8081}:3000"
     depends_on:
-      app1:
+      db:
         condition: service_healthy
-      app2:
-        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:3000/health"]
+      interval: 2s
+      timeout: 6s
+      retries: 15
 
 volumes:
   pgdata:

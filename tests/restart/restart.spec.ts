@@ -25,7 +25,7 @@ function appliedMigrations(): Promise<unknown[]> {
 
 test('subir com tudo no ar não recria nenhum container nem aplica migração', async () => {
   const before = { containers: await containers(), migrations: await appliedMigrations() };
-  expect(before.containers).toHaveLength(4);
+  expect(before.containers).toHaveLength(2);
   expect(before.migrations).not.toEqual([]);
 
   await startStack(stack);

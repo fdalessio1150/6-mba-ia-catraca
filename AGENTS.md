@@ -8,7 +8,7 @@ Rodam na raiz do checkout. Precisam de Docker (Compose 2.20 ou mais novo), Git e
 
 | Comando | O que faz |
 |---|---|
-| `npm run up` | Sobe o produto em `http://localhost:8081`: imagem, banco, migração, dados iniciais, duas instâncias e balanceador. Rodar de novo recria só o que mudou |
+| `npm run up` | Sobe o produto em `http://localhost:8081`: imagem, banco, migração, dados iniciais e app. Rodar de novo recria só o que mudou |
 | `npm run down` | Derruba o produto e os gates deste checkout; os dados ficam |
 | `npm run down -- --wipe-data` | O mesmo, apagando os dados e as imagens deste checkout |
 | `npm run gates` | Verificadores e todos os testes, num ambiente próprio que ele sobe e derruba; não mexe no produto no ar. Um por checkout de cada vez |
@@ -17,8 +17,8 @@ Rodam na raiz do checkout. Precisam de Docker (Compose 2.20 ou mais novo), Git e
 - Suba só pelo `npm run up`: o `docker compose up` direto pula a migração.
 - Para ler a saída do compose, use `npm run -s compose -- …`; sem o `-s`, o npm põe o cabeçalho dele na saída.
   - SQL no banco do produto: `npm run -s compose -- exec -T db psql -U catraca -d catraca -tAc "select 1"`
-  - Logs: `npm run -s compose -- logs app1 app2`
-  - Parar e voltar uma instância: `npm run compose -- stop app1` e `npm run compose -- start app1`
+  - Logs: `npm run -s compose -- logs app`
+  - Parar e voltar o app: `npm run compose -- stop app` e `npm run compose -- start app`
 - Testes que não precisam do ambiente, depois de um `npm ci`: `npx vitest run src tests/architecture tests/scripts`.
 
 ### Quando os gates falham

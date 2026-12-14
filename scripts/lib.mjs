@@ -2,9 +2,9 @@
 import { spawn } from 'node:child_process';
 import { createHash } from 'node:crypto';
 import { once } from 'node:events';
-import { readFileSync, realpathSync } from 'node:fs';
+import { realpathSync } from 'node:fs';
 import { connect, createServer } from 'node:net';
-import { basename, join } from 'node:path';
+import { basename } from 'node:path';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { fileURLToPath } from 'node:url';
 
@@ -28,11 +28,8 @@ export function projectName(directory) {
   const folder = basename(directory)
     .toLowerCase()
     .replace(/[^a-z0-9-]/g, '-');
-  return `catraca-${folder}-${shortHash(directory)}`;
-}
-
-function shortHash(content) {
-  return createHash('sha256').update(content).digest('hex').slice(0, 4);
+  const hash = createHash('sha256').update(directory).digest('hex').slice(0, 4);
+  return `catraca-${folder}-${hash}`;
 }
 
 /** O ambiente do produto deste checkout. */
@@ -121,9 +118,9 @@ export async function checkPort(stack, execute = capture) {
   if (!answers.includes(true)) {
     return;
   }
-  // Com o produto já no ar, quem responde é o balanceador deste projeto, e a subida segue.
-  const balancer = await execute('docker', composeArgs(stack, ['port', 'lb', '80']), composeEnv(stack));
-  if (balancer.code === 0 && balancer.stdout.trim().endsWith(`:${port}`)) {
+  // Com o produto já no ar, quem responde é o app deste projeto, e a subida segue.
+  const app = await execute('docker', composeArgs(stack, ['port', 'app', '3000']), composeEnv(stack));
+  if (app.code === 0 && app.stdout.trim().endsWith(`:${port}`)) {
     return;
   }
   throw new HarnessError(
@@ -199,7 +196,6 @@ function composeEnv(stack) {
     CATRACA_BIND: stack.bind,
     CATRACA_PORT: stack.port,
     CATRACA_GATES_DB_PORT: stack.dbPort,
-    CATRACA_NGINX_HASH: shortHash(readFileSync(join(root, 'nginx/catraca.conf'))),
   };
 }
 
@@ -277,14 +273,13 @@ async function startServices(stack, description, { services, timeout }) {
   }
 }
 
-/** A ordem é a garantia: banco, migração, app, balanceador. */
+/** A ordem é a garantia: banco, migração, app. */
 export async function startStack(stack) {
-  await step(stack, 'Imagem do app', ['build', 'app1']);
+  await step(stack, 'Imagem do app', ['build', 'app']);
   await startServices(stack, 'Banco', { services: ['db'], timeout: '90' });
   // Sem o nível de log, o "run" avisa "No services to build", e nenhuma opção dele desliga o aviso.
   await step(stack, 'Migração e dados iniciais', ['run', '--rm', 'migrate'], ['--log-level', 'error']);
-  await startServices(stack, 'App (duas instâncias)', { services: ['app1', 'app2'], timeout: '60' });
-  await startServices(stack, 'Balanceador', { services: ['lb'], timeout: '30' });
+  await startServices(stack, 'App', { services: ['app'], timeout: '60' });
   await waitForHealth(stack);
 }
 
@@ -313,7 +308,7 @@ export async function stopStack(stack, { wipeData = false } = {}) {
 
 /**
  * Apaga a imagem do projeto e diz se ela existia. Pelo nome, porque o "down --rmi" só apaga imagem
- * sem nome próprio ou todas, inclusive a do PostgreSQL e a do nginx.
+ * sem nome próprio ou todas, inclusive a do PostgreSQL.
  */
 export async function removeImage(stack) {
   const images = await captureLines('docker', ['image', 'ls', '-q', stack.image]);
@@ -324,7 +319,7 @@ export async function removeImage(stack) {
   return true;
 }
 
-/** O nginx leva um instante para resolver os nomes das instâncias depois de subir. */
+/** O healthcheck roda dentro do container; falta conferir a porta publicada no host. */
 async function waitForHealth(stack) {
   // O endereço publicado: "localhost" pode resolver primeiro para ::1.
   const host = stack.bind === '0.0.0.0' ? '127.0.0.1' : stack.bind;
@@ -343,8 +338,7 @@ async function waitForHealth(stack) {
     }
     await sleep(500);
   }
-  // O app já estava saudável: o que falta é o caminho até ele, e quem o explica é o balanceador.
-  await showLogEnd(stack, { service: 'lb', status: 'sem resposta saudável' });
+  await showLogEnd(stack, { service: 'app', status: 'sem resposta saudável' });
   throw new HarnessError(`O ambiente subiu, mas ${url} não ficou saudável em 30 s (${last}).`);
 }
 
