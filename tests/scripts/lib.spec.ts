@@ -7,6 +7,7 @@ import {
   checkDocker,
   checkNode,
   checkPort,
+  findFailedServices,
   HarnessError,
   productStack,
   projectName,
@@ -150,5 +151,29 @@ describe('checkPort', () => {
 
     await expect(check).rejects.toThrow(HarnessError);
     await expect(check).rejects.toThrow(`CATRACA_PORT inválida: "${port}"`);
+  });
+});
+
+describe('findFailedServices', () => {
+  // The output of "docker ps", newest container first.
+  const containers = (...lines: string[]): Capture => async () => ok(lines.join('\n'));
+  const find = (execute: Capture) => findFailedServices(productStack(), ['app1', 'app2'], execute);
+
+  test('traz o que parou, o que não ficou saudável e o que ainda iniciava', async () => {
+    await expect(find(containers('app2\tUp 31 seconds (unhealthy)', 'app1\tExited (1) 2 seconds ago'))).resolves.toEqual([
+      { service: 'app1', status: 'Exited (1) 2 seconds ago' },
+      { service: 'app2', status: 'Up 31 seconds (unhealthy)' },
+    ]);
+    await expect(find(containers('app1\tUp 1 second (health: starting)'))).resolves.toHaveLength(1);
+  });
+
+  test('não traz o saudável, o que não tem healthcheck nem o serviço de outro passo', async () => {
+    const execute = containers('db\tExited (1) 2 seconds ago', 'app2\tUp 5 seconds', 'app1\tUp 5 seconds (healthy)');
+
+    await expect(find(execute)).resolves.toEqual([]);
+  });
+
+  test('nenhum container criado: nada a mostrar', async () => {
+    await expect(find(containers())).resolves.toEqual([]);
   });
 });

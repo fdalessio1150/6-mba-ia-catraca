@@ -26,7 +26,7 @@
 | T04 | Prova das regras: violar de propósito cada regra do ESLint e do dependency-cruiser, ver o gate falhar e desfazer; o resultado vai para as Notas (spec, "Gates") | — | — | T03 | feita |
 | T05 | Gates com a stack própria: projeto e portas próprios (spec A3, A27), `compose.gates.yaml`, `tests/_shared/`, etapa 1 do Vitest contra o balanceador dos gates, teste do executor de migrações (`tests/db/`), do padrão do nome das migrações e do rodízio; quando tudo passa, derruba com o volume; quando algo falha, grava os logs (A8), derruba e mantém o volume; `--wipe-data` remove esse volume (A4 deste plano) | M10, M11, M12, M14, M16 | Gates, C13, C14, C15, C16, C17, C20 | T02, T03 | feita |
 | T06 | Checagens antes de iniciar, nos três comandos: Node, Docker e Compose (spec A23, A6) e porta (A27), com os unitários do `lib.mjs` (mensagens e nome do projeto) | M2, M3, M6 | C06, C07, C12, C19 | T02, T03 | feita |
-| T07 | Migração ou carga dos dados iniciais que falha impede a subida, com o arquivo e o erro do banco (spec A4) | M5 | C08, C09 | T01 | a fazer |
+| T07 | Migração ou carga dos dados iniciais que falha impede a subida, com o arquivo e o erro do banco (spec A4) | M5 | C08, C09 | T01 | feita |
 | T08 | Etapa 2 dos gates: projeto `restart` do Vitest; reinício pelo `lib.mjs`, com uma tabela de teste que sobrevive e a migração aplicando 0; instância parada, com o nginx resolvendo os nomes e passando o pedido à outra (spec, "app1 e app2 como serviços separados") | M4, M9, M15 | C21 | T05 | a fazer |
 | T09 | Gates interrompidos: SIGINT e SIGTERM, `down` num processo destacado, saída 130 (spec, "Gates") | M13 | C18 | T05 | a fazer |
 | T10 | AGENTS.md, CLAUDE.md e README (spec A12, A13 e "AGENTS.md") | — | C22, C23 | T02, T05 | a fazer |
@@ -34,7 +34,8 @@
 ## Notas
 - Cabeçalho com maiúsculas (`X-Instance`) só sai assim por `reply.raw.setHeader`; o `reply.header` do Fastify o manda em minúsculas.
 - O aviso "No services to build" do `docker compose run` é inofensivo e não tem opção que o desligue; nos `up`, o `--no-build` o evita.
-- Para T07: hoje uma subida que falha diz só em que passo parou; faltam o fim do log do serviço e a sugestão de `npm run down` (spec, 6a e A4).
+- O fim do log do serviço que falha sai do `lib.mjs`, e aparece também nos gates; a sugestão de `npm run down` fica só no `up.mjs`, porque os gates derrubam sozinhos.
+- O executor de migrações não faz `rollback`: fechar a conexão desfaz a transação, e assim a queda do banco não esconde o arquivo e o erro.
 - O `provenance: false` do compose só faz diferença no armazenamento do containerd, que esta máquina não usa; aqui não dá para ver o problema que ele evita.
 - `stopStack` e `gatesStack`, do `lib.mjs`, já servem aos gates (T05): `stopStack` devolve o que existia e não faz nada quando o projeto está vazio.
 - O `down` não remove a imagem do checkout, só containers, rede e volumes; a imagem de um clone descartado sai com `docker image rm <projeto>`.
@@ -47,7 +48,7 @@
 - Os testes acham a stack por `GATES_PORT` e `GATES_DB_PORT`, que o `gates.mjs` passa ao Vitest e só `tests/_shared/stack.ts` lê. Para T08, as mesmas portas remontam a stack com `gatesStack({ port, dbPort })`, do `lib.mjs`.
 - `npm test` sem a stack falha nos testes de `tests/db/` e `tests/feature/`, com a mensagem que manda usar `npm run gates`; `npx vitest run src tests/architecture` roda sem ela.
 - O erro que impede um container de iniciar fica em `State.Error` do `docker inspect`; é por ele que a porta ocupada é reconhecida, sem capturar a saída do compose.
-- `readLogs`, do `lib.mjs`, devolve o log de todos os containers do projeto; serve ao fim do log de T07.
+- `readLogs`, do `lib.mjs`, devolve o log de todos os containers do projeto; o segundo argumento são opções do `docker compose logs`, como o serviço e o `--tail`.
 - Para T09: o `gates.mjs` ainda não trata sinal, e interrompê-lo deixa a stack dos gates no ar (`npm run down` a derruba).
 - `checkDocker` e `checkPort`, do `lib.mjs`, recebem como último argumento a função que chama o Docker, e os unitários de `tests/scripts/` a trocam; por isso eles rodam sem Docker. O `npm run compose` não faz as checagens.
 - O `lib.d.mts` é escrito à mão, e nenhum verificador o compara com o `lib.mjs`: quem muda a assinatura de uma função exportada muda os dois. Ele traz só o que os testes importam; T08 acrescenta `gatesStack`, `startStack` e `stopStack`.

@@ -15,6 +15,9 @@ export class Migrator {
   async run(): Promise<readonly string[]> {
     // Own connection, without statement_timeout: a long migration must not be cut in the middle.
     const client = new pg.Client({ connectionString: this.config.databaseUrl });
+    // A lost connection also fails the query under way, which names the file; without a listener, this
+    // event would end the process first.
+    client.on('error', () => {});
     await client.connect();
     try {
       const pending = await this.findPending(client);
@@ -45,7 +48,8 @@ export class Migrator {
       await client.query('insert into schema_migrations (name) values ($1)', [name]);
       await client.query('commit');
     } catch (error) {
-      await client.query('rollback');
+      // No rollback: `run` stops here and closes the connection, which undoes the transaction. On a lost
+      // connection, the rollback would fail too and hide this error.
       throw new Error(`Migration ${name} failed`, { cause: error });
     }
   }

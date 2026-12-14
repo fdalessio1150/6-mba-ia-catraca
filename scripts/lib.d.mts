@@ -22,3 +22,8 @@ export function productStack(): Stack;
 export function checkNode(version?: string): void;
 export function checkDocker(execute?: Capture): Promise<void>;
 export function checkPort(stack: Stack, execute?: Capture): Promise<void>;
+export function findFailedServices(
+  stack: Stack,
+  services: string[],
+  execute?: Capture,
+): Promise<{ service: string; status: string }[]>;

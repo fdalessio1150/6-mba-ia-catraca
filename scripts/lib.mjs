@@ -207,11 +207,36 @@ export function compose(stack, args) {
   return run('docker', composeArgs(stack, args), composeEnv(stack));
 }
 
-/** O log de todos os containers do projeto, inclusive os que já pararam. */
-export async function readLogs(stack) {
-  const args = composeArgs(stack, ['logs', '--no-color', '--timestamps']);
+/** O log dos containers do projeto, inclusive os que já pararam. `options` escolhe serviço e tamanho. */
+export async function readLogs(stack, options = []) {
+  const args = composeArgs(stack, ['logs', '--no-color', '--timestamps', ...options]);
   const { stdout, stderr } = await capture('docker', args, composeEnv(stack));
   return `${stdout}${stderr}`;
+}
+
+/**
+ * Dos serviços pedidos, os que não estão de pé, com o estado que o Docker mostra. `execute` é
+ * trocado nos testes.
+ */
+export async function findFailedServices(stack, services, execute = capture) {
+  const format = '{{.Label "com.docker.compose.service"}}\t{{.Status}}';
+  const { stdout } = await execute('docker', ['ps', '-a', '--filter', ofProject(stack), '--format', format]);
+  return stdout
+    .split('\n')
+    .map((line) => line.split('\t'))
+    .filter(([service, status]) => services.includes(service) && !isUp(status))
+    .map(([service, status]) => ({ service, status }))
+    .sort((a, b) => a.service.localeCompare(b.service));
+}
+
+/** Como em "Up 5 seconds (healthy)"; sem healthcheck, o Docker não põe nada entre parênteses. */
+function isUp(status) {
+  return status.startsWith('Up') && !/unhealthy|health: starting/.test(status);
+}
+
+async function showLogEnd(stack, { service, status }) {
+  const log = await readLogs(stack, ['--tail', '40', service]);
+  console.error(`\n── ${service}: ${status} ──\n${log.trimEnd()}`);
 }
 
 async function step(stack, description, args) {
@@ -239,13 +264,25 @@ function ofProject(stack) {
   return `label=com.docker.compose.project=${stack.project}`;
 }
 
+/** Sobe os serviços e espera ficarem saudáveis; o que falhar aparece com o fim do log. */
+async function startServices(stack, description, { services, timeout }) {
+  try {
+    await step(stack, description, ['up', '-d', '--no-build', '--wait', '--wait-timeout', timeout, ...services]);
+  } catch (error) {
+    for (const failed of await findFailedServices(stack, services)) {
+      await showLogEnd(stack, failed);
+    }
+    throw error;
+  }
+}
+
 /** A ordem é a garantia: banco, migração, app, balanceador. */
 export async function startStack(stack) {
   await step(stack, 'Imagem do app', ['build', 'app1']);
-  await step(stack, 'Banco', ['up', '-d', '--no-build', '--wait', '--wait-timeout', '90', 'db']);
+  await startServices(stack, 'Banco', { services: ['db'], timeout: '90' });
   await step(stack, 'Migração e dados iniciais', ['run', '--rm', 'migrate']);
-  await step(stack, 'App (duas instâncias)', ['up', '-d', '--no-build', '--wait', '--wait-timeout', '60', 'app1', 'app2']);
-  await step(stack, 'Balanceador', ['up', '-d', '--no-build', '--wait', '--wait-timeout', '30', 'lb']);
+  await startServices(stack, 'App (duas instâncias)', { services: ['app1', 'app2'], timeout: '60' });
+  await startServices(stack, 'Balanceador', { services: ['lb'], timeout: '30' });
   await waitForHealth(stack);
 }
 
@@ -291,6 +328,8 @@ async function waitForHealth(stack) {
     }
     await sleep(500);
   }
+  // O app já estava saudável: o que falta é o caminho até ele, e quem o explica é o balanceador.
+  await showLogEnd(stack, { service: 'lb', status: 'sem resposta saudável' });
   throw new HarnessError(`O ambiente subiu, mas ${url} não ficou saudável em 30 s (${last}).`);
 }
 
