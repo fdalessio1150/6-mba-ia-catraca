@@ -1,0 +1,37 @@
+# Plano — F02 Contas e acesso
+
+**Status:** aprovado
+> **Pronto quando:** toda linha da matriz, todo item do contrato e todo pré-requisito que a feature produz estão em alguma etapa, e cada etapa cabe numa sessão.
+
+## Em aberto
+
+## Assumido
+
+- A1: O caminho principal é a T03, e não a T01: a spec põe os achados da F01 na primeira etapa. A T01 junta correções independentes porque todas são pequenas.
+- A2: A coluna "Contrato" traz o item na etapa em que ele passa por inteiro. O C06, por exemplo, começa na T03 e fecha na T07, quando "Meus ingressos" existe.
+- A3: A migração cria `accounts` e `sessions` completas na T03, porque migração aplicada não se edita.
+- A4: A página de erro é montada por uma função que não depende do escopo das páginas, porque o endereço mal formado é recusado fora dele (spec A22).
+- A5: Um commit por etapa na branch, autorizado para a F02 inteira. Push e PR dependem do usuário.
+- A6: Rodado por um agente, o Vitest troca sozinho para o relatório `minimal`, que não lista os arquivos que passaram, e o item Gates do contrato pede essa lista. Por isso o `vitest.config.mjs` fixa o relatório `default`.
+
+## Etapas
+
+- **Branch:** `feat/F02-contas-acesso` (wave 2)
+- **Parte de:** `main` com F01 concluída
+
+| ID | Entrega | Matriz | Contrato | Depende de | Status |
+|---|---|---|---|---|---|
+| T01 | Achados da F01: recusa de argumentos no `up`, `down` e `gates` (spec A19); migração que encerra a própria transação (A21), com a regra no AGENTS.md; log de erro sem dados da conexão no app e no `migrate.ts` (A20); `reporters: ['default']` no `vitest.config.mjs` (A6 deste plano) | M21, M22, M23 | C29, C30, C31 | — | a fazer |
+| T02 | Páginas com layout, estilo e cabeçalho de visitante, "não encontrado" e página de erro, inclusive para endereço mal formado (spec A14, A15, A16, A22); o `/` passa a usar o layout; views na imagem | M16 | C27 | — | a fazer |
+| T03 | Cadastro válido cria a conta e já entra: migração, `Db.transaction` e Unit of Work com os testes de `tests/db/`, senha, sessão, hook de sessão, cabeçalho com o nome; em `tests/_shared/`, cliente com cookies, cadastro de participante e limpeza pelos ids | M1 | C12 | T02 | a fazer |
+| T04 | Recusas do cadastro: campos, e-mail repetido, cadastros simultâneos, corpo grande ou de outro tipo (spec A23); tratador por categoria de `AppError` e o teste que percorre os `errors.ts` | M2, M3, M4, M18 | C09, C10, C11 | T03 | a fazer |
+| T05 | Entrar, com as três contas dos dados iniciais (spec A18) e a seção "Credenciais" do README; links entre entrada e cadastro; apaga as sessões vencidas da conta (A10); em `tests/_shared/`, organizador gravado direto no banco; teste de reinício com conta e sessão que sobrevivem | M5, M6, M19, M20 | C01, C04, C05, C07, C08 | T04 | a fazer |
+| T06 | Sair, e o que acontece com quem já está logado e abre ou envia a entrada ou o cadastro (spec A7, A8) | M8, M9, M10 | C16, C17 | T05 | a fazer |
+| T07 | Áreas do organizador e do participante, com `requireUser` e as páginas provisórias (spec A12, A13): visitante, sessão vencida, papel errado; teste de reinício com o banco fora do ar | M11, M13, M14, M15, M17 | C02, C03, C06, C13, C14, C15, C18, C22, C23, C25, C26, C28 | T01, T06 | a fazer |
+| T08 | Voltar à página pedida depois de entrar ou criar conta, sem levar a outro site; `next` mantido nos links e nos formulários; `next` pelo `Referer` no envio de formulário | M7, M12, M24 | Gates, C19, C20, C21, C24 | T07 | a fazer |
+
+## Notas
+- Formulário enviado sem corpo chega ao handler com `request.body` indefinido, e não vazio: a validação (M2, M6) precisa tratar esse caso.
+- O hook `onRequest` de um escopo com prefixo roda também no "não encontrado" dele e antes da leitura do corpo. Basta registrar um `setNotFoundHandler` no escopo de `/organizer` e outro no das páginas.
+- O `frameworkErrors` do Fastify recebe também `/organizer/%zz`, sem passar por nenhum hook de página.
+- `removeAllContentTypeParsers` no escopo das páginas faz JSON e texto darem 415 sem afetar a API. Em endereço que não existe, o 404 vem antes do 415.
