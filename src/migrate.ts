@@ -1,0 +1,35 @@
+import { fileURLToPath } from 'node:url';
+import { readEnv } from '@/env.js';
+import { loadInitialData } from '@/out/postgres/initial-data.js';
+import { Migrator } from '@/out/postgres/migrator.js';
+import { createPool } from '@/out/postgres/pool.js';
+import { Db } from '@/out/postgres/transaction-context.js';
+
+const env = readEnv();
+
+const migrator = new Migrator({
+  databaseUrl: env.DATABASE_URL,
+  directory: fileURLToPath(new URL('../db/migrations', import.meta.url)),
+});
+const applied = await migrator.run();
+for (const name of applied) {
+  console.log(`  ${name}`);
+}
+console.log(`migrações aplicadas: ${applied.length}`);
+
+const pool = createPool(
+  {
+    url: env.DATABASE_URL,
+    connectionTimeoutMs: env.DB_CONNECTION_TIMEOUT_MS,
+    lockTimeoutMs: env.DB_LOCK_TIMEOUT_MS,
+    statementTimeoutMs: env.DB_STATEMENT_TIMEOUT_MS,
+    idleInTransactionTimeoutMs: env.DB_IDLE_IN_TRANSACTION_TIMEOUT_MS,
+  },
+  (error) => console.error('database connection lost', error),
+);
+try {
+  await loadInitialData(new Db(pool));
+  console.log('dados iniciais carregados');
+} finally {
+  await pool.end();
+}

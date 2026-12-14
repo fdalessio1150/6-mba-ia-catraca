@@ -1,0 +1,35 @@
+import { CheckHealthUseCase } from '@/app/health/check-health.usecase.js';
+import { readEnv } from '@/env.js';
+import { HealthHandler } from '@/in/http/health/health.handler.js';
+import { HomeHandler } from '@/in/http/pages/home/home.handler.js';
+import { createServer } from '@/in/http/server.js';
+import { DatabaseHealthPgGateway } from '@/out/postgres/health/database-health.pg.js';
+import { createPool } from '@/out/postgres/pool.js';
+import { Db } from '@/out/postgres/transaction-context.js';
+
+const env = readEnv();
+
+const server = createServer({ instance: env.INSTANCE, handlerTimeoutMs: env.HTTP_HANDLER_TIMEOUT_MS });
+const pool = createPool(
+  {
+    url: env.DATABASE_URL,
+    connectionTimeoutMs: env.DB_CONNECTION_TIMEOUT_MS,
+    lockTimeoutMs: env.DB_LOCK_TIMEOUT_MS,
+    statementTimeoutMs: env.DB_STATEMENT_TIMEOUT_MS,
+    idleInTransactionTimeoutMs: env.DB_IDLE_IN_TRANSACTION_TIMEOUT_MS,
+  },
+  (error) => server.log.error({ err: error }, 'database connection lost'),
+);
+const db = new Db(pool);
+
+// Health
+const databaseHealth = new DatabaseHealthPgGateway(db);
+const checkHealth = new CheckHealthUseCase(databaseHealth);
+const healthHandler = new HealthHandler(checkHealth);
+server.get('/health', healthHandler.handle);
+
+// Home
+const homeHandler = new HomeHandler();
+server.get('/', homeHandler.handle);
+
+await server.listen({ host: '0.0.0.0', port: env.PORT });

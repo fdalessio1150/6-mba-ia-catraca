@@ -41,6 +41,7 @@
 - A32: O pool do app tem o tamanho padrão do `pg`, 10 conexões por instância: 20 no banco do produto, e 20 no dos gates, que é outro servidor. Nos gates somam-se os clientes dos testes, um por processo do Vitest, e o número de processos acompanha o de núcleos: por isso o pool de `tests/_shared/` tem no máximo 2 conexões, e o total fica abaixo das 100 conexões padrão do PostgreSQL. Na rajada, quem não pega conexão espera na fila do pool, dentro do prazo de A16 da arquitetura, e cada compra segura a conexão por milissegundos.
 - A33: As regras de dependência, a de quem importa `pg` e a de `process.env` valem para `src/`. `tests/` fica fora da arquitetura: importa qualquer arquivo de `src/`, o `pg` (cliente de `tests/_shared/`) e lê as variáveis. Os testes que precisam do banco dos gates sem passar pelo HTTP (o executor de migrações, o `Db`) ficam em `tests/db/`, no projeto `main` do Vitest.
 - A34: O Node mínimo é o 22.12, e não o 22: Vite 7 e 8, Vitest 5 e knip 6 exigem 22.12 ou mais novo, e quem instala o Node LTS hoje já recebe uma versão acima dela. Manter o 22.0 exigiria travar as ferramentas em versões antigas.
+- A35: O balanceador leva um rótulo com o hash de `nginx/catraca.conf` (`CATRACA_NGINX_HASH`, calculado pelo `lib.mjs`). O compose não percebe mudança dentro de um arquivo montado; sem o rótulo, uma edição no nginx seria ignorada em silêncio na subida seguinte (M4).
 
 ## Contexto
 - **Cobre:** CA-01 a CA-06; RNF-01, RNF-02 (persistência). CX-01 é coberto no contrato de cada consumidor (PRD A1); a F01 provê a estrutura que ele usa.
@@ -138,9 +139,9 @@ Cada linha é um caso de teste. M1–M5, M7–M13 e M16 são provados pelo contr
 
 - `GET /` → 200, página HTML provisória com o nome do produto (A11).
 - `GET /health` → 200 `{"status":"ok"}` quando o banco responde; 503 `{"status":"unavailable"}` quando não responde. É o healthcheck dos containers e a última checagem da subida.
-- Todo pedido: cabeçalho de resposta `X-Instance: app1|app2`; `X-Request-Id` repassado ou gerado, e presente no log.
+- Todo pedido: cabeçalho de resposta `X-Instance: app1|app2`; `X-Request-Id` repassado ou gerado, presente na resposta e no log.
 - Comandos: `npm run up`, `npm run down [-- --wipe-data]`, `npm run gates`, `npm run compose -- <args>` (A1), com as mensagens e os códigos de saída da matriz.
-- Variáveis: `CATRACA_PORT` (porta do produto, padrão 8081), `CATRACA_IMAGE` (tag da imagem do projeto, A25), `CATRACA_BIND` (endereço publicado, padrão `127.0.0.1`: só a própria máquina acessa, porque as credenciais dos dados iniciais estão no README público), `INSTANCE` (`app1`/`app2`), conexão do banco e os tempos-limite de A16 da arquitetura, `TZ`.
+- Variáveis: `CATRACA_PORT` (porta do produto, padrão 8081), `CATRACA_IMAGE` (tag da imagem do projeto, A25), `CATRACA_NGINX_HASH` (A35), `CATRACA_BIND` (endereço publicado, padrão `127.0.0.1`: só a própria máquina acessa, porque as credenciais dos dados iniciais estão no README público), `INSTANCE` (`app1`/`app2`), conexão do banco e os tempos-limite de A16 da arquitetura, `TZ`.
 
 ### Dados
 

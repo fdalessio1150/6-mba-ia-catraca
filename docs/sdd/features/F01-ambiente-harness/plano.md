@@ -20,7 +20,7 @@
 
 | ID | Entrega | Matriz | Contrato | Depende de | Status |
 |---|---|---|---|---|---|
-| T01 | `npm run up` sobe do clone limpo: compose e imagem, esqueleto de `src/` com `/` e `/health` nas três pastas, `Db.query`, executor de migrações com a migração de fuso, dados iniciais sem passos, `lib.mjs` (nome do projeto e imagem: spec A3, A25, A26), `up.mjs` no caminho feliz e `npm run compose` (spec A1) | M1 | C01, C02, C03 | — | a fazer |
+| T01 | `npm run up` sobe do clone limpo: compose e imagem, esqueleto de `src/` com `/` e `/health` nas três pastas, `Db.query`, executor de migrações com a migração de fuso, dados iniciais sem passos, `lib.mjs` (nome do projeto e imagem: spec A3, A25, A26), `up.mjs` no caminho feliz e `npm run compose` (spec A1) | M1 | C01, C02, C03 | — | feita |
 | T02 | `npm run down` (spec A28; `--wipe-data`, A5; "nada no ar") e subida repetida que não recria nem perde dados; SIGTERM no app (spec A24) | M4, M7, M8, M9, M16 | C04, C05, C10, C11, C13 | T01 | a fazer |
 | T03 | `npm run gates` sem stack: conferência de arquivos ignorados e os quatro verificadores (spec "Gates", A29–A31), uma linha por verificador, e o Vitest `main` com o teste de arquitetura | — | Gates (sem a stack) | T01 | a fazer |
 | T04 | Prova das regras: violar de propósito cada regra do ESLint e do dependency-cruiser, ver o gate falhar e desfazer; o resultado vai para as Notas (spec, "Gates") | — | — | T03 | a fazer |
@@ -32,4 +32,7 @@
 | T10 | AGENTS.md, CLAUDE.md e README (spec A12, A13 e "AGENTS.md") | — | C22, C23 | T02, T05 | a fazer |
 
 ## Notas
--
+- Cabeçalho com maiúsculas (`X-Instance`) só sai assim por `reply.raw.setHeader`; o `reply.header` do Fastify o manda em minúsculas.
+- O aviso "No services to build" do `docker compose run` é inofensivo e não tem opção que o desligue; nos `up`, o `--no-build` o evita.
+- Para T07: hoje uma subida que falha diz só em que passo parou; faltam o fim do log do serviço e a sugestão de `npm run down` (spec, 6a e A4).
+- O `provenance: false` do compose só faz diferença no armazenamento do containerd, que esta máquina não usa; aqui não dá para ver o problema que ele evita.
