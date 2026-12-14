@@ -36,6 +36,31 @@ export function productStack() {
   };
 }
 
+/** O ambiente dos gates deste checkout, separado do produto: containers, rede e volume próprios. */
+export function gatesStack() {
+  const project = `${projectName(root)}-gates`;
+  return { project, port: '0', image: project };
+}
+
+/** Roda o docker e devolve as linhas da saída. */
+function dockerLines(args) {
+  return new Promise((resolve, reject) => {
+    const child = spawn('docker', args, { cwd: root, stdio: ['ignore', 'pipe', 'inherit'] });
+    let output = '';
+    child.stdout.on('data', (chunk) => {
+      output += chunk;
+    });
+    child.on('error', reject);
+    child.on('close', (code) => {
+      if (code === 0) {
+        resolve(output.split('\n').filter((line) => line !== ''));
+      } else {
+        reject(new HarnessError(`Falhou: docker ${args.join(' ')}`));
+      }
+    });
+  });
+}
+
 /** Roda um comando com a saída na tela e devolve o código de saída. */
 function run(command, args, env) {
   return new Promise((resolve, reject) => {
@@ -70,6 +95,30 @@ export async function startStack(stack) {
   await step(stack, 'App (duas instâncias)', ['up', '-d', '--no-build', '--wait', '--wait-timeout', '60', 'app1', 'app2']);
   await step(stack, 'Balanceador', ['up', '-d', '--no-build', '--wait', '--wait-timeout', '30', 'lb']);
   await waitForHealth(stack);
+}
+
+/**
+ * Derruba containers e rede do projeto e, com `wipeData`, também os volumes. Devolve o que existia
+ * antes, para quem chama dizer o que fez.
+ */
+export async function stopStack(stack, { wipeData = false } = {}) {
+  const ofProject = `label=com.docker.compose.project=${stack.project}`;
+  const containers = await dockerLines(['ps', '-aq', '--filter', ofProject]);
+  const networks = await dockerLines(['network', 'ls', '-q', '--filter', ofProject]);
+  const volumes = wipeData ? await dockerLines(['volume', 'ls', '-q', '--filter', ofProject]) : [];
+  const found = { running: containers.length > 0 || networks.length > 0, data: volumes.length > 0 };
+  if (!found.running && !found.data) {
+    return found;
+  }
+
+  // O "down" ignora o container de um "run" do migrate (serviço em profile), e a rede ficaria presa
+  // a ele. Só os de "run" são removidos à força: os outros recebem SIGTERM e encerram sem queda.
+  const oneOff = await dockerLines(['ps', '-aq', '--filter', ofProject, '--filter', 'label=com.docker.compose.oneoff=True']);
+  if (oneOff.length > 0) {
+    await dockerLines(['rm', '-f', ...oneOff]);
+  }
+  await step(stack, `Derrubando ${stack.project}`, ['down', '--remove-orphans', ...(wipeData ? ['--volumes'] : [])]);
+  return found;
 }
 
 /** O nginx leva um instante para resolver os nomes das instâncias depois de subir. */

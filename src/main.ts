@@ -32,4 +32,11 @@ server.get('/health', healthHandler.handle);
 const homeHandler = new HomeHandler();
 server.get('/', homeHandler.handle);
 
+// Without this, "down" would cut a request or a transaction in the middle.
+process.once('SIGTERM', async () => {
+  server.log.info('SIGTERM received, closing');
+  await server.close();
+  await pool.end();
+});
+
 await server.listen({ host: '0.0.0.0', port: env.PORT });
