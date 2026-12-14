@@ -9,7 +9,7 @@
   "scripts": {
     "up": "node scripts/up.mjs",
     "down": "node scripts/down.mjs",
-    "gates": "node scripts/gates.mjs",
+    "gates": "exec node scripts/gates.mjs",
     "compose": "node scripts/compose.mjs",
     "build": "tsc -p tsconfig.build.json && tsc-alias -p tsconfig.build.json",
     "typecheck": "tsc --noEmit -p tsconfig.json",

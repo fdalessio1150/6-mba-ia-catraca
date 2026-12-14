@@ -1,138 +1,78 @@
-// Os gates do projeto: verificadores e, contra um ambiente próprio, os testes. Sai com 0 só se tudo
-// passa, e nenhum container dos gates fica no ar em nenhum caso.
-import { mkdir, writeFile } from 'node:fs/promises';
-import { dirname, join } from 'node:path';
-import {
-  capture,
-  captureLines,
-  checkDocker,
-  checkNode,
-  findFreePorts,
-  gatesStack,
-  HarnessError,
-  main,
-  PortTakenError,
-  readLogs,
-  root,
-  run,
-  startStack,
-  stopStack,
-} from './lib.mjs';
+// O "npm run gates": roda o gates-run.mjs e, se for interrompido, derruba o que ele subiu antes de
+// sair com 130.
+import { spawn } from 'node:child_process';
+import { once } from 'node:events';
+import { join } from 'node:path';
+import { setTimeout as sleep } from 'node:timers/promises';
+import { main, root } from './lib.mjs';
 
-const startAttempts = 3;
+/**
+ * Num grupo de processos próprio, o Ctrl+C do terminal não chega ao script, e um sinal para o grupo
+ * alcança também os netos, como o "docker compose" que os testes chamam.
+ */
+function startGroup(script) {
+  return spawn(process.execPath, [join(root, 'scripts', script)], {
+    cwd: root,
+    stdio: ['ignore', 'inherit', 'inherit'],
+    detached: true,
+  });
+}
 
-const checks = [
-  { name: 'arquivos ignorados', execute: findIgnoredFiles },
-  { name: 'tsc', execute: () => npmScript('typecheck') },
-  { name: 'ESLint', execute: () => npmScript('lint') },
-  { name: 'dependency-cruiser', execute: () => npmScript('depcruise') },
-  { name: 'knip', execute: () => npmScript('knip') },
-];
+/** O código de saída, ou null se um sinal encerrou o script. */
+async function exitCode(group) {
+  const [code] = await once(group, 'exit');
+  return code;
+}
 
-/** Devolve a saída de um script do package.json que falhou, ou nada se ele passou. */
-async function npmScript(name) {
-  const { code, stdout, stderr } = await capture('npm', ['run', '-s', name]);
-  return code === 0 ? undefined : `${stdout}${stderr}`.trim() || `saiu com ${code}`;
+/** Devolve false quando não sobra nenhum processo no grupo. O sinal 0 só pergunta. */
+function signalGroup(group, signal) {
+  try {
+    return process.kill(-group.pid, signal);
+  } catch {
+    return false;
+  }
 }
 
 /**
- * Um arquivo ignorado pelo git funciona no checkout de quem o criou e some no clone limpo. Os
- * modelos do .gitignore ignoram nomes comuns, como "out", "log" e "bin".
+ * Espera o grupo inteiro: um "docker compose" ainda rodando criaria containers depois do "down". O
+ * prazo existe porque, interrompido enquanto cria containers, ele às vezes trava em vez de encerrar.
  */
-async function findIgnoredFiles() {
-  const ignored = await captureLines('git', [
-    ...['ls-files', '--others', '--ignored', '--exclude-standard', '--'],
-    ...['src', 'tests', 'db', 'scripts', ':(exclude,glob)**/.DS_Store'],
-  ]);
-  if (ignored.length === 0) {
-    return undefined;
+async function endGroup(group) {
+  const deadline = Date.now() + 10_000;
+  let alive = signalGroup(group, 'SIGTERM');
+  while (alive && Date.now() < deadline) {
+    await sleep(100);
+    alive = signalGroup(group, 0);
   }
-  // Uma linha por arquivo: de onde vem a regra, a regra e o arquivo.
-  return (await captureLines('git', ['check-ignore', '-v', '--', ...ignored])).join('\n');
+  if (alive) {
+    signalGroup(group, 'SIGKILL');
+  }
 }
 
-/** Roda todos, mesmo que um falhe, e só no fim mostra o que cada um encontrou. */
-async function runChecks() {
-  console.log('\n▸ Verificadores');
-  const failures = [];
-  for (const { name, execute } of checks) {
-    const problem = await execute();
-    console.log(`  ${name}: ${problem === undefined ? 'ok' : 'falhou'}`);
-    if (problem !== undefined) {
-      failures.push({ name, problem });
+/**
+ * Vira null no primeiro sinal; os seguintes são ignorados, para nada interromper a limpeza. O
+ * SIGHUP é o terminal fechado, que também não chega ao outro grupo.
+ */
+function interruption() {
+  return new Promise((resolve) => {
+    for (const signal of ['SIGINT', 'SIGTERM', 'SIGHUP']) {
+      process.on(signal, () => resolve(null));
     }
-  }
-  for (const { name, problem } of failures) {
-    console.error(`\n── ${name} ──\n${problem}`);
-  }
-  if (failures.length > 0) {
-    throw new HarnessError(`Gates reprovados: ${failures.map(({ name }) => name).join(', ')}.`);
-  }
-}
-
-async function step(description, command, args, env) {
-  console.log(`\n▸ ${description}`);
-  if ((await run(command, args, env)) !== 0) {
-    throw new HarnessError(`Gates reprovados: ${description}.`);
-  }
-}
-
-/** Entre a escolha das portas e a subida, outro programa pode pegar uma delas. */
-async function startOnFreePorts() {
-  for (let attempt = 1; ; attempt++) {
-    const [port, dbPort] = await findFreePorts(2);
-    const stack = gatesStack({ port, dbPort });
-    try {
-      await startStack(stack);
-      return stack;
-    } catch (error) {
-      if (!(error instanceof PortTakenError) || attempt === startAttempts) {
-        throw error;
-      }
-      console.log(`\n${error.message} Tentando com outras portas.`);
-    }
-  }
-}
-
-async function runTests() {
-  const stack = await startOnFreePorts();
-  const env = { ...process.env, GATES_PORT: stack.port, GATES_DB_PORT: stack.dbPort };
-  // Em execuções separadas: numa só, o reinício derrubaria a stack no meio dos outros testes.
-  await step('Testes', 'npm', ['run', '-s', 'test', '--', '--project', 'main'], env);
-  await step('Testes de reinício', 'npm', ['run', '-s', 'test', '--', '--project', 'restart'], env);
-}
-
-/** Sem isto, o log que explica a falha some com os containers. */
-async function saveLogs() {
-  const logs = await readLogs(gatesStack());
-  if (logs === '') {
-    return;
-  }
-  // Data e hora locais: 2026-12-14_15-30-05.
-  const file = `logs/gates/${new Date().toLocaleString('sv-SE').replace(' ', '_').replaceAll(':', '-')}.txt`;
-  await mkdir(dirname(join(root, file)), { recursive: true });
-  await writeFile(join(root, file), logs);
-  console.log(`\nLogs do ambiente dos gates: ${file}`);
+  });
 }
 
 await main(async () => {
-  checkNode();
-  await checkDocker();
-  await step('Dependências (npm ci)', 'npm', ['ci', '--no-audit', '--no-fund']);
-  await runChecks();
-
-  // O volume que uma execução com falha deixou para investigação.
-  await stopStack(gatesStack(), { wipeData: true });
-  try {
-    await runTests();
-  } catch (error) {
-    try {
-      await saveLogs();
-    } finally {
-      await stopStack(gatesStack());
-    }
-    throw error;
+  const interrupted = interruption();
+  const gates = startGroup('gates-run.mjs');
+  const code = await Promise.race([exitCode(gates), interrupted]);
+  if (code !== null) {
+    return code;
   }
-  await stopStack(gatesStack(), { wipeData: true });
-  console.log('\nGates aprovados.');
+
+  console.log('\nGates interrompidos. Derrubando o ambiente deles; espere terminar.');
+  await endGroup(gates);
+  if ((await exitCode(startGroup('gates-down.mjs'))) !== 0) {
+    console.error('\nO ambiente dos gates pode ter ficado no ar. Derrube com "npm run down".');
+  }
+  return 130;
 });
