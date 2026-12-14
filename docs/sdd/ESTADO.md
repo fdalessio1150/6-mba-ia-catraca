@@ -5,7 +5,7 @@
 - **Feature atual:** F01
 - **Feito:** briefing ✔, PRD ✔, arquitetura ✔, spec, contrato, plano e implementação da F01 ✔
 - **Arquitetura:** criada (D1–D5), `docs/sdd/arquitetura.md`
-- **Próximo:** `/clear` e `/sdd avaliar F01` (avaliação completa, depois das correções T14 a T16), na branch `feat/F01-ambiente-harness`
+- **Próximo:** decidir os achados A1, A2, A4 e A5 do relatório mais recente da F01 (bug ou comportamento aceito; o A3 já está previsto na F02) e mergear o PR da `feat/F01-ambiente-harness`; os 30 itens do contrato passaram
 - **Pendências:**
   - organização das skills: guardar as de terceiros também em `docs/referencias/` com link em `.claude/skills/`; genéricas × específicas fica para depois da entrega
   - specs da F02 em diante: a pasta de cada feature usa o nome que já está no mapa do `README.md`
@@ -16,7 +16,7 @@
 
 | Feature | Wave | Status | Branch / PR | Último relatório |
 |---|---|---|---|---|
-| F01 Ambiente e harness | 1 | avaliando | `feat/F01-ambiente-harness` | `docs/sdd/features/F01-ambiente-harness/avaliacoes/2026-12-14-114442-33e2c4d.md` |
+| F01 Ambiente e harness | 1 | avaliando | `feat/F01-ambiente-harness` | `docs/sdd/features/F01-ambiente-harness/avaliacoes/2026-12-14-123530-c7137bd.md` |
 | F02 Contas e acesso | 2 | a planejar | — | — |
 | F03 Eventos do organizador | 3 | a planejar | — | — |
 | F04 Venda pela API de parceiros | 4 | a planejar | — | — |
