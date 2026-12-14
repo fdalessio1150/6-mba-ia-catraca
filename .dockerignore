@@ -1,0 +1,7 @@
+.claude
+.git
+dist
+docs
+logs
+node_modules
+tests

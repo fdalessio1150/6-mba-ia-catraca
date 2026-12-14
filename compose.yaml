@@ -1,0 +1,62 @@
+# Não use o docker compose direto: "npm run up" faz a migração entre o banco e o app, e
+# "npm run compose -- <args>" passa o nome do projeto e a imagem deste checkout.
+
+x-app: &app
+  image: ${CATRACA_IMAGE:?use npm run up ou npm run compose}
+  init: true
+
+x-app-env: &app-env
+  TZ: America/Sao_Paulo
+  PORT: 3000
+  HTTP_HANDLER_TIMEOUT_MS: 15000
+  DATABASE_URL: postgres://catraca:catraca@db:5432/catraca
+  DB_CONNECTION_TIMEOUT_MS: 5000
+  DB_LOCK_TIMEOUT_MS: 5000
+  DB_STATEMENT_TIMEOUT_MS: 10000
+  DB_IDLE_IN_TRANSACTION_TIMEOUT_MS: 10000
+
+services:
+  db:
+    image: postgres:17-alpine
+    environment:
+      TZ: America/Sao_Paulo
+      POSTGRES_USER: catraca
+      POSTGRES_PASSWORD: catraca
+      POSTGRES_DB: catraca
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+    healthcheck:
+      # O -h é necessário: na primeira subida, o servidor temporário do initdb responde só no socket.
+      test: ["CMD", "pg_isready", "-h", "127.0.0.1", "-U", "catraca", "-d", "catraca"]
+      interval: 2s
+      timeout: 5s
+      retries: 30
+
+  # Só para "run", pelo scripts/lib.mjs: num profile próprio, fica fora do "up".
+  migrate:
+    <<: *app
+    profiles: [migrate]
+    command: ["node", "dist/migrate.js"]
+    environment: *app-env
+
+  app:
+    <<: *app
+    build:
+      context: .
+      # No armazenamento do containerd (padrão das instalações novas do Docker), o atestado leva a
+      # hora do build e mudaria a imagem, e com ela o container, a cada subida.
+      provenance: false
+    environment: *app-env
+    ports:
+      - "${CATRACA_BIND:-127.0.0.1}:${CATRACA_PORT:-8081}:3000"
+    depends_on:
+      db:
+        condition: service_healthy
+    healthcheck:
+      test: ["CMD", "wget", "-q", "-O", "/dev/null", "http://127.0.0.1:3000/health"]
+      interval: 2s
+      timeout: 6s
+      retries: 15
+
+volumes:
+  pgdata:
