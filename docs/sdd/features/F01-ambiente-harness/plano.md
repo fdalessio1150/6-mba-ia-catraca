@@ -30,15 +30,17 @@
 | T08 | Etapa 2 dos gates: projeto `restart` do Vitest; reinício pelo `lib.mjs`, com uma tabela de teste que sobrevive e a migração aplicando 0; instância parada, com o nginx resolvendo os nomes e passando o pedido à outra (spec, "app1 e app2 como serviços separados") | M4, M9, M15 | C21 | T05 | feita |
 | T09 | Gates interrompidos: SIGINT e SIGTERM, `down` num processo destacado, saída 130 (spec, "Gates") | M13 | C18 | T05 | feita |
 | T10 | AGENTS.md, CLAUDE.md e README (spec A12, A13 e "AGENTS.md") | — | C22, C23 | T02, T05 | feita |
+| T11 | Corrigir achados A1, A5, A6 e A7 (`avaliacoes/2026-12-14-100339-f6615cf.md`): `fail_timeout` no nginx com teste em `tests/restart/` que falha antes (spec A40), `LogController` (A43), `--log-level error` no `migrate` (A42), `--wipe-data` com as imagens (A41) e a linha dele no README e no AGENTS.md | M16, M17, M18 | C24, C27, C28, C29 | T10 | feita |
+| T12 | Corrigir achados A2 e A4 (`avaliacoes/2026-12-14-100339-f6615cf.md`): trava do `up` e dos gates (spec A44), com unitário em `tests/scripts/` | M19, M20 | C25, C26 | T11 | a fazer |
 
 ## Notas
 - Cabeçalho com maiúsculas (`X-Instance`) só sai assim por `reply.raw.setHeader`; o `reply.header` do Fastify o manda em minúsculas.
-- O aviso "No services to build" do `docker compose run` é inofensivo e não tem opção que o desligue; nos `up`, o `--no-build` o evita.
+- O aviso "No services to build" do `docker compose run` é inofensivo; nenhuma opção do compose o desliga, só o `docker --log-level error` antes do `compose` (spec A42). Nos `up`, o `--no-build` o evita.
 - O fim do log do serviço que falha sai do `lib.mjs`, e aparece também nos gates; a sugestão de `npm run down` fica só no `up.mjs`, porque os gates derrubam sozinhos.
 - O executor de migrações não faz `rollback`: fechar a conexão desfaz a transação, e assim a queda do banco não esconde o arquivo e o erro.
 - O `provenance: false` do compose só faz diferença no armazenamento do containerd, que esta máquina não usa; aqui não dá para ver o problema que ele evita.
 - `stopStack` e `gatesStack`, do `lib.mjs`, já servem aos gates (T05): `stopStack` devolve o que existia e não faz nada quando o projeto está vazio.
-- O `down` não remove a imagem do checkout, só containers, rede e volumes; a imagem de um clone descartado sai com `docker image rm <projeto>`.
+- O `down` só remove a imagem do checkout com `--wipe-data`, por `removeImage`, do `lib.mjs`, e não pelo `stopStack`: os gates o chamam com `wipeData` a cada execução e refariam o build.
 - Os gates rodam o Vitest por `npm run -s test -- --project main`; um projeto novo do Vitest entra em `vitest.config.mjs`, e uma pasta nova de testes, no `include` do projeto.
 - O teste de arquitetura já prova as próprias regras com exemplos errados; T04 cobre só o ESLint e o dependency-cruiser.
 - Handler síncrono do Fastify responde por `reply.send`; devolver o valor só funciona em função `async`.
@@ -55,3 +57,4 @@
 - A sequência dos gates fica em `gates-run.mjs`; o `gates.mjs` só cuida da interrupção. Etapa nova dos gates entra no primeiro.
 - O `exec` no script `gates` do `package.json` é necessário: sem ele, um SIGTERM mandado só ao `npm` mata o `sh` do meio e deixa os gates rodando sozinhos. O knip não entende o `exec`, e por isso os scripts dos gates são entradas no `knip.json`.
 - O `docker compose up` 5.0.1, interrompido enquanto cria containers com a saída num terminal, às vezes trava; por isso a espera pelo grupo tem prazo de 10 s antes do SIGKILL.
+- Mudança no nginx se mede também com uma instância parada: o prazo de conexão (1 s) e o do DNS aparecem na latência e na volta ao rodízio, e não só no status.

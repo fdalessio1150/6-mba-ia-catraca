@@ -13,7 +13,7 @@
 - `db/migrations/29991231235959_quebrada.sql`, criado pelo avaliador no clone, com `select from nada_existe;`. Usado por: C08.
 - `tests/feature/zz-falha.spec.ts`, criado pelo avaliador no clone, com `import { test, expect } from 'vitest'; test('falha de propósito', () => expect(1).toBe(2));`. Usado por: C16.
 
-**Ordem:** os itens rodam nesta sequência, porque cada um parte do estado deixado pelo anterior: Gates, C15, C19, C07, C12, C11, C06, C01, C02, C03, C20, C21, C04, C10, C05, C14, C18, C13, C08, C09, C16, C17, C22, C23. O primeiro é o item Gates, com nada no ar, antes de qualquer subida.
+**Ordem:** os itens rodam nesta sequência, porque cada um parte do estado deixado pelo anterior: Gates, C15, C19, C07, C12, C11, C06, C01, C02, C03, C29, C28, C20, C21, C24, C04, C10, C05, C14, C18, C13, C27, C08, C09, C16, C17, C26, C25, C22, C23. O primeiro é o item Gates, com nada no ar, antes de qualquer subida.
 
 **Configuração:**
 - Endereço do produto: `export WEB=http://localhost:8081` (README, "Endereços"); os itens usam `$WEB`.
@@ -21,6 +21,7 @@
 - `CONTAINERS` abrevia `docker ps --format '{{.Names}}' | grep "^catraca-catraca-"`: os containers do clone, do produto e dos gates (o nome do projeto começa pela pasta do clone, `catraca`).
 - `IDS` abrevia `docker ps --format '{{.ID}} {{.Names}}' | grep " catraca-catraca-" | sort`: o id de cada container do clone.
 - `VOLUMES` abrevia `docker volume ls --format '{{.Name}}' | grep "^catraca-catraca-"`.
+- `IMAGES` abrevia `docker image ls --format '{{.Repository}}' | grep -E "^$P(-gates)?$"`, com `P=$(npm run -s compose -- config | sed -n 's/^name: //p')`: as imagens do clone, do produto e dos gates. O nome exato evita contar a imagem de outro clone.
 - `STATUS` abrevia `curl -s -o /dev/null -w "%{http_code}\n" $WEB/`; `000` quer dizer que nada respondeu.
 - Nenhuma chave ou segredo é necessário.
 
@@ -112,6 +113,31 @@
   - `STATUS` dá `200`
 - **matriz:** M5
 
+#### `C25` — duas subidas ao mesmo tempo
+- **dado:** o produto fora do ar (`npm run down`)
+- **quando:** `npm run up >"$W/up1.log" 2>&1 & A=$!; npm run up >"$W/up2.log" 2>&1 & B=$!; wait $A; echo "up1=$?"; wait $B; echo "up2=$?"`
+- **então:**
+  - um sai com 0 e o outro com 1
+  - a saída do que saiu com 1 diz que já há outro `npm run up` em andamento neste checkout
+  - `STATUS` dá `200`
+- **matriz:** M19
+
+#### `C28` — subida sem aviso do compose
+- **dado:** o produto no ar
+- **quando:** `npm run up >"$W/up.log" 2>&1; echo "saida=$?"; grep -c "No services to build" "$W/up.log"`
+- **então:**
+  - `saida=0`
+  - `0`
+- **matriz:** M18
+
+#### `C29` — log do app sem aviso de depreciação
+- **dado:** o produto no ar, com pelo menos um pedido já respondido
+- **quando:** `npm run -s compose -- logs app1 app2 >"$W/app.log"; grep -ci deprecat "$W/app.log"; grep -c '"requestId"' "$W/app.log"`
+- **então:**
+  - o primeiro número é `0`
+  - o segundo é 1 ou mais: o log continua com o id do pedido
+- **matriz:** M18
+
 ### Derrubar
 
 #### `C10` — derruba o produto no ar
@@ -146,6 +172,13 @@
   - sai com 0
   - `CONTAINERS` não lista nada
   - `VOLUMES` não lista nada (nem do produto, nem dos gates)
+- **matriz:** M16
+
+#### `C27` — derrubar apagando os dados apaga as imagens
+- **dado:** o C13 acabou de rodar, e `IMAGES`, conferido antes dele, listava a imagem do produto e a dos gates
+- **quando:** `IMAGES`
+- **então:**
+  - não lista nada
 - **matriz:** M16
 
 ### Gates
@@ -203,6 +236,16 @@
   - a mensagem diz que o Docker não está respondendo e o que fazer
 - **matriz:** M2
 
+#### `C26` — dois gates ao mesmo tempo
+- **dado:** o produto no ar e nenhum gates rodando
+- **quando:** `npm run gates >"$W/g1.log" 2>&1 & A=$!; npm run gates >"$W/g2.log" 2>&1 & B=$!; wait $A; echo "g1=$?"; wait $B; echo "g2=$?"`
+- **então:**
+  - um sai com 0 e o outro com 1
+  - a saída do que saiu com 1 diz que já há outro `npm run gates` em andamento neste checkout
+  - `CONTAINERS | grep -c -- -gates-` dá `0`
+  - `STATUS` dá `200`: o produto segue no ar
+- **matriz:** M20
+
 ### Rodízio entre instâncias
 
 #### `C20` — as duas instâncias respondem
@@ -220,6 +263,14 @@
   - `10 X-Instance: app2`
 - **matriz:** M15
 - **nota:** depois do item, `npm run compose -- start app1`
+
+#### `C24` — a instância que voltou atende quando a outra para
+- **dado:** o produto no ar, depois de, nesta ordem: `npm run compose -- stop app1`; 20 pedidos a `$WEB/health`; `npm run compose -- start app1`; esperar `app1` ficar `healthy` (`npm run -s compose -- ps app1`); `sleep 3`; `npm run compose -- stop app2`
+- **quando:** logo em seguida, `for i in $(seq 300); do curl -s -o /dev/null -w "%{http_code}\n" $WEB/health; done | sort | uniq -c`
+- **então:**
+  - `300 200`, sem outra linha
+- **matriz:** M17
+- **nota:** depois do item, `npm run compose -- start app2` e esperar `healthy`
 
 ### Documentos
 
@@ -245,10 +296,10 @@
 
 | Critério | Itens |
 |---|---|
-| CA-01 | C01, C02, C03, C06, C07, C08, C09, C20, C21 |
-| CA-02 | C10, C11, C12, C13, C15, C18 |
+| CA-01 | C01, C02, C03, C06, C07, C08, C09, C20, C21, C24, C25, C28, C29 |
+| CA-02 | C10, C11, C12, C13, C15, C18, C27 |
 | CA-03 | C04, C05 |
-| CA-04 | Gates, C14, C15, C16, C17, C19 |
+| CA-04 | Gates, C14, C15, C16, C17, C19, C26 |
 | CA-05 | C22 |
 | CA-06 | C23 |
 

@@ -1,11 +1,11 @@
 # Estado
 
 - **Fluxo:** completo
-- **Fase:** avaliação
+- **Fase:** implementação (correções da F01)
 - **Feature atual:** F01
 - **Feito:** briefing ✔, PRD ✔, arquitetura ✔, spec, contrato, plano e implementação da F01 ✔
 - **Arquitetura:** criada (D1–D5), `docs/sdd/arquitetura.md`
-- **Próximo:** `/clear` e `/sdd avaliar F01`, na branch `feat/F01-ambiente-harness`
+- **Próximo:** `/clear` e `/sdd implementar F01-T12` (depois, nova avaliação completa), na branch `feat/F01-ambiente-harness`
 - **Pendências:**
   - organização das skills: guardar as de terceiros também em `docs/referencias/` com link em `.claude/skills/`; genéricas × específicas fica para depois da entrega
   - specs da F02 em diante: a pasta de cada feature usa o nome que já está no mapa do `README.md`
@@ -16,7 +16,7 @@
 
 | Feature | Wave | Status | Branch / PR | Último relatório |
 |---|---|---|---|---|
-| F01 Ambiente e harness | 1 | avaliando | `feat/F01-ambiente-harness` | — |
+| F01 Ambiente e harness | 1 | corrigindo | `feat/F01-ambiente-harness` | `docs/sdd/features/F01-ambiente-harness/avaliacoes/2026-12-14-100339-f6615cf.md` |
 | F02 Contas e acesso | 2 | a planejar | — | — |
 | F03 Eventos do organizador | 3 | a planejar | — | — |
 | F04 Venda pela API de parceiros | 4 | a planejar | — | — |

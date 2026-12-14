@@ -22,7 +22,7 @@ npm run up
 | Rodar os gates (verificadores e testes) | `npm run gates` |
 
 - A subida não precisa de `npm install` nem de outro passo. Ela termina quando o produto responde, com o banco migrado e os dados iniciais carregados. A primeira demora mais, porque baixa as imagens e os pacotes.
-- Derrubar mantém os dados. Para apagá-los também: `npm run down -- --wipe-data`.
+- Derrubar mantém os dados. Para apagá-los, junto com as imagens deste checkout: `npm run down -- --wipe-data`.
 - Os gates usam um ambiente próprio, que sobem e derrubam: rodam com o produto no ar ou não, sem mexer nos dados dele.
 - Porta 8081 ocupada? Escolha outra, por exemplo `CATRACA_PORT=8090 npm run up`; os endereços abaixo mudam junto.
 

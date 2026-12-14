@@ -5,11 +5,12 @@ import { runningStack, webUrl } from '../_shared/stack.js';
 const stack = runningStack();
 
 afterEach(async () => {
-  await runCompose('up', '-d', '--no-build', '--no-recreate', '--wait', 'app1');
+  await runCompose('up', '-d', '--no-build', '--no-recreate', '--wait', 'app1', 'app2');
 });
 
 async function runCompose(...args: string[]): Promise<void> {
-  expect(await compose(stack, args)).toBe(0);
+  // Without the log level, "run" warns "No services to build".
+  expect(await compose(stack, args, ['--log-level', 'error'])).toBe(0);
 }
 
 async function addressOf(container: string): Promise<string> {
@@ -32,6 +33,16 @@ test('com uma instância parada, a outra responde a todos os pedidos', async () 
   await runCompose('stop', 'app1');
 
   expect(await answers()).toEqual(Array.from({ length: 10 }, () => '200 app2'));
+});
+
+test('a instância que acabou de voltar atende quando a outra para', async () => {
+  await runCompose('stop', 'app1');
+  // nginx only takes app1 out after failing to reach it.
+  await answers();
+  await runCompose('up', '-d', '--no-build', '--no-recreate', '--wait', 'app1');
+  await runCompose('stop', 'app2');
+
+  expect(await answers()).toEqual(Array.from({ length: 10 }, () => '200 app1'));
 });
 
 test('a instância que volta com outro IP entra no rodízio, sem reiniciar o balanceador', async () => {

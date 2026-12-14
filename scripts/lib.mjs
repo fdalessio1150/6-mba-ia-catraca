@@ -203,8 +203,9 @@ function composeEnv(stack) {
   };
 }
 
-export function compose(stack, args) {
-  return run('docker', composeArgs(stack, args), composeEnv(stack));
+/** `dockerOptions` são as opções do próprio "docker", que vêm antes do "compose". */
+export function compose(stack, args, dockerOptions = []) {
+  return run('docker', [...dockerOptions, ...composeArgs(stack, args)], composeEnv(stack));
 }
 
 /** O log dos containers do projeto, inclusive os que já pararam. `options` escolhe serviço e tamanho. */
@@ -239,9 +240,9 @@ async function showLogEnd(stack, { service, status }) {
   console.error(`\n── ${service}: ${status} ──\n${log.trimEnd()}`);
 }
 
-async function step(stack, description, args) {
+async function step(stack, description, args, dockerOptions) {
   console.log(`\n▸ ${description}`);
-  if ((await compose(stack, args)) === 0) {
+  if ((await compose(stack, args, dockerOptions)) === 0) {
     return;
   }
   if (await isPortTaken(stack)) {
@@ -280,7 +281,8 @@ async function startServices(stack, description, { services, timeout }) {
 export async function startStack(stack) {
   await step(stack, 'Imagem do app', ['build', 'app1']);
   await startServices(stack, 'Banco', { services: ['db'], timeout: '90' });
-  await step(stack, 'Migração e dados iniciais', ['run', '--rm', 'migrate']);
+  // Sem o nível de log, o "run" avisa "No services to build", e nenhuma opção dele desliga o aviso.
+  await step(stack, 'Migração e dados iniciais', ['run', '--rm', 'migrate'], ['--log-level', 'error']);
   await startServices(stack, 'App (duas instâncias)', { services: ['app1', 'app2'], timeout: '60' });
   await startServices(stack, 'Balanceador', { services: ['lb'], timeout: '30' });
   await waitForHealth(stack);
@@ -307,6 +309,19 @@ export async function stopStack(stack, { wipeData = false } = {}) {
   }
   await step(stack, `Derrubando ${stack.project}`, ['down', '--remove-orphans', ...(wipeData ? ['--volumes'] : [])]);
   return found;
+}
+
+/**
+ * Apaga a imagem do projeto e diz se ela existia. Pelo nome, porque o "down --rmi" só apaga imagem
+ * sem nome próprio ou todas, inclusive a do PostgreSQL e a do nginx.
+ */
+export async function removeImage(stack) {
+  const images = await captureLines('docker', ['image', 'ls', '-q', stack.image]);
+  if (images.length === 0) {
+    return false;
+  }
+  await captureLines('docker', ['image', 'rm', stack.image]);
+  return true;
 }
 
 /** O nginx leva um instante para resolver os nomes das instâncias depois de subir. */

@@ -10,7 +10,7 @@ Rodam na raiz do checkout. Precisam de Docker (Compose 2.20 ou mais novo), Git e
 |---|---|
 | `npm run up` | Sobe o produto em `http://localhost:8081`: imagem, banco, migração, dados iniciais, duas instâncias e balanceador. Rodar de novo recria só o que mudou |
 | `npm run down` | Derruba o produto e os gates deste checkout; os dados ficam |
-| `npm run down -- --wipe-data` | O mesmo, apagando os dados |
+| `npm run down -- --wipe-data` | O mesmo, apagando os dados e as imagens deste checkout |
 | `npm run gates` | Verificadores e todos os testes, num ambiente próprio que ele sobe e derruba; não mexe no produto no ar. Um por checkout de cada vez |
 | `npm run compose -- <args>` | `docker compose` no projeto do produto deste checkout |
 

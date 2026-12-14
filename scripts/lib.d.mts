@@ -29,6 +29,6 @@ export function findFailedServices(
   execute?: Capture,
 ): Promise<{ service: string; status: string }[]>;
 export function captureLines(command: string, args: string[]): Promise<string[]>;
-export function compose(stack: Stack, args: string[]): Promise<number>;
+export function compose(stack: Stack, args: string[], dockerOptions?: string[]): Promise<number>;
 export function startStack(stack: Stack): Promise<void>;
 export function stopStack(stack: Stack, options?: { wipeData?: boolean }): Promise<{ running: boolean; data: boolean }>;
