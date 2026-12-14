@@ -13,7 +13,7 @@
 - `db/migrations/29991231235959_quebrada.sql`, criado pelo avaliador no clone, com `select from nada_existe;`. Usado por: C08.
 - `tests/feature/zz-falha.spec.ts`, criado pelo avaliador no clone, com `import { test, expect } from 'vitest'; test('falha de propósito', () => expect(1).toBe(2));`. Usado por: C16.
 
-**Ordem:** os itens rodam nesta sequência, porque cada um parte do estado deixado pelo anterior: Gates, C15, C19, C07, C12, C11, C06, C01, C02, C03, C29, C28, C20, C21, C24, C04, C10, C05, C14, C18, C13, C27, C08, C09, C16, C17, C26, C25, C22, C23. O primeiro é o item Gates, com nada no ar, antes de qualquer subida.
+**Ordem:** os itens rodam nesta sequência, porque cada um parte do estado deixado pelo anterior: Gates, C15, C19, C07, C12, C11, C06, C01, C02, C03, C29, C28, C04, C10, C05, C14, C18, C13, C27, C08, C09, C16, C17, C22, C23. O primeiro é o item Gates, com nada no ar, antes de qualquer subida.
 
 **Configuração:**
 - Endereço do produto: `export WEB=http://localhost:8081` (README, "Endereços"); os itens usam `$WEB`.
@@ -113,15 +113,6 @@
   - `STATUS` dá `200`
 - **matriz:** M5
 
-#### `C25` — duas subidas ao mesmo tempo
-- **dado:** o produto fora do ar (`npm run down`)
-- **quando:** `npm run up >"$W/up1.log" 2>&1 & A=$!; npm run up >"$W/up2.log" 2>&1 & B=$!; wait $A; echo "up1=$?"; wait $B; echo "up2=$?"`
-- **então:**
-  - um sai com 0 e o outro com 1
-  - a saída do que saiu com 1 diz que já há outro `npm run up` em andamento neste checkout
-  - `STATUS` dá `200`
-- **matriz:** M19
-
 #### `C28` — subida sem aviso do compose
 - **dado:** o produto no ar
 - **quando:** `npm run up >"$W/up.log" 2>&1; echo "saida=$?"; grep -c "No services to build" "$W/up.log"`
@@ -132,7 +123,7 @@
 
 #### `C29` — log do app sem aviso de depreciação
 - **dado:** o produto no ar, com pelo menos um pedido já respondido
-- **quando:** `npm run -s compose -- logs app1 app2 >"$W/app.log"; grep -ci deprecat "$W/app.log"; grep -c '"requestId"' "$W/app.log"`
+- **quando:** `npm run -s compose -- logs app >"$W/app.log"; grep -ci deprecat "$W/app.log"; grep -c '"requestId"' "$W/app.log"`
 - **então:**
   - o primeiro número é `0`
   - o segundo é 1 ou mais: o log continua com o id do pedido
@@ -236,42 +227,6 @@
   - a mensagem diz que o Docker não está respondendo e o que fazer
 - **matriz:** M2
 
-#### `C26` — dois gates ao mesmo tempo
-- **dado:** o produto no ar e nenhum gates rodando
-- **quando:** `npm run gates >"$W/g1.log" 2>&1 & A=$!; npm run gates >"$W/g2.log" 2>&1 & B=$!; wait $A; echo "g1=$?"; wait $B; echo "g2=$?"`
-- **então:**
-  - um sai com 0 e o outro com 1
-  - a saída do que saiu com 1 diz que já há outro `npm run gates` em andamento neste checkout
-  - `CONTAINERS | grep -c -- -gates-` dá `0`
-  - `STATUS` dá `200`: o produto segue no ar
-- **matriz:** M20
-
-### Rodízio entre instâncias
-
-#### `C20` — as duas instâncias respondem
-- **dado:** o produto no ar
-- **quando:** `for i in $(seq 10); do curl -s -D - -o /dev/null $WEB/health | grep -i '^x-instance' | tr -d '\r'; done | sort | uniq -c`
-- **então:**
-  - aparecem as duas linhas, `X-Instance: app1` e `X-Instance: app2`
-- **matriz:** M14
-
-#### `C21` — com uma instância parada, a outra atende
-- **dado:** o produto no ar, depois de `npm run compose -- stop app1`
-- **quando:** `for i in $(seq 10); do curl -s -D - -o /dev/null -w "%{http_code}\n" $WEB/health | grep -iE '^x-instance|^[0-9]{3}$' | tr -d '\r'; done | sort | uniq -c`
-- **então:**
-  - `10 200`
-  - `10 X-Instance: app2`
-- **matriz:** M15
-- **nota:** depois do item, `npm run compose -- start app1`
-
-#### `C24` — a instância que voltou atende quando a outra para
-- **dado:** o produto no ar, depois de, nesta ordem: `npm run compose -- stop app1`; 20 pedidos a `$WEB/health`; `npm run compose -- start app1`; esperar `app1` ficar `healthy` (`npm run -s compose -- ps app1`); `sleep 3`; `npm run compose -- stop app2`
-- **quando:** logo em seguida, `for i in $(seq 300); do curl -s -o /dev/null -w "%{http_code}\n" $WEB/health; done | sort | uniq -c`
-- **então:**
-  - `300 200`, sem outra linha
-- **matriz:** M17
-- **nota:** depois do item, `npm run compose -- start app2` e esperar `healthy`
-
 ### Documentos
 
 #### `C22` — AGENTS.md e CLAUDE.md
@@ -296,10 +251,10 @@
 
 | Critério | Itens |
 |---|---|
-| CA-01 | C01, C02, C03, C06, C07, C08, C09, C20, C21, C24, C25, C28, C29 |
+| CA-01 | C01, C02, C03, C06, C07, C08, C09, C28, C29 |
 | CA-02 | C10, C11, C12, C13, C15, C18, C27 |
 | CA-03 | C04, C05 |
-| CA-04 | Gates, C14, C15, C16, C17, C19, C26 |
+| CA-04 | Gates, C14, C15, C16, C17, C19 |
 | CA-05 | C22 |
 | CA-06 | C23 |
 

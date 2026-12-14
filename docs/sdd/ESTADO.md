@@ -5,7 +5,7 @@
 - **Feature atual:** F01
 - **Feito:** briefing ✔, PRD ✔, arquitetura ✔, spec, contrato, plano e implementação da F01 ✔
 - **Arquitetura:** criada (D1–D5), `docs/sdd/arquitetura.md`
-- **Próximo:** `/clear` e `/sdd implementar F01-T12` (depois, nova avaliação completa), na branch `feat/F01-ambiente-harness`
+- **Próximo:** `/clear` e `/sdd implementar F01-T13` (tirar o balanceador; depois, nova avaliação completa), na branch `feat/F01-ambiente-harness`
 - **Pendências:**
   - organização das skills: guardar as de terceiros também em `docs/referencias/` com link em `.claude/skills/`; genéricas × específicas fica para depois da entrega
   - specs da F02 em diante: a pasta de cada feature usa o nome que já está no mapa do `README.md`
