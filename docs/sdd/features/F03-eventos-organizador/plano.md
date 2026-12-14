@@ -1,0 +1,36 @@
+# Plano — F03 Eventos do organizador
+
+**Status:** aprovado
+> **Pronto quando:** toda linha da matriz, todo item do contrato e todo pré-requisito que a feature produz estão em alguma etapa, e cada etapa cabe numa sessão.
+
+## Em aberto
+
+## Assumido
+
+- A1: A coluna "Contrato" traz o item na etapa em que ele passa por inteiro. O C22, por exemplo, usa evento publicado e por isso fecha na T06, embora a lista só com os próprios eventos (M14) venha na T01.
+- A2: A migração cria a tabela `events` completa na T01, porque migração aplicada não se edita.
+- A3: A limpeza dos testes passa a apagar os eventos antes da conta já na T01: a conta de um organizador com eventos não se apaga.
+- A4: A T06 já mostra data e local do publicado como texto, então é nela que o envio sem esses campos passa a valer, com os dados salvos. Entre a T06 e a T07, um envio direto ainda muda a data e o local do publicado. Isso só existe na branch, e a T07 fecha antes da avaliação.
+- A5: Os gates rodam no fim de toda etapa. A M21 fica na T01 porque é ali que os testes da F03 passam a existir.
+- A6: A T04 só acrescenta à configuração dos verificadores a pasta do navegador, sem afrouxar nada, com a violação proposital que o AGENTS.md pede.
+- A7: O acesso (M15 a M18) começa na T02, com um teste só que percorre uma lista de endereços. As etapas T05 (envio da edição), T06 (`/publication`) e T08 (`/deletion`) acrescentam os seus, e por isso C23 a C26 só fecham na T08.
+- A8: A máscara entra na parte comum do formulário, e por isso vale na criação e na edição. Como a T04 e a T05 não dependem uma da outra, a última das duas a ser feita testa que a página de gestão também traz o script.
+- A9: Um commit por etapa na branch, autorizado para a F03 inteira, além do commit deste plano. Push e PR dependem do usuário.
+
+## Etapas
+
+- **Branch:** `feat/F03-eventos-organizador` (wave 3)
+- **Parte de:** `main` com F01 e F02 concluídas
+
+| ID | Entrega | Matriz | Contrato | Depende de | Status |
+|---|---|---|---|---|---|
+| T01 | Criar um evento válido grava o rascunho, leva à página de gestão dele, com os dados salvos e o aviso (spec A8), e o mostra em "Meus eventos", com o aviso de lista vazia (A9): migração, data e dinheiro na tela (A14, A25); em `tests/_shared/`, criação de evento pela tela e limpeza dos eventos antes da conta | M1, M5, M14, M21 | Gates, C01, C02 | — | a fazer |
+| T02 | Só o dono chega ao evento: categoria `not-found`, id mal formado recusado antes do banco, limite do parâmetro do endereço acima do que um endereço pode ter; o teste com a lista de endereços (A7 deste plano) | M15, M16, M17, M18 | — | T01 | a fazer |
+| T03 | Recusas ao criar: todas as mensagens juntas, formulário de volta com o que foi digitado (spec A1 a A6, A19), HTML exibido como texto | M2, M3, M4, M19 | C03, C04, C05, C06, C08, C28 | T01 | a fazer |
+| T04 | Máscara do preço (spec A20) na parte comum do formulário (A8 deste plano): conta pura com teste unitário, script servido em `/assets/`, pasta do navegador com `tsconfig` próprio na compilação e nos verificadores, mapa do AGENTS.md | M1 | C07 | T01 | a fazer |
+| T05 | Editar o rascunho na página de gestão, com a trava do evento dentro da transação e os dados salvos no topo (spec A7, A21) | M6, M7 e M9 (rascunho) | C09, C10 | T02, T03 | a fazer |
+| T06 | Publicar: o botão "Publicar" salva e leva à confirmação, e só ela publica (spec A10, A16); publicado salvo sem data e local (A4 deste plano); teste de reinício com evento | M10, M11, M12, M13, M20, M26 | C11, C12, C13, C14, C15, C22, C27 | T05 | a fazer |
+| T07 | Editar o publicado: data e local travados, recusa depois do início e a ordem das recusas (spec A11, A12, A26) | M6, M7 e M9 (publicado), M8, M22 | C16, C17, C18 | T06 | a fazer |
+| T08 | Excluir o rascunho, com confirmação, inclusive em disputa com a publicação (spec A24) | M23, M24, M25 | C19, C20, C21, C23, C24, C25, C26 | T06 | a fazer |
+
+## Notas
