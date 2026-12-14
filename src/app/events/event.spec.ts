@@ -1,5 +1,5 @@
 import { describe, expect, test } from 'vitest';
-import { capacity, createDraft, eventName, priceCents, venue } from '@/app/events/event.js';
+import { capacity, createDraft, eventId, eventName, priceCents, venue } from '@/app/events/event.js';
 
 describe('nome e local', () => {
   test.each([
@@ -43,4 +43,12 @@ test('o evento nasce em rascunho, com id próprio', () => {
 
   expect(event).toEqual({ ...data, id: expect.stringMatching(/^evt_[\w-]{16}$/) as string, status: 'draft' });
   expect(createDraft(data).id).not.toBe(event.id);
+  expect(eventId.parse(event.id)).toBe(event.id);
 });
+
+test.each(['', 'evt_', 'evt_naoexiste000000', 'evt_naoexiste00000000', 'evt_naoexiste000000\0', 'evt_naoexiste0000000\n', 'usr_naoexiste0000000'])(
+  'id que nenhum evento tem: %j',
+  (id) => {
+    expect(eventId.safeParse(id).success).toBe(false);
+  },
+);

@@ -21,6 +21,9 @@ const singleLine = z
   .min(1)
   .regex(/^\P{Cc}*$/u);
 
+/** What `createDraft` creates. Any other text is the id of no event, and may have what PostgreSQL refuses. */
+export const eventId = z.string().regex(/^evt_[\w-]{16}$/);
+
 export const eventName = singleLine.max(100);
 export const venue = singleLine.max(200);
 

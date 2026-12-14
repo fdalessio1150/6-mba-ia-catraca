@@ -25,7 +25,7 @@
 | ID | Entrega | Matriz | Contrato | Depende de | Status |
 |---|---|---|---|---|---|
 | T01 | Criar um evento válido grava o rascunho, leva à página de gestão dele, com os dados salvos e o aviso (spec A8), e o mostra em "Meus eventos", com o aviso de lista vazia (A9): migração, data e dinheiro na tela (A14, A25); em `tests/_shared/`, criação de evento pela tela e limpeza dos eventos antes da conta | M1, M5, M14, M21 | Gates, C01, C02 | — | feita |
-| T02 | Só o dono chega ao evento: categoria `not-found`, id mal formado recusado antes do banco, limite do parâmetro do endereço acima do que um endereço pode ter; o teste com a lista de endereços (A7 deste plano) | M15, M16, M17, M18 | — | T01 | a fazer |
+| T02 | Só o dono chega ao evento: categoria `not-found`, id mal formado recusado antes do banco, limite do parâmetro do endereço acima do que um endereço pode ter; o teste com a lista de endereços (A7 deste plano) | M15, M16, M17, M18 | — | T01 | feita |
 | T03 | Recusas ao criar: todas as mensagens juntas, formulário de volta com o que foi digitado (spec A1 a A6, A19), HTML exibido como texto | M2, M3, M4, M19 | C03, C04, C05, C06, C08, C28 | T01 | a fazer |
 | T04 | Máscara do preço (spec A20) na parte comum do formulário (A8 deste plano): conta pura com teste unitário, script servido em `/assets/`, pasta do navegador com `tsconfig` próprio na compilação e nos verificadores, mapa do AGENTS.md | M1 | C07 | T01 | a fazer |
 | T05 | Editar o rascunho na página de gestão, com a trava do evento dentro da transação e os dados salvos no topo (spec A7, A21) | M6, M7 e M9 (rascunho) | C09, C10 | T02, T03 | a fazer |
@@ -35,7 +35,8 @@
 
 ## Notas
 - Criar com campo inválido ainda dá 500: o `readEventForm` (`event-form.model.ts`) lança o erro do zod, e a T03 o troca pelas mensagens. As conversões e os limites de A1, A2 e A19 já estão prontos, com teste unitário; faltam as mensagens e a data no futuro (A4).
-- Evento que não é do dono ainda dá 500: o `GetEventUseCase` lança um `Error` comum, e a T02 o troca pelo `EventNotFoundError`.
+- Handler de evento lê o id com `readEventId(request.params)` (`event.model.ts`) antes de tudo, inclusive dos campos. Id mal formado ou evento alheio lança `EventNotFoundError`, que o handler não trata: o tratador central responde o 404.
+- Endereço novo de um evento entra em `addressesOf` (`tests/feature/events/access.spec.ts`): os testes de outro organizador, id que não existe, participante e visitante já o percorrem.
 - Aviso novo do `?notice=`: uma linha em `notices` (`event.model.ts`). O texto dos dados salvos sai de `eventView`, do mesmo arquivo, e o de data, dinheiro e inteiro, de `format.ts`.
 - Os campos do formulário ficam em `event-fields.ejs`, incluído com `<%- include('event-fields.ejs') %>`.
 - Nos testes: `createEvent(browser, campos)` (`tests/_shared/events.ts`) cria o evento pela tela, no navegador de `logInOrganizer()`, e devolve o `id`, o `path` da gestão e a resposta. Os eventos se apagam com a conta.

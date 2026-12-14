@@ -41,11 +41,16 @@ export function sendWrongRolePage(reply: FastifyReply, role: Role): FastifyReply
   return sendErrorPage(reply, 403, wrongRoleMessages[role]);
 }
 
+/** `status` comes from `errorStatus`. */
 export function sendFailurePage(reply: FastifyReply, status: number): void {
-  sendErrorPage(reply, status, failureMessage);
+  sendErrorPage(reply, status, status === 404 ? notFoundMessage : failureMessage);
 }
 
-const statusByCategory: Readonly<Record<ErrorCategory, number>> = { conflict: 422, 'rule-violated': 422 };
+const statusByCategory: Readonly<Record<ErrorCategory, number>> = {
+  conflict: 422,
+  'not-found': 404,
+  'rule-violated': 422,
+};
 
 /** Besides what a use case refuses, only an error of Fastify itself, such as a body too large, is not a 500. */
 export function errorStatus(error: unknown): number {

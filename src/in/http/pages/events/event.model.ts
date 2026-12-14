@@ -1,5 +1,6 @@
 import { z } from 'zod';
-import type { Event, EventStatus } from '@/app/events/event.js';
+import { EventNotFoundError } from '@/app/events/errors.js';
+import { type Event, eventId, type EventStatus } from '@/app/events/event.js';
 import { formatDateTime, formatMoney, formatWholeNumber } from '@/in/http/pages/format.js';
 
 const statusLabels: Readonly<Record<EventStatus, string>> = { draft: 'Rascunho', published: 'Publicado' };
@@ -9,8 +10,19 @@ const notices = new Map([['created', 'Evento criado em rascunho.']]);
 
 const withNotice = z.object({ notice: z.string() });
 
+const withEventId = z.object({ id: eventId });
+
 export function eventPath(id: string): string {
   return `/organizer/events/${id}`;
+}
+
+/** The id in the address of an event. One without the format belongs to no event, and does not reach the database. */
+export function readEventId(params: unknown): string {
+  const { data } = withEventId.safeParse(params);
+  if (data === undefined) {
+    throw new EventNotFoundError();
+  }
+  return data.id;
 }
 
 /** The saved data of an event, as the pages of its organizer show them. */
