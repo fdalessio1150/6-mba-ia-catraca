@@ -57,10 +57,11 @@ export async function logInOrganizer(): Promise<TestAccount> {
   return { ...fields, id, browser, page };
 }
 
-/** The sessions go with it. What a failed test created stays, to be investigated. */
+/** Its events go first, because they hold the account; the sessions go with it. What a failed test created stays, to be investigated. */
 function deleteAccountWhenPassed(id: string): void {
   onTestFinished(async ({ task }) => {
     if (task.result?.state === 'pass') {
+      await database.query('delete from events where organizer_id = $1', [id]);
       await database.query('delete from accounts where id = $1', [id]);
     }
   });

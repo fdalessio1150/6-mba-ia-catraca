@@ -26,12 +26,22 @@
       .brand { color: var(--text); font-size: 1.25rem; font-weight: 700; text-decoration: none; }
       main { padding-top: 2rem; padding-bottom: 3rem; }
       h1 { margin: 0 0 1rem; font-size: 1.75rem; line-height: 1.25; }
+      h2 { margin: 0; font-size: 1.125rem; }
+      h1, h2, dd, li p { overflow-wrap: anywhere; }
       .field { max-width: 24rem; margin-bottom: 1.25rem; }
       label { display: block; margin-bottom: 0.25rem; font-weight: 600; }
       input, button { min-height: 2.75rem; border-radius: 0.375rem; font: inherit; }
       input { width: 100%; padding: 0 0.75rem; border: 1px solid #64748b; background: var(--surface); color: inherit; }
       button { padding: 0 1rem; border: 1px solid var(--accent); background: var(--surface); color: var(--accent); cursor: pointer; }
       .primary { background: var(--accent); color: var(--surface); font-weight: 600; }
+      .button { display: inline-flex; align-items: center; min-height: 2.75rem; padding: 0 1rem; border-radius: 0.375rem; text-decoration: none; }
+      .status { padding: 0.125rem 0.5rem; border: 1px solid #64748b; border-radius: 0.375rem; font-size: 0.875rem; }
+      .notice { padding: 0.75rem 1rem; border-left: 4px solid var(--accent); background: var(--surface); }
+      .cards { margin: 0; padding: 0; list-style: none; }
+      .cards li { margin-bottom: 1rem; padding: 1rem; border: 1px solid var(--border); border-radius: 0.375rem; background: var(--surface); }
+      .cards p { margin: 0.5rem 0 0; }
+      dt { font-weight: 600; }
+      dd { margin: 0 0 0.75rem; }
       .hint { margin: 0.25rem 0 0; color: #475569; font-size: 0.875rem; }
       .error { margin: 0.25rem 0 0; color: var(--error); }
       [aria-invalid] { border-color: var(--error); }

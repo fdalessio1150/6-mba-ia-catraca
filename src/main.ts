@@ -2,6 +2,9 @@ import { AuthenticateSessionUseCase } from '@/app/accounts/authenticate-session.
 import { LogInUseCase } from '@/app/accounts/log-in.usecase.js';
 import { LogOutUseCase } from '@/app/accounts/log-out.usecase.js';
 import { SignUpUseCase } from '@/app/accounts/sign-up.usecase.js';
+import { CreateEventUseCase } from '@/app/events/create-event.usecase.js';
+import { GetEventUseCase } from '@/app/events/get-event.usecase.js';
+import { ListEventsUseCase } from '@/app/events/list-events.usecase.js';
 import { CheckHealthUseCase } from '@/app/health/check-health.usecase.js';
 import { describeError } from '@/describe-error.js';
 import { readEnv } from '@/env.js';
@@ -9,6 +12,8 @@ import { HealthHandler } from '@/in/http/health/health.handler.js';
 import { LogInHandler } from '@/in/http/pages/accounts/log-in.handler.js';
 import { LogOutHandler } from '@/in/http/pages/accounts/log-out.handler.js';
 import { SignUpHandler } from '@/in/http/pages/accounts/sign-up.handler.js';
+import { CreateEventHandler } from '@/in/http/pages/events/create-event.handler.js';
+import { ManageEventHandler } from '@/in/http/pages/events/manage-event.handler.js';
 import { MyEventsHandler } from '@/in/http/pages/events/my-events.handler.js';
 import { HomeHandler } from '@/in/http/pages/home/home.handler.js';
 import { registerPages } from '@/in/http/pages/pages.routes.js';
@@ -16,6 +21,7 @@ import { MyTicketsHandler } from '@/in/http/pages/sales/my-tickets.handler.js';
 import { createServer } from '@/in/http/server.js';
 import { AccountPgRepository } from '@/out/postgres/accounts/account.pg.js';
 import { SessionPgRepository } from '@/out/postgres/accounts/session.pg.js';
+import { EventPgRepository } from '@/out/postgres/events/event.pg.js';
 import { DatabaseHealthPgGateway } from '@/out/postgres/health/database-health.pg.js';
 import { createPool } from '@/out/postgres/pool.js';
 import { Db } from '@/out/postgres/transaction-context.js';
@@ -55,7 +61,13 @@ const logInHandler = new LogInHandler(logIn);
 const logOutHandler = new LogOutHandler(logOut);
 
 // Events
-const myEventsHandler = new MyEventsHandler();
+const events = new EventPgRepository(db);
+const listEvents = new ListEventsUseCase(events);
+const createEvent = new CreateEventUseCase(events);
+const getEvent = new GetEventUseCase(events);
+const myEventsHandler = new MyEventsHandler(listEvents);
+const createEventHandler = new CreateEventHandler(createEvent);
+const manageEventHandler = new ManageEventHandler(getEvent);
 
 // Sales
 const myTicketsHandler = new MyTicketsHandler();
@@ -75,6 +87,9 @@ registerPages(server, authenticateSession, {
   organizer: [
     { method: 'GET', url: '/', handler: myEventsHandler.redirect },
     { method: 'GET', url: '/events', handler: myEventsHandler.show },
+    { method: 'GET', url: '/events/new', handler: createEventHandler.show },
+    { method: 'POST', url: '/events', handler: createEventHandler.submit },
+    { method: 'GET', url: '/events/:id', handler: manageEventHandler.show },
   ],
   participant: [{ method: 'GET', url: '/my-tickets', handler: myTicketsHandler.show }],
 });

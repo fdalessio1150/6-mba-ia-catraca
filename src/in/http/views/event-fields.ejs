@@ -1,0 +1,22 @@
+  <div class="field">
+    <label for="name">Nome</label>
+    <input id="name" name="name" maxlength="100" required>
+  </div>
+  <div class="field">
+    <label for="startsAt">Data e hora de início</label>
+    <input id="startsAt" name="startsAt" type="datetime-local" required aria-describedby="startsAt-hint">
+    <p class="hint" id="startsAt-hint">No horário de Brasília.</p>
+  </div>
+  <div class="field">
+    <label for="venue">Local</label>
+    <input id="venue" name="venue" maxlength="200" required>
+  </div>
+  <div class="field">
+    <label for="capacity">Lotação</label>
+    <input id="capacity" name="capacity" inputmode="numeric" autocomplete="off" required>
+  </div>
+  <div class="field">
+    <label for="price">Preço do ingresso (R$)</label>
+    <input id="price" name="price" inputmode="decimal" autocomplete="off" required aria-describedby="price-hint">
+    <p class="hint" id="price-hint">Exemplo: 10,50.</p>
+  </div>

@@ -1,0 +1,14 @@
+<p><a href="/organizer/events">Voltar a Meus eventos</a></p>
+<% if (notice) { %><p class="notice" role="status"><%= notice %></p><% } %>
+<h1><%= event.name %></h1>
+<p><span class="status"><%= event.status %></span></p>
+<dl>
+  <dt>Início</dt>
+  <dd><%= event.startsAt %></dd>
+  <dt>Local</dt>
+  <dd><%= event.venue %></dd>
+  <dt>Lotação</dt>
+  <dd><%= event.capacity %></dd>
+  <dt>Preço do ingresso</dt>
+  <dd><%= event.price %></dd>
+</dl>
