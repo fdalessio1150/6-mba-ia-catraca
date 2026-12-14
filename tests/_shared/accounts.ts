@@ -25,9 +25,9 @@ export function newEmail(): string {
 /** A new participant, created by the form of the product. Deleted at the end of the test, if it passes. */
 export async function signUpParticipant(
   chosen: Partial<Pick<TestAccount, 'name' | 'email' | 'password'>> = {},
+  browser = new Browser(),
 ): Promise<TestAccount> {
   const fields = { name: 'Ana', email: newEmail(), password: 'segredo-123', ...chosen };
-  const browser = new Browser();
   const page = await browser.submit('/signup', fields);
   const { rows } = await database.query<{ id: string }>('select id from accounts where email = $1', [
     fields.email.trim().toLowerCase(),

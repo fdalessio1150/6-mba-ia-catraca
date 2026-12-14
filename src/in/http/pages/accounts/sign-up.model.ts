@@ -1,10 +1,10 @@
 import { z } from 'zod';
 import { accountName, email, newPassword } from '@/app/accounts/account.js';
-import type { SignUpInput } from '@/app/accounts/sign-up.dto.js';
 
 const form = z.object({ name: accountName, email, password: newPassword });
 
-type Field = keyof z.infer<typeof form>;
+type SignUpForm = z.infer<typeof form>;
+type Field = keyof SignUpForm;
 type FieldErrors = Readonly<Partial<Record<Field, string>>>;
 
 const invalidField: Readonly<Record<Field, string>> = {
@@ -21,10 +21,10 @@ const typedFields = z.object({ name: z.string().catch(''), email: z.string().cat
 /** The body is undefined when the form is sent without one. */
 export function readSignUpForm(
   body: unknown = {},
-): Readonly<{ input: SignUpInput } | { input?: undefined; errors: FieldErrors }> {
+): Readonly<{ fields: SignUpForm } | { fields?: undefined; errors: FieldErrors }> {
   const { success, data, error } = form.safeParse(body);
   if (success) {
-    return { input: data };
+    return { fields: data };
   }
   const invalid = new Set(error.issues.map(({ path }) => path[0]));
   return { errors: Object.fromEntries(Object.entries(invalidField).filter(([field]) => invalid.has(field))) };

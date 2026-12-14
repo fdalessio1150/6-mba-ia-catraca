@@ -137,13 +137,15 @@ test('cadastro em que a sessão falha não deixa a conta gravada', async () => {
     new AccountPgRepository(db),
     {
       save: () => Promise.reject(new Error('boom')),
+      delete: () => Promise.resolve(),
       deleteExpired: () => Promise.resolve(),
       findUser: () => Promise.resolve(undefined),
     },
     new PgUnitOfWork(db),
   );
 
-  await expect(signUp.execute({ name: 'Ana', email, password: 'segredo-123' })).rejects.toThrow('boom');
+  const input = { name: 'Ana', email, password: 'segredo-123', previousToken: '' };
+  await expect(signUp.execute(input)).rejects.toThrow('boom');
 
   expect((await pool.query('select id from accounts where email = $1', [email])).rows).toEqual([]);
 });

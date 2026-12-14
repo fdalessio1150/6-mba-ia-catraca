@@ -26,7 +26,7 @@
 | T03 | Cadastro válido cria a conta e já entra: migração, `Db.transaction` e Unit of Work com os testes de `tests/db/`, senha, sessão, hook de sessão, cabeçalho com o nome; em `tests/_shared/`, cliente com cookies, cadastro de participante e limpeza pelos ids | M1 | C12 | T02 | feita |
 | T04 | Recusas do cadastro: campos, e-mail repetido, cadastros simultâneos, corpo grande ou de outro tipo (spec A23); tratador por categoria de `AppError` e o teste que percorre os `errors.ts` | M2, M3, M4, M18 | C09, C10, C11 | T03 | feita |
 | T05 | Entrar, com as três contas dos dados iniciais (spec A18) e a seção "Credenciais" do README; links entre entrada e cadastro; apaga as sessões vencidas da conta (A10); em `tests/_shared/`, organizador gravado direto no banco; teste de reinício com conta e sessão que sobrevivem | M5, M6, M19, M20 | C01, C04, C05, C07, C08 | T04 | feita |
-| T06 | Sair, e o que acontece com quem já está logado e abre ou envia a entrada ou o cadastro (spec A7, A8) | M8, M9, M10 | C16, C17 | T05 | a fazer |
+| T06 | Sair, e o que acontece com quem já está logado e abre ou envia a entrada ou o cadastro (spec A7, A8) | M8, M9, M10 | C16, C17 | T05 | feita |
 | T07 | Áreas do organizador e do participante, com `requireUser` e as páginas provisórias (spec A12, A13): visitante, sessão vencida, papel errado; teste de reinício com o banco fora do ar | M11, M13, M14, M15, M17 | C02, C03, C06, C13, C14, C15, C18, C22, C23, C25, C26, C28 | T01, T06 | a fazer |
 | T08 | Voltar à página pedida depois de entrar ou criar conta, sem levar a outro site; `next` mantido nos links e nos formulários; `next` pelo `Referer` no envio de formulário | M7, M12, M24 | Gates, C19, C20, C21, C24 | T07 | a fazer |
 
@@ -46,6 +46,9 @@
 - O hook de sessão (`pages.routes.ts`) põe no `viewer` só papel e nome; o `requireUser` da T07 precisa também do id, que o `AuthenticateSessionUseCase` já devolve.
 - Erro de consulta engolido dentro da Unit of Work a faz falhar no fim ("The transaction was rolled back"): `catch` de erro do banco fica fora dela.
 - O destino padrão de cada papel sai de `defaultDestination(role)` (`in/http/pages/destination.ts`), usado pela entrada e pelo cadastro; o `next` da T08 entra ali.
-- `LogInUseCase` já abre a Unit of Work para apagar as sessões vencidas e gravar a nova; apagar a anterior deste navegador (T06) entra na mesma transação.
+- A entrada e o cadastro recebem `previousToken`, o token do cookie que veio no pedido (vazio sem ele), e apagam essa sessão na mesma transação que grava a nova.
+- `redirectLoggedIn(reply)` (`destination.ts`) manda quem já está logado ao destino padrão; o `next` da T08 entra ali também.
+- "Sair" só apaga o cookie quando ele veio no pedido: um formulário de outro site chega sem ele (`SameSite=Lax`), e apagar ali deslogaria a pessoa.
+- Nos testes: `signUpParticipant(campos, browser)` cadastra num navegador que já existe.
 - Nos testes: `logInOrganizer()` (`tests/_shared/accounts.ts`) grava um organizador novo no banco e devolve o `Browser` já logado. Serve também nos testes de reinício, como o `signUpParticipant()`.
 - Teste que entra com uma conta dos dados iniciais apaga no fim só a sessão que abriu, nunca a conta.

@@ -14,6 +14,10 @@ export class SessionPgRepository implements SessionRepository {
     ]);
   }
 
+  async delete(tokenHash: string): Promise<void> {
+    await this.db.query('delete from sessions where token_hash = $1', [tokenHash]);
+  }
+
   async deleteExpired(accountId: string): Promise<void> {
     await this.db.query('delete from sessions where account_id = $1 and expires_at <= now()', [accountId]);
   }

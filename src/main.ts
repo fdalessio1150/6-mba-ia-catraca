@@ -1,11 +1,13 @@
 import { AuthenticateSessionUseCase } from '@/app/accounts/authenticate-session.usecase.js';
 import { LogInUseCase } from '@/app/accounts/log-in.usecase.js';
+import { LogOutUseCase } from '@/app/accounts/log-out.usecase.js';
 import { SignUpUseCase } from '@/app/accounts/sign-up.usecase.js';
 import { CheckHealthUseCase } from '@/app/health/check-health.usecase.js';
 import { describeError } from '@/describe-error.js';
 import { readEnv } from '@/env.js';
 import { HealthHandler } from '@/in/http/health/health.handler.js';
 import { LogInHandler } from '@/in/http/pages/accounts/log-in.handler.js';
+import { LogOutHandler } from '@/in/http/pages/accounts/log-out.handler.js';
 import { SignUpHandler } from '@/in/http/pages/accounts/sign-up.handler.js';
 import { HomeHandler } from '@/in/http/pages/home/home.handler.js';
 import { registerPages } from '@/in/http/pages/pages.routes.js';
@@ -44,9 +46,11 @@ const accounts = new AccountPgRepository(db);
 const sessions = new SessionPgRepository(db);
 const signUp = new SignUpUseCase(accounts, sessions, unitOfWork);
 const logIn = new LogInUseCase(accounts, sessions, unitOfWork);
+const logOut = new LogOutUseCase(sessions);
 const authenticateSession = new AuthenticateSessionUseCase(sessions);
 const signUpHandler = new SignUpHandler(signUp);
 const logInHandler = new LogInHandler(logIn);
+const logOutHandler = new LogOutHandler(logOut);
 
 // Home
 const homeHandler = new HomeHandler();
@@ -58,6 +62,7 @@ registerPages(server, authenticateSession, {
     { method: 'POST', url: '/signup', handler: signUpHandler.submit },
     { method: 'GET', url: '/login', handler: logInHandler.show },
     { method: 'POST', url: '/login', handler: logInHandler.submit },
+    { method: 'POST', url: '/logout', handler: logOutHandler.submit },
   ],
 });
 

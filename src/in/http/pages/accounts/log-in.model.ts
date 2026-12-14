@@ -1,6 +1,5 @@
 import { z } from 'zod';
 import { email } from '@/app/accounts/account.js';
-import type { LogInInput } from '@/app/accounts/log-in.dto.js';
 
 const form = z.object({ email, password: z.string() });
 
@@ -11,7 +10,7 @@ export const invalidCredentials = 'E-mail ou senha incorretos.';
 const typedFields = z.object({ email: z.string().catch('') });
 
 /** The body is undefined when the form is sent without one. */
-export function readLogInForm(body: unknown = {}): LogInInput | undefined {
+export function readLogInForm(body: unknown = {}): z.infer<typeof form> | undefined {
   return form.safeParse(body).data;
 }
 

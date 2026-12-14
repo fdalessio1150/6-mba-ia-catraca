@@ -10,6 +10,10 @@ export class SessionInMemoryRepository implements SessionRepository {
     this.saved.push(session);
   }
 
+  async delete(tokenHash: string): Promise<void> {
+    this.saved = this.saved.filter((session) => session.tokenHash !== tokenHash);
+  }
+
   async deleteExpired(accountId: string): Promise<void> {
     const now = new Date();
     this.saved = this.saved.filter((session) => session.accountId !== accountId || session.expiresAt > now);
