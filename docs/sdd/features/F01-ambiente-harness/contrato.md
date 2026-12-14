@@ -5,7 +5,7 @@
 
 ## Pré-requisitos
 
-**Serviços:** Linux ou macOS com Docker (Compose 2.20 ou mais novo) rodando, Git e Node.js LTS ≥ 22; nada mais instalado no host. Nenhum outro checkout da Catraca com o produto no ar na porta 8081 (se houver, `npm run down` nele).
+**Serviços:** Linux ou macOS com Docker (Compose 2.20 ou mais novo) rodando, Git e Node.js LTS ≥ 22.12; nada mais instalado no host. Nenhum outro checkout da Catraca com o produto no ar na porta 8081 (se houver, `npm run down` nele).
 
 **Estado:** um clone limpo, numa pasta vazia, do repositório avaliado (`$REPO`), no commit avaliado (`$COMMIT`): `W=$(mktemp -d) && git clone "$REPO" "$W/catraca" && cd "$W/catraca" && git checkout "$COMMIT" && git rev-parse HEAD`. Todos os comandos rodam na raiz dele. Nenhum container nem volume do clone existe antes do C01.
 

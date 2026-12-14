@@ -40,6 +40,7 @@
 - A31: Leitura da regra de dependências da arquitetura ("`in` e `out` são importados só pelos pontos de entrada"): `in` é importado só por `in` e pelos pontos de entrada; `out`, só por `out` e pelos pontos de entrada; `src/env.ts`, só pelos pontos de entrada. Um `*.spec.ts` pode importar o arquivo que testa e os falsos de `tests/_shared/fakes/`.
 - A32: O pool do app tem o tamanho padrão do `pg`, 10 conexões por instância: 20 no banco do produto, e 20 no dos gates, que é outro servidor. Nos gates somam-se os clientes dos testes, um por processo do Vitest, e o número de processos acompanha o de núcleos: por isso o pool de `tests/_shared/` tem no máximo 2 conexões, e o total fica abaixo das 100 conexões padrão do PostgreSQL. Na rajada, quem não pega conexão espera na fila do pool, dentro do prazo de A16 da arquitetura, e cada compra segura a conexão por milissegundos.
 - A33: As regras de dependência, a de quem importa `pg` e a de `process.env` valem para `src/`. `tests/` fica fora da arquitetura: importa qualquer arquivo de `src/`, o `pg` (cliente de `tests/_shared/`) e lê as variáveis. Os testes que precisam do banco dos gates sem passar pelo HTTP (o executor de migrações, o `Db`) ficam em `tests/db/`, no projeto `main` do Vitest.
+- A34: O Node mínimo é o 22.12, e não o 22: Vite 7 e 8, Vitest 5 e knip 6 exigem 22.12 ou mais novo, e quem instala o Node LTS hoje já recebe uma versão acima dela. Manter o 22.0 exigiria travar as ferramentas em versões antigas.
 
 ## Contexto
 - **Cobre:** CA-01 a CA-06; RNF-01, RNF-02 (persistência). CX-01 é coberto no contrato de cada consumidor (PRD A1); a F01 provê a estrutura que ele usa.
@@ -53,7 +54,7 @@
 - **Saída:** produto no ar na porta do README, com o banco migrado e os dados iniciais carregados; ou tudo derrubado; ou o resultado dos gates (código de saída e testes que falharam).
 
 ### Subir (`npm run up`)
-1. Confere o ambiente: Node ≥ 22, `docker info` e `docker compose version` ≥ 2.20 (A23).
+1. Confere o ambiente: Node ≥ 22.12 (A34), `docker info` e `docker compose version` ≥ 2.20 (A23).
    1a. Node antigo: mensagem com a versão exigida; sai com 1.
    1b. Docker indisponível (parado, sem permissão, Compose ausente ou anterior ao 2.20): mensagem que diz o que fazer; sai com 1, sem iniciar nada.
 2. Confere a porta (`CATRACA_PORT`, padrão 8081, A27): se está ocupada e não pelo balanceador deste projeto, mensagem com a porta e como trocar; sai com 1, sem iniciar nada.
@@ -96,7 +97,7 @@
 | M3 | up | Porta ocupada por outro programa | Nada | Porta ocupada e como usar `CATRACA_PORT` | Sai 1; nenhum container |
 | M4 | up | Produto já no ar | Recria só o que mudou | "migrações aplicadas: 0", "dados iniciais carregados" | Sai 0; dados e containers do mesmo projeto, sem duplicar |
 | M5 | up | A migração ou a carga dos dados iniciais falha | Desfaz a transação do arquivo; não sobe app nem balanceador | Arquivo e erro do banco | Sai 1; porta não responde; corrigido o arquivo, a subida seguinte passa |
-| M6 | up | Node < 22 | Nada | Versão exigida | Sai 1 |
+| M6 | up | Node < 22.12 | Nada | Versão exigida | Sai 1 |
 | M7 | down | Produto no ar (e gates sobrando) | Down nos dois projetos do checkout, mantém volumes | O que derrubou | Sai 0; porta não responde; `docker ps` sem container do checkout |
 | M8 | down | Nada no ar | Nada | "nada no ar" | Sai 0 |
 | M9 | up | Depois de derrubar, com dados criados antes | Como M1, sem build novo se nada mudou | "migrações aplicadas: 0" | Sai 0; dados de antes continuam |

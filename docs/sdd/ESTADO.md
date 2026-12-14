@@ -1,11 +1,11 @@
 # Estado
 
 - **Fluxo:** completo
-- **Fase:** plano
+- **Fase:** implementação
 - **Feature atual:** F01
-- **Feito:** briefing ✔, PRD ✔, arquitetura ✔, spec e contrato da F01 ✔
+- **Feito:** briefing ✔, PRD ✔, arquitetura ✔, spec, contrato e plano da F01 ✔
 - **Arquitetura:** criada (D1–D5), `docs/sdd/arquitetura.md`
-- **Próximo:** `/clear` e `/sdd plano F01`; antes de `/sdd implementar F01`, commit das skills de terceiros e das referências do curso (com autorização), porque a arquitetura e a spec as citam
+- **Próximo:** Node ≥ 22.12 na máquina; `/clear` e `/sdd implementar F01` (T01), na branch `feat/F01-ambiente-harness`
 - **Pendências:**
   - organização das skills: guardar as de terceiros também em `docs/referencias/` com link em `.claude/skills/`; genéricas × específicas fica para depois da entrega
   - spec da F02: entram o layout das páginas, a página de "não encontrado" e o erro nas páginas (spec da F01, "Esqueleto do app"); as views em `src/in/http/views/`, o registro do EJS e as views no `Dockerfile` (spec da F01, A22); o `transaction` do `Db` e a Unit of Work (arquitetura, "Organização"), se a F02 for a primeira a abrir transação (spec da F01, A19); a F02 fixa as convenções de contrato das features de produto (`fases/spec.md`)
@@ -15,7 +15,7 @@
 
 | Feature | Wave | Status | Branch / PR | Último relatório |
 |---|---|---|---|---|
-| F01 Ambiente e harness | 1 | plano | — | — |
+| F01 Ambiente e harness | 1 | a implementar | `feat/F01-ambiente-harness` | — |
 | F02 Contas e acesso | 2 | a planejar | — | — |
 | F03 Eventos do organizador | 3 | a planejar | — | — |
 | F04 Venda pela API de parceiros | 4 | a planejar | — | — |

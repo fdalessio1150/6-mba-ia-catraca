@@ -1,0 +1,35 @@
+# Plano — F01 Ambiente e harness
+
+**Status:** aprovado
+> **Pronto quando:** toda linha da matriz, todo item do contrato e todo pré-requisito que a feature produz estão em alguma etapa, e cada etapa cabe numa sessão.
+
+## Em aberto
+
+## Assumido
+
+- A1: A regra "os gates passam na base da branch" não vale para a F01, porque eles nascem nela (T03). Até T03, uma etapa fecha com o `npm test` dos unitários e com os itens do contrato que ela cobre rodados à mão num clone novo do commit da etapa, como manda o "Estado" do contrato. Nunca no checkout de trabalho: o `git clean -xdf` do C01 apagaria o que não está no git.
+- A2: O Vitest nasce em T01, só com o unitário do caso de uso de saúde, para o primeiro teste já falhar antes do código. Os projetos `main` e `restart` e os testes contra a stack chegam com T05 e T08.
+- A3: O `.gitignore` (spec A14) entra em T01, porque sem a exceção `!src/out/` o código de `src/out/` não chega ao commit. A conferência de arquivos ignorados entra com os gates (T03).
+- A4: Em T02, o C13 é conferido só com o volume do produto. A parte do volume dos gates é conferida em T05, quando os gates passam a deixar um volume depois de uma falha.
+- A5: TypeScript fixado em 6.0 e ESLint em 9 (spec, "Gates"): o typescript-eslint 8.75 aceita só `typescript` abaixo de 6.1, e o `latest` do npm já é o 7.
+
+## Etapas
+
+- **Branch:** `feat/F01-ambiente-harness` (wave 1)
+- **Parte de:** `main`, sem feature concluída antes
+
+| ID | Entrega | Matriz | Contrato | Depende de | Status |
+|---|---|---|---|---|---|
+| T01 | `npm run up` sobe do clone limpo: compose e imagem, esqueleto de `src/` com `/` e `/health` nas três pastas, `Db.query`, executor de migrações com a migração de fuso, dados iniciais sem passos, `lib.mjs` (nome do projeto e imagem: spec A3, A25, A26), `up.mjs` no caminho feliz e `npm run compose` (spec A1) | M1 | C01, C02, C03 | — | a fazer |
+| T02 | `npm run down` (spec A28; `--wipe-data`, A5; "nada no ar") e subida repetida que não recria nem perde dados; SIGTERM no app (spec A24) | M4, M7, M8, M9, M16 | C04, C05, C10, C11, C13 | T01 | a fazer |
+| T03 | `npm run gates` sem stack: conferência de arquivos ignorados e os quatro verificadores (spec "Gates", A29–A31), uma linha por verificador, e o Vitest `main` com o teste de arquitetura | — | Gates (sem a stack) | T01 | a fazer |
+| T04 | Prova das regras: violar de propósito cada regra do ESLint e do dependency-cruiser, ver o gate falhar e desfazer; o resultado vai para as Notas (spec, "Gates") | — | — | T03 | a fazer |
+| T05 | Gates com a stack própria: projeto e portas próprios (spec A3, A27), `compose.gates.yaml`, `tests/_shared/`, etapa 1 do Vitest contra o balanceador dos gates, teste do executor de migrações (`tests/db/`), do padrão do nome das migrações e do rodízio; quando tudo passa, derruba com o volume; quando algo falha, grava os logs (A8), derruba e mantém o volume; `--wipe-data` remove esse volume (A4 deste plano) | M10, M11, M12, M14, M16 | Gates, C13, C14, C15, C16, C17, C20 | T02, T03 | a fazer |
+| T06 | Checagens antes de iniciar, nos três comandos: Node, Docker e Compose (spec A23, A6) e porta (A27), com os unitários do `lib.mjs` (mensagens e nome do projeto) | M2, M3, M6 | C06, C07, C12, C19 | T02, T03 | a fazer |
+| T07 | Migração ou carga dos dados iniciais que falha impede a subida, com o arquivo e o erro do banco (spec A4) | M5 | C08, C09 | T01 | a fazer |
+| T08 | Etapa 2 dos gates: projeto `restart` do Vitest; reinício pelo `lib.mjs`, com uma tabela de teste que sobrevive e a migração aplicando 0; instância parada, com o nginx resolvendo os nomes e passando o pedido à outra (spec, "app1 e app2 como serviços separados") | M4, M9, M15 | C21 | T05 | a fazer |
+| T09 | Gates interrompidos: SIGINT e SIGTERM, `down` num processo destacado, saída 130 (spec, "Gates") | M13 | C18 | T05 | a fazer |
+| T10 | AGENTS.md, CLAUDE.md e README (spec A12, A13 e "AGENTS.md") | — | C22, C23 | T02, T05 | a fazer |
+
+## Notas
+-
