@@ -1,6 +1,7 @@
 import { readFileSync } from 'node:fs';
 import ejs from 'ejs';
 import type { FastifyReply } from 'fastify';
+import { AppError, type ErrorCategory } from '@/app/shared/errors.js';
 import type { Viewer } from '@/in/http/pages/viewer.js';
 
 const notFoundMessage = 'Página não encontrada.';
@@ -34,8 +35,13 @@ export function sendFailurePage(reply: FastifyReply, status: number): void {
   sendErrorPage(reply, status, failureMessage);
 }
 
-/** Only an error of Fastify itself, such as a body too large, chooses its status. */
+const statusByCategory: Readonly<Record<ErrorCategory, number>> = { conflict: 422 };
+
+/** Besides what a use case refuses, only an error of Fastify itself, such as a body too large, is not a 500. */
 export function errorStatus(error: unknown): number {
+  if (error instanceof AppError) {
+    return statusByCategory[error.category];
+  }
   if (error instanceof Error && 'code' in error && 'statusCode' in error) {
     const { code, statusCode } = error;
     if (typeof code === 'string' && code.startsWith('FST_') && typeof statusCode === 'number') {

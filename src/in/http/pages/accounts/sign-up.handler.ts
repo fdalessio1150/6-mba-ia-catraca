@@ -1,17 +1,28 @@
 import type { FastifyReply, FastifyRequest } from 'fastify';
+import { EmailTakenError } from '@/app/accounts/errors.js';
 import type { SignUpUseCase } from '@/app/accounts/sign-up.usecase.js';
-import { signUpForm } from '@/in/http/pages/accounts/sign-up.model.js';
+import { emailTaken, readSignUpForm, signUpView } from '@/in/http/pages/accounts/sign-up.model.js';
 import { sendSessionCookie } from '@/in/http/pages/session-cookie.js';
 
 export class SignUpHandler {
   constructor(private readonly signUp: SignUpUseCase) {}
 
   readonly show = (_request: FastifyRequest, reply: FastifyReply): FastifyReply =>
-    reply.view('sign-up.ejs', { title: 'Criar conta' });
+    reply.view('sign-up.ejs', signUpView());
 
   readonly submit = async (request: FastifyRequest, reply: FastifyReply): Promise<FastifyReply> => {
-    const session = await this.signUp.execute(signUpForm.parse(request.body));
-    sendSessionCookie(reply, session);
-    return reply.redirect('/', 303);
+    const form = readSignUpForm(request.body);
+    if (form.input === undefined) {
+      return reply.code(422).view('sign-up.ejs', signUpView(request.body, form.errors));
+    }
+    try {
+      sendSessionCookie(reply, await this.signUp.execute(form.input));
+      return reply.redirect('/', 303);
+    } catch (error) {
+      if (error instanceof EmailTakenError) {
+        return reply.code(422).view('sign-up.ejs', signUpView(request.body, emailTaken));
+      }
+      throw error;
+    }
   };
 }

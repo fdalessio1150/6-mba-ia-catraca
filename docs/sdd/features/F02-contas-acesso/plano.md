@@ -24,23 +24,24 @@
 | T01 | Achados da F01: recusa de argumentos no `up`, `down` e `gates` (spec A19); migração que encerra a própria transação (A21), com a regra no AGENTS.md; log de erro sem dados da conexão no app e no `migrate.ts` (A20); `reporters: ['default']` no `vitest.config.mjs` (A6 deste plano) | M21, M22, M23 | C29, C30, C31 | — | feita |
 | T02 | Páginas com layout, estilo e cabeçalho de visitante, "não encontrado" e página de erro, inclusive para endereço mal formado (spec A14, A15, A16, A22); o `/` passa a usar o layout; views na imagem | M16 | C27 | — | feita |
 | T03 | Cadastro válido cria a conta e já entra: migração, `Db.transaction` e Unit of Work com os testes de `tests/db/`, senha, sessão, hook de sessão, cabeçalho com o nome; em `tests/_shared/`, cliente com cookies, cadastro de participante e limpeza pelos ids | M1 | C12 | T02 | feita |
-| T04 | Recusas do cadastro: campos, e-mail repetido, cadastros simultâneos, corpo grande ou de outro tipo (spec A23); tratador por categoria de `AppError` e o teste que percorre os `errors.ts` | M2, M3, M4, M18 | C09, C10, C11 | T03 | a fazer |
+| T04 | Recusas do cadastro: campos, e-mail repetido, cadastros simultâneos, corpo grande ou de outro tipo (spec A23); tratador por categoria de `AppError` e o teste que percorre os `errors.ts` | M2, M3, M4, M18 | C09, C10, C11 | T03 | feita |
 | T05 | Entrar, com as três contas dos dados iniciais (spec A18) e a seção "Credenciais" do README; links entre entrada e cadastro; apaga as sessões vencidas da conta (A10); em `tests/_shared/`, organizador gravado direto no banco; teste de reinício com conta e sessão que sobrevivem | M5, M6, M19, M20 | C01, C04, C05, C07, C08 | T04 | a fazer |
 | T06 | Sair, e o que acontece com quem já está logado e abre ou envia a entrada ou o cadastro (spec A7, A8) | M8, M9, M10 | C16, C17 | T05 | a fazer |
 | T07 | Áreas do organizador e do participante, com `requireUser` e as páginas provisórias (spec A12, A13): visitante, sessão vencida, papel errado; teste de reinício com o banco fora do ar | M11, M13, M14, M15, M17 | C02, C03, C06, C13, C14, C15, C18, C22, C23, C25, C26, C28 | T01, T06 | a fazer |
 | T08 | Voltar à página pedida depois de entrar ou criar conta, sem levar a outro site; `next` mantido nos links e nos formulários; `next` pelo `Referer` no envio de formulário | M7, M12, M24 | Gates, C19, C20, C21, C24 | T07 | a fazer |
 
 ## Notas
-- Formulário enviado sem corpo chega ao handler com `request.body` indefinido, e não vazio: a validação (M2, M6) precisa tratar esse caso.
+- Formulário enviado sem corpo chega ao handler com `request.body` indefinido, e não vazio: a validação da entrada (M6) precisa tratar esse caso, como o `sign-up.model.ts` (`body: unknown = {}`).
 - O hook `onRequest` de um escopo com prefixo roda também no "não encontrado" dele e antes da leitura do corpo. Basta registrar um `setNotFoundHandler` no escopo de `/organizer` e outro no das páginas.
 - O `frameworkErrors` do Fastify recebe também `/organizer/%zz`, sem passar por nenhum hook de página.
 - `removeAllContentTypeParsers` no escopo das páginas faz JSON e texto darem 415 sem afetar a API. Em endereço que não existe, o 404 vem antes do 415.
 - Para rodar só os testes que precisam do ambiente, sem os gates inteiros: um script que chama `startStack(gatesStack({ port, dbPort }))` do `scripts/lib.mjs` e, no mesmo terminal, `GATES_PORT` e `GATES_DB_PORT` com essas portas antes do `npx vitest run <arquivo>`. Chamar de novo recria a imagem e o app com o código atual.
 - O cabeçalho sai de `reply.locals.viewer` (`viewer.ts`). O hook de sessão o preenche só depois de ler a sessão: assim, com o banco fora do ar, a página de erro fica sem os links (A14). As rotas de cada área entram na lista do `registerPages`, no `main.ts`.
 - O escopo das páginas só lê corpo de formulário (`removeAllContentTypeParsers` e `@fastify/formbody`, em `pages.routes.ts`).
-- O tratador de erros das páginas já existe (`pages.routes.ts`), mas nenhuma rota falha ainda: 413, 415 e 500 por HTTP se provam na T04 e na T07.
-- As regras de nome, e-mail e senha já recusam o inválido (`account.ts`), sem mensagem: a mensagem é uma por campo, e fica no modelo de `in/`. Até a T04, campo inválido, corpo ausente e e-mail repetido dão 500, sem gravar nada.
-- A violação do e-mail único chega do `pg` com o código `23505` e a restrição `accounts_email_key`.
+- O tratador de erros das páginas fica em `pages.routes.ts`; 413 e 415 estão provados por HTTP, e o 500 fica para a T07.
+- As regras de nome, e-mail e senha (`account.ts`) recusam sem mensagem: a mensagem é uma por campo, e fica no modelo de `in/`.
+- Erro novo de `app`: classe no `errors.ts` do contexto, com a `category`; categoria nova entra em `ErrorCategory` e o `tsc` cobra a tradução em `error-page.ts`. O status dali (conflito: 422) só vale para o erro que o handler não devolveu ao formulário.
+- E-mail repetido se detecta com `on conflict (email) do nothing` e 0 linhas, e não pela violação: ela aborta a transação e põe o e-mail no log do PostgreSQL.
 - Nos testes: `signUpParticipant()` (`tests/_shared/accounts.ts`) cria pelo formulário, devolve o `Browser` já logado e apaga a conta no fim, se o teste passar; `Browser` (`browser.ts`) guarda os cookies e não segue redirecionamento.
 - O hook de sessão (`pages.routes.ts`) põe no `viewer` só papel e nome; o `requireUser` da T07 precisa também do id, que o `AuthenticateSessionUseCase` já devolve.
 - Erro de consulta engolido dentro da Unit of Work a faz falhar no fim ("The transaction was rolled back"): `catch` de erro do banco fica fora dela.
