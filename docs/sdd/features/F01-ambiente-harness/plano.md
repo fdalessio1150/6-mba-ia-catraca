@@ -32,7 +32,7 @@
 | T10 | AGENTS.md, CLAUDE.md e README (spec A12, A13 e "AGENTS.md") | — | C22, C23 | T02, T05 | feita |
 | T11 | Corrigir achados A5, A6 e A7 (`avaliacoes/2026-12-14-100339-f6615cf.md`): `LogController` (A43), `--log-level error` no `migrate` (A42), `--wipe-data` com as imagens (A41) e a linha dele no README e no AGENTS.md | M16, M18 | C27, C28, C29 | T10 | feita |
 | T13 | Tirar o balanceador e a segunda instância (arquitetura D3); lista completa em "T13", abaixo | M1, M3, M4, M5, M18 | Gates, C01, C02, C03, C04, C06, C08, C09, C22, C23, C28, C29 | T11 | feita |
-| T14 | Corrigir os achados A3 e A4 (`avaliacoes/2026-12-14-114442-33e2c4d.md`): o executor recusa migração aplicada que mudou ou sumiu (spec A15) e nome fora do padrão (A47) | M20, M21 | C32, C33, C34 | T13 | a fazer |
+| T14 | Corrigir os achados A3 e A4 (`avaliacoes/2026-12-14-114442-33e2c4d.md`): o executor recusa migração aplicada que mudou ou sumiu (spec A15) e nome fora do padrão (A47) | M20, M21 | C32, C33, C34 | T13 | feita |
 | T15 | Corrigir os achados A1, A2 e A5: um comando de cada vez por ambiente (spec A7, A46) e a opção engolida pelo npm (A48) | M19, M22 | C30, C31, C35 | T13 | a fazer |
 | T16 | Corrigir o achado A6: ESLint 10, com o Node mínimo em 22.13 (spec A34) | M6, M23 | Gates | T13 | a fazer |
 

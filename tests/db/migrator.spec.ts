@@ -1,5 +1,5 @@
 import { randomUUID } from 'node:crypto';
-import { mkdtemp, rm, writeFile } from 'node:fs/promises';
+import { mkdtemp, rename, rm, writeFile } from 'node:fs/promises';
 import { tmpdir } from 'node:os';
 import { join } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -86,6 +86,64 @@ describe('Migrator', () => {
     await writeFile(join(directory, '20260102000000_broken.sql'), 'create table broken (x int)');
 
     expect(await migrate()).toEqual(['20260102000000_broken.sql', '20260103000000_third.sql']);
+  });
+
+  test('recusa a que foi aplicada e depois editada, sem aplicar nada; restaurada, segue', async () => {
+    const first = join(directory, '20260101000000_first.sql');
+    await writeFile(first, 'create table first (x int)');
+    await migrate();
+    await writeFile(first, 'create table first (x int, y int)');
+    await writeFile(join(directory, '20260102000000_second.sql'), 'create table second (x int)');
+
+    await expect(migrate()).rejects.toThrow(/20260101000000_first\.sql.*mudou depois de aplicada/s);
+    expect(await query("select to_regclass('second') as second")).toEqual([{ second: null }]);
+
+    await writeFile(first, 'create table first (x int)');
+
+    expect(await migrate()).toEqual(['20260102000000_second.sql']);
+  });
+
+  test.each([
+    ['apagada', (file: string) => rm(file)],
+    ['renomeada', (file: string) => rename(file, file.replace('first', 'renamed'))],
+  ])('recusa a que foi aplicada e depois %s, sem aplicar nada', async (_case, change) => {
+    await writeFile(join(directory, '20260101000000_first.sql'), 'create table first (x int)');
+    await migrate();
+    await change(join(directory, '20260101000000_first.sql'));
+
+    await expect(migrate()).rejects.toThrow(/20260101000000_first\.sql.*não existe mais/s);
+    expect(await query('select name from schema_migrations')).toEqual([{ name: '20260101000000_first.sql' }]);
+  });
+
+  test('a aplicada antes de existir o hash ganha o do arquivo atual, e a partir daí é conferida', async () => {
+    const first = join(directory, '20260101000000_first.sql');
+    await writeFile(first, 'create table first (x int)');
+    await query('create table schema_migrations (name text primary key, applied_at timestamptz not null default now())');
+    await query("insert into schema_migrations (name) values ('20260101000000_first.sql')");
+
+    expect(await migrate()).toEqual([]);
+
+    await writeFile(first, 'create table first (x int, y int)');
+    await expect(migrate()).rejects.toThrow('mudou depois de aplicada');
+  });
+
+  test.each(['errado.sql', '20260102000000_second.sql.bak'])(
+    'recusa o arquivo %s, fora do padrão de nome, sem aplicar nada',
+    async (name) => {
+      await writeFile(join(directory, '20260101000000_first.sql'), 'create table first (x int)');
+      await writeFile(join(directory, name), 'create table second (x int)');
+
+      await expect(migrate()).rejects.toThrow(name);
+      await expect(migrate()).rejects.toThrow('AAAAMMDDhhmmss_<nome>.sql');
+      expect(await query("select to_regclass('first') as first")).toEqual([{ first: null }]);
+    },
+  );
+
+  test('ignora arquivo oculto, como o .DS_Store', async () => {
+    await writeFile(join(directory, '.DS_Store'), 'x');
+    await writeFile(join(directory, '20260101000000_first.sql'), 'create table first (x int)');
+
+    expect(await migrate()).toEqual(['20260101000000_first.sql']);
   });
 
   test('a migração e o registro dela valem juntos: sem o registro, a mudança é desfeita', async () => {
