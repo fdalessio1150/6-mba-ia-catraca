@@ -9,13 +9,13 @@ import { fileURLToPath } from 'node:url';
 /** Erro esperado: quem roda o comando vê só a mensagem, sem a pilha. */
 export class HarnessError extends Error {}
 
-export const root = realpathSync(fileURLToPath(new URL('..', import.meta.url)));
+const root = realpathSync(fileURLToPath(new URL('..', import.meta.url)));
 
 /**
  * O nome da pasta deixa o projeto legível; o hash do caminho separa dois checkouts com a mesma
  * pasta, que senão dividiriam containers e volume.
  */
-export function projectName(directory) {
+function projectName(directory) {
   const folder = basename(directory)
     .toLowerCase()
     .replace(/[^a-z0-9-]/g, '-');
@@ -42,27 +42,34 @@ export function gatesStack() {
   return { project, port: '0', image: project };
 }
 
-/** Roda o docker e devolve as linhas da saída. */
-function dockerLines(args) {
+/** Roda um comando guardando a saída, e devolve o código de saída, a saída e os erros. */
+export function capture(command, args) {
   return new Promise((resolve, reject) => {
-    const child = spawn('docker', args, { cwd: root, stdio: ['ignore', 'pipe', 'inherit'] });
-    let output = '';
+    const child = spawn(command, args, { cwd: root, stdio: ['ignore', 'pipe', 'pipe'] });
+    let stdout = '';
+    let stderr = '';
     child.stdout.on('data', (chunk) => {
-      output += chunk;
+      stdout += chunk;
+    });
+    child.stderr.on('data', (chunk) => {
+      stderr += chunk;
     });
     child.on('error', reject);
-    child.on('close', (code) => {
-      if (code === 0) {
-        resolve(output.split('\n').filter((line) => line !== ''));
-      } else {
-        reject(new HarnessError(`Falhou: docker ${args.join(' ')}`));
-      }
-    });
+    child.on('close', (code) => resolve({ code: code ?? 1, stdout, stderr }));
   });
 }
 
+/** Roda um comando que não deveria falhar e devolve as linhas da saída. */
+export async function captureLines(command, args) {
+  const { code, stdout, stderr } = await capture(command, args);
+  if (code !== 0) {
+    throw new HarnessError(`Falhou: ${command} ${args.join(' ')}\n${stderr.trim()}`);
+  }
+  return stdout.split('\n').filter((line) => line !== '');
+}
+
 /** Roda um comando com a saída na tela e devolve o código de saída. */
-function run(command, args, env) {
+export function run(command, args, env = process.env) {
   return new Promise((resolve, reject) => {
     const child = spawn(command, args, { cwd: root, env, stdio: 'inherit' });
     child.on('error', reject);
@@ -103,9 +110,9 @@ export async function startStack(stack) {
  */
 export async function stopStack(stack, { wipeData = false } = {}) {
   const ofProject = `label=com.docker.compose.project=${stack.project}`;
-  const containers = await dockerLines(['ps', '-aq', '--filter', ofProject]);
-  const networks = await dockerLines(['network', 'ls', '-q', '--filter', ofProject]);
-  const volumes = wipeData ? await dockerLines(['volume', 'ls', '-q', '--filter', ofProject]) : [];
+  const containers = await captureLines('docker', ['ps', '-aq', '--filter', ofProject]);
+  const networks = await captureLines('docker', ['network', 'ls', '-q', '--filter', ofProject]);
+  const volumes = wipeData ? await captureLines('docker', ['volume', 'ls', '-q', '--filter', ofProject]) : [];
   const found = { running: containers.length > 0 || networks.length > 0, data: volumes.length > 0 };
   if (!found.running && !found.data) {
     return found;
@@ -113,9 +120,9 @@ export async function stopStack(stack, { wipeData = false } = {}) {
 
   // O "down" ignora o container de um "run" do migrate (serviço em profile), e a rede ficaria presa
   // a ele. Só os de "run" são removidos à força: os outros recebem SIGTERM e encerram sem queda.
-  const oneOff = await dockerLines(['ps', '-aq', '--filter', ofProject, '--filter', 'label=com.docker.compose.oneoff=True']);
+  const oneOff = await captureLines('docker', ['ps', '-aq', '--filter', ofProject, '--filter', 'label=com.docker.compose.oneoff=True']);
   if (oneOff.length > 0) {
-    await dockerLines(['rm', '-f', ...oneOff]);
+    await captureLines('docker', ['rm', '-f', ...oneOff]);
   }
   await step(stack, `Derrubando ${stack.project}`, ['down', '--remove-orphans', ...(wipeData ? ['--volumes'] : [])]);
   return found;

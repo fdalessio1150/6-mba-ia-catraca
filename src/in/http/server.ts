@@ -11,10 +11,11 @@ export function createServer(config: HttpConfig): FastifyInstance {
     handlerTimeout: config.handlerTimeoutMs,
   });
 
-  server.addHook('onRequest', async (request, reply) => {
+  server.addHook('onRequest', (request, reply, done) => {
     // On the raw response, because `reply.header` would lowercase the names.
     reply.raw.setHeader('X-Instance', config.instance);
     reply.raw.setHeader('X-Request-Id', request.id);
+    done();
   });
 
   return server;

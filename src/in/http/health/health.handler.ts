@@ -11,7 +11,7 @@ export class HealthHandler {
       return { status: 'ok' };
     }
     request.log.error({ reason: health.reason }, 'database unavailable');
-    reply.code(503);
+    void reply.code(503);
     return { status: 'unavailable' };
   };
 }

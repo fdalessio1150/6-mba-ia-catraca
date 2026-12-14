@@ -1,4 +1,3 @@
-import type { Pool } from 'pg';
 import { describe, expect, test } from 'vitest';
 import { Db } from '@/out/postgres/transaction-context.js';
 
@@ -9,7 +8,7 @@ function dbRecording(sent: string[]): Db {
       return { rows: [] };
     },
   };
-  return new Db(pool as unknown as Pool);
+  return new Db(pool as unknown as ConstructorParameters<typeof Db>[0]);
 }
 
 describe('Db.query', () => {

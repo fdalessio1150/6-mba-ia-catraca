@@ -42,6 +42,8 @@
 - A33: As regras de dependência, a de quem importa `pg` e a de `process.env` valem para `src/`. `tests/` fica fora da arquitetura: importa qualquer arquivo de `src/`, o `pg` (cliente de `tests/_shared/`) e lê as variáveis. Os testes que precisam do banco dos gates sem passar pelo HTTP (o executor de migrações, o `Db`) ficam em `tests/db/`, no projeto `main` do Vitest.
 - A34: O Node mínimo é o 22.12, e não o 22: Vite 7 e 8, Vitest 5 e knip 6 exigem 22.12 ou mais novo, e quem instala o Node LTS hoje já recebe uma versão acima dela. Manter o 22.0 exigiria travar as ferramentas em versões antigas.
 - A35: O balanceador leva um rótulo com o hash de `nginx/catraca.conf` (`CATRACA_NGINX_HASH`, calculado pelo `lib.mjs`). O compose não percebe mudança dentro de um arquivo montado; sem o rótulo, uma edição no nginx seria ignorada em silêncio na subida seguinte (M4).
+- A36: O ESLint roda com `noInlineConfig` e o `ban-ts-comment` sem exceção: um `eslint-disable`, `@ts-ignore` ou `@ts-expect-error` não desliga nada, e a regra do AGENTS.md que os proíbe é conferida pelos gates, e não só escrita.
+- A37: O teste de arquitetura fica em `tests/architecture/`, no projeto `main`. A conferência é uma função que recebe os arquivos, e o teste prova cada regra com um exemplo errado antes de conferir `src/`.
 
 ## Contexto
 - **Cobre:** CA-01 a CA-06; RNF-01, RNF-02 (persistência). CX-01 é coberto no contrato de cada consumidor (PRD A1); a F01 provê a estrutura que ele usa.

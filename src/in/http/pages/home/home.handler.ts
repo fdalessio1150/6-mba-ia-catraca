@@ -16,8 +16,7 @@ const page = `<!doctype html>
 
 /** Provisional page, replaced by the showcase of F05. */
 export class HomeHandler {
-  readonly handle = async (_request: FastifyRequest, reply: FastifyReply): Promise<string> => {
-    reply.type('text/html; charset=utf-8');
-    return page;
+  readonly handle = (_request: FastifyRequest, reply: FastifyReply): void => {
+    void reply.type('text/html; charset=utf-8').send(page);
   };
 }
