@@ -12,7 +12,7 @@
 - A1: Toda feature consome de F01 o "ambiente no ar com dados iniciais e gates", e a dependência aparece no grafo. Um único critério (CX-01) cobre as sete arestas que saem de F01, com um item no contrato de cada consumidor, em vez de sete linhas com o mesmo texto.
 - A2: O e-mail identifica a conta, então não pode se repetir no cadastro (RN-01). A posse do e-mail não é verificada (fora de escopo).
 - A3: Evento publicado não volta a rascunho; o que muda depois de publicar é edição (A4).
-- A4: Enquanto o evento não está cancelado, os campos podem ser editados, respeitando R01 e R03.
+- A4: O rascunho aceita edição em todos os campos; o publicado, em nome, lotação e preço (RN-03). Sempre respeitando R01 e R03.
 - A5: Comprar na vitrine exige participante logado; o visitante que tenta comprar é levado a entrar ou criar conta.
 - A6: O README nasce na F01 (CA-06) e evolui com as features: cada uma atualiza o que muda nele, como as credenciais (F02 e F04) e o mapa dos artefatos. Os links dos PRs da wave paralela entram com a F07, a primeira feature depois dela, e o contrato da F07 confere (CA-36). A conferência completa das seções de E09 fica na verificação final (E11).
 - A7: "Meus ingressos" mostra os ingressos em qualquer status.
@@ -101,7 +101,9 @@ Cruza com: J4 (as mesmas vagas), J5 (resposta do pagamento), J7 (acompanhar o in
    4b. Lotação reduzida ao mesmo tempo que uma compra: as vagas ocupadas nunca passam da lotação (R03, R07, A25).
    4c. Preço novo vale só para as compras seguintes; um pendente comprado antes da mudança, se confirmado depois, conta com o preço antigo (R03, R12).
    4d. A nova data precisa estar no futuro (R01).
-5. Publica: o evento passa a aparecer na vitrine e na API (R02).
+   4e. Evento publicado: data e local não mudam; para mudar, o organizador cancela e cria outro (RN-03). Depois do início, nada mais se edita (R01).
+   4f. Rascunho que não serve mais: o organizador exclui, depois de confirmar (RN-04).
+5. Publica, depois de confirmar: o evento passa a aparecer na vitrine e na API (R02).
    5a. Rascunho com data de início já passada: a publicação é recusada (A21).
 6. Na página de gestão (R04), faz o check-in, isto é, a validação do ingresso na entrada do evento: informa o código e vê a mensagem da primeira situação verdadeira de R10.
    6a. Código com letras minúsculas ou espaços nas pontas vale como o código exato.
@@ -109,7 +111,7 @@ Cruza com: J4 (as mesmas vagas), J5 (resposta do pagamento), J7 (acompanhar o in
    6c. Check-in antes do dia do evento é aceito; check-in feito não se desfaz (A23).
 7. Acompanha o painel do evento, que muda ao recarregar a página (R12).
    7a. Evento sem vendas: tudo zero e vagas disponíveis igual à lotação (R05).
-8. Cancela o evento (R11, RN-02), depois de confirmar que é irreversível (A22). Publicado: sai da vitrine e da API, não vende, não pode ser editado nem republicado; em até 10 s, confirmados viram estornados e pendentes viram cancelados. Rascunho: também pode ser cancelado, e não pode mais ser editado nem publicado.
+8. Cancela o evento publicado (R11), depois de confirmar que é irreversível (A22): sai da vitrine e da API, não vende, não pode ser editado nem republicado; em até 10 s, confirmados viram estornados e pendentes viram cancelados.
    8a. Resposta do gateway que chega depois do cancelamento não muda nada (R11).
    8b. Compra ao mesmo tempo que o cancelamento: a compra é recusada ou o ingresso termina cancelado; nunca confirmado num evento cancelado (R11, A25).
    8c. Ingresso que já passou pelo check-in vira estornado e deixa de contar em Check-ins (R11, R12).
@@ -187,9 +189,9 @@ Cruza com: J2, J5 (resposta do pagamento), J3.8 (cancelamento muda o status).
 | — | rascunho | Organizador cria | F03 |
 | rascunho | publicado | Organizador publica | F03 |
 | publicado | cancelado | Organizador cancela (irreversível) | F07 |
-| rascunho | cancelado | Organizador cancela (irreversível, RN-02) | F07 |
+| rascunho | — (excluído) | Organizador exclui (irreversível, RN-04) | F03 |
 
-Rascunho e publicado aceitam edição (F03), sempre com data de início no futuro (R01); cancelado não (F07).
+Rascunho e publicado aceitam edição (F03), sempre com data de início no futuro (R01), e no publicado data e local não mudam (RN-03); cancelado não aceita (F07).
 
 ### Ingresso
 
@@ -209,7 +211,7 @@ Check-in não é status: é uma marca à parte, que passa de "não" a "sim" no c
 |---|---|---|---|---|---|---|
 | F01 | Ambiente e harness | Subir, derrubar e gates; dados iniciais; AGENTS.md e README | J6 | ambiente no ar com dados iniciais e gates | — | 1 |
 | F02 | Contas e acesso | Conta de participante, entrar e sair, contas dos dados iniciais, área de organizador fechada aos demais | J1.3–4, J2.1–2, J2.4d, J7.1, J7.3, J3.1, J3.10 | organizador logado; participante logado | ambiente no ar com dados iniciais e gates (F01) | 2 |
-| F03 | Eventos do organizador | Criar, editar e publicar; lista dos próprios eventos; página de gestão de cada um | J3.2–5, J3.9 | evento publicado; edição de evento; página de gestão do evento | ambiente no ar com dados iniciais e gates (F01); organizador logado (F02) | 3 |
+| F03 | Eventos do organizador | Criar, editar e publicar; excluir rascunho; lista dos próprios eventos; página de gestão de cada um | J3.2–5, J3.9 | evento publicado; edição de evento; página de gestão do evento | ambiente no ar com dados iniciais e gates (F01); organizador logado (F02) | 3 |
 | F04 | Venda pela API de parceiros | As três rotas do contrato fixo, vagas, R07 sob concorrência e gateway simulado | J4, J5, J3.4a | compra de ingresso com vaga garantida; ingresso com código e status; resposta do gateway; vagas disponíveis; valor pago na compra | ambiente no ar com dados iniciais e gates (F01); evento publicado, edição de evento (F03) | 4 |
 | F05 | Vitrine e Meus ingressos | Vitrine pública, compra pelo participante e "Meus ingressos" | J1.1–2, J2.3–5, J7.2 | vitrine de eventos à venda; Meus ingressos; compra pela vitrine | ambiente no ar com dados iniciais e gates (F01); participante logado (F02); evento publicado (F03); compra de ingresso com vaga garantida, ingresso com código e status, vagas disponíveis (F04) | 5 |
 | F06 | Check-in | Check-in por código na página de gestão | J3.6, J4.3 | check-in de ingresso | ambiente no ar com dados iniciais e gates (F01); página de gestão do evento (F03); ingresso com código e status (F04) | 5 |
@@ -281,6 +283,8 @@ graph LR
 | CA-14 | F03 | Num evento sem vendas, aumentar a lotação e mudar o preço é aceito | R03 |
 | CA-15 | F03 | Cada evento tem uma página de gestão com endereço próprio, onde o organizador edita, publica, cancela, faz o check-in e vê o painel | R04 |
 | CA-16 | F03 | A lista mostra só os eventos do organizador logado; o endereço de gestão de um evento de outro organizador não exibe nenhum dado (nome, números ou ingressos) nem permite operar | R13 |
+| CA-37 | F03 | Num evento publicado, mudar a data ou o local é recusado; nome, lotação e preço continuam editáveis | RN-03 |
+| CA-38 | F03 | O organizador exclui um rascunho, que sai da lista e não abre mais; evento publicado não é excluído | RN-04 |
 | CA-17 | F04 | As três rotas seguem o contrato fixo: campos, status HTTP e códigos de erro (rascunho, "API de parceiros") | — |
 | CA-18 | F04 | Sem chave ou com chave inválida, as três rotas respondem 401 com unauthorized, conferido antes do corpo (corpo inválido ou JSON quebrado sem chave também é 401); a chave de parceiro está no README | — |
 | CA-19 | F04 | Uma compra válida responde 202 com pending, ticketId e um código único, sem esperar o gateway, e o availableSeats do evento cai na hora | R05, R06, R09 |
@@ -294,7 +298,7 @@ graph LR
 | CA-26 | F05 | Evento sem vaga mostra "Ingressos esgotados", no lugar da compra ou como resposta à tentativa | R07 |
 | CA-27 | F05 | "Meus ingressos" mostra evento, status (rótulo) e código de cada ingresso do participante | R09 |
 | CA-28 | F06 | Na página de gestão, o código informado mostra a mensagem exata da primeira situação verdadeira de R10: código inexistente dá "Ingresso inválido para este evento"; pendente ou recusado dá "Ingresso não confirmado"; confirmado dá "Entrada liberada" e, na segunda vez, "Ingresso já utilizado", também quando as duas chegam ao mesmo tempo | R10 |
-| CA-29 | F07 | O organizador cancela um evento publicado ou em rascunho, e o cancelamento é irreversível: o evento não pode ser editado nem publicado de novo | R11, RN-02 |
+| CA-29 | F07 | O organizador cancela um evento publicado, e o cancelamento é irreversível: o evento não pode ser editado nem publicado de novo | R11 |
 | CA-30 | F07 | Em até 10 s do cancelamento, os ingressos confirmados ficam estornados e os pendentes ficam cancelados | R11 |
 | CA-36 | F07 | O README lista os links dos PRs da wave paralela (F05 e F06) no mapa dos artefatos | — |
 | CA-31 | F08 | A página de gestão mostra Confirmados, Pendentes, Check-ins, Vagas disponíveis, Receita e Estornados, com as definições de R12 | R05, R12 |
@@ -327,7 +331,8 @@ graph LR
 | ID | Regra | Exemplo |
 |---|---|---|
 | RN-01 | O e-mail não se repete entre contas | Criar uma segunda conta com o e-mail do participante dos dados iniciais é recusado |
-| RN-02 | O organizador também pode cancelar um evento em rascunho; como no publicado, é irreversível | Rascunho cancelado não pode ser editado nem publicado |
+| RN-03 | Data e local não mudam depois que o evento é publicado; para mudar, o organizador cancela, o que estorna todos, e cria outro | Evento publicado para 20 de dezembro não passa para o dia 21 |
+| RN-04 | O organizador pode excluir um evento em rascunho; publicado não se exclui, só se cancela | Rascunho criado em dobro sai da lista |
 
 ## Requisitos não funcionais
 

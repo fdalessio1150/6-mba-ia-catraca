@@ -62,7 +62,7 @@
 | API de parceiros | As três rotas do contrato fixo e a chave em `X-Api-Key`; traduzem os erros dos casos de uso para os códigos do contrato |
 | Worker de pagamentos | Roda no processo do app; a cada intervalo, chama o caso de uso de Vendas que pega uma cobrança vencida com `FOR UPDATE SKIP LOCKED` (dois pods não pegariam a mesma, D3) e aplica a resposta, até não sobrar nenhuma (A19) |
 | Contas | Contas, papéis (organizador, participante), senha, sessão; RN-01 |
-| Eventos | Ciclo de vida do evento: R01–R04, RN-02; a trava do evento, a regra "à venda" (R02) e a busca do evento do organizador, que responde "não encontrado" para evento alheio (R13, PRD A19), cada uma num lugar só |
+| Eventos | Ciclo de vida do evento: R01–R04, RN-03, RN-04; a trava do evento, a regra "à venda" (R02) e a busca do evento do organizador, que responde "não encontrado" para evento alheio (R13, PRD A19), cada uma num lugar só |
 | Vendas | Vagas ocupadas (R05), compra (R06, R07), resposta do pagamento (R08), código (R09), check-in (R10) e o efeito do cancelamento nos ingressos (R11) |
 | Painel | Os seis números de R12, só leitura, a partir das mesmas contagens de Vendas |
 | Gateway simulado | Pelo final do cartão, decide aprovado ou recusado e a demora (tabela do rascunho, A7, A8) |
@@ -103,6 +103,7 @@
   - Endereço que não existe, ou evento inexistente ou de outro organizador: 404, "Página não encontrada." (a mesma página, com 400, para endereço mal formado). Papel errado para a área: 403, "Esta área é só para organizadores." (ou "participantes"), igual para qualquer endereço dela, antes de buscar qualquer dado. Outra falha: a mensagem de "Erros", com 500, ou o status do Fastify se for dele (413, 415, e 503 no prazo do pedido).
   - Sem sessão válida, endereço de área leva a `/login?next=<endereço>`; no envio de formulário, `next` é o caminho do `Referer`, a página em que a pessoa estava. `next` vazio ou ausente vale o destino padrão do papel. Preenchido, só aceita endereço do próprio produto: é resolvido com `new URL` sobre uma origem fictícia, e vale se a origem não mudou e o caminho não começa com `//` (`/.//site.com` vira `//site.com`, que o navegador leva para outro site). O redirecionamento usa o caminho já resolvido, com os caracteres especiais codificados.
   - Texto vindo de fora sai sempre escapado (`<%= %>` do EJS); `<%- %>` só para o corpo do layout e as partes fixas.
+  - Script de tela: TypeScript, servido em `/assets/`, fora das áreas. A conta (máscara) é função pura com teste unitário; sem JavaScript a página funciona igual, e quem valida é o servidor.
 - **Reprocessamento:** a cobrança pendente vive no banco até ser respondida; se aplicar a resposta falhar, ela continua vencida e é tentada na varredura seguinte.
 - **Resiliência (tempo-limite, retry, circuit breaker):** a configuração vem de variável de ambiente, e nenhuma biblioteca é necessária.
   - **Tempo-limite:** todos os pedidos que esperam têm prazo. O banco usa os de A16. O app encerra o pedido HTTP em 15 s, acima dos 10 s da consulta.
