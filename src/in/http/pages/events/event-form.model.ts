@@ -1,5 +1,5 @@
 import { z } from 'zod';
-import { capacity, eventName, priceCents, venue } from '@/app/events/event.js';
+import { capacity, eventName, priceCents, startsInFuture, venue } from '@/app/events/event.js';
 
 /** A dot only separates thousands: "1.000" and "1000", but neither "10.00" nor "0.100". */
 const wholeNumber = String.raw`(?:[1-9]\d{0,2}(?:\.\d{3})+|\d+)`;
@@ -20,7 +20,31 @@ const form = z.object({
   price: moneyText.transform(readCents).pipe(priceCents),
 });
 
-type EventForm = Omit<z.infer<typeof form>, 'price'> & Readonly<{ priceCents: number }>;
+type FormFields = z.infer<typeof form>;
+type Field = keyof FormFields;
+type FieldErrors = Readonly<Partial<Record<Field, string>>>;
+type EventFields = Omit<FormFields, 'price'> & Readonly<{ priceCents: number }>;
+
+const invalidField: Readonly<Record<Field, string>> = {
+  name: 'Informe o nome do evento.',
+  startsAt: 'Informe a data e a hora de início.',
+  venue: 'Informe o local do evento.',
+  capacity: 'A lotação precisa ser um número inteiro, de 1 a 1.000.000.',
+  price: 'O preço precisa ser maior que zero, até R$ 1.000.000,00. Exemplo: 10,50.',
+};
+
+export const startInPast = { startsAt: 'A data de início precisa estar no futuro.' } as const satisfies FieldErrors;
+
+const typedText = z.string().catch('');
+
+/** What goes back to the form, as it was typed. */
+const typedFields = z.object({
+  name: typedText,
+  startsAt: typedText,
+  venue: typedText,
+  capacity: typedText,
+  price: typedText,
+});
 
 function readWholeNumber(text: string): number {
   return Number(text.replaceAll('.', ''));
@@ -31,7 +55,28 @@ function readCents(text: string): number {
   return readWholeNumber(reais) * 100 + Number(cents.padEnd(2, '0'));
 }
 
-export function readEventForm(body: unknown): EventForm {
-  const { price, ...fields } = form.parse(body);
-  return { ...fields, priceCents: price };
+/** Every error at once, the start in the past included. The body is undefined when the form is sent without one. */
+export function readEventForm(
+  body: unknown,
+  now: Date,
+): Readonly<{ fields: EventFields; errors?: undefined } | { fields?: undefined; errors: FieldErrors }> {
+  const { success, data, error } = form
+    .extend({
+      startsAt: form.shape.startsAt.refine((startsAt) => startsInFuture(startsAt, now), startInPast.startsAt),
+    })
+    .safeParse(body ?? {});
+  if (success) {
+    const { price, ...fields } = data;
+    return { fields: { ...fields, priceCents: price } };
+  }
+  const errors = error.issues.map(({ path, code, message }) => {
+    const field = path[0] as Field;
+    return [field, code === 'custom' ? message : invalidField[field]];
+  });
+  return { errors: Object.fromEntries(errors) as FieldErrors };
+}
+
+/** The data of event-fields.ejs. `body` is the refused form, or nothing when the page is opened. */
+export function eventFormView(body: unknown = {}, errors: FieldErrors = {}) {
+  return { typed: typedFields.parse(body), errors };
 }

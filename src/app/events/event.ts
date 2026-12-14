@@ -1,5 +1,6 @@
 import { randomBytes } from 'node:crypto';
 import { z } from 'zod';
+import { StartInPastError } from '@/app/events/errors.js';
 
 export type EventStatus = 'draft' | 'published';
 
@@ -31,6 +32,14 @@ export const venue = singleLine.max(200);
 export const capacity = z.int().min(1).max(1_000_000);
 export const priceCents = z.int().min(1).max(100_000_000);
 
-export function createDraft(data: Omit<Event, 'id' | 'status'>): Event {
+/** Without a minimum notice (R01). */
+export function startsInFuture(startsAt: Date, now: Date): boolean {
+  return startsAt > now;
+}
+
+export function createDraft(data: Omit<Event, 'id' | 'status'>, now: Date): Event {
+  if (!startsInFuture(data.startsAt, now)) {
+    throw new StartInPastError();
+  }
   return { ...data, id: `evt_${randomBytes(12).toString('base64url')}`, status: 'draft' };
 }

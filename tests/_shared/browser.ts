@@ -17,7 +17,7 @@ export class Browser {
   }
 
   /** `referer` is the address of the page of the form, which a real browser sends by itself. */
-  submit(path: string, fields: Readonly<Record<string, string>> = {}, referer?: string): Promise<Page> {
+  submit(path: string, fields: Readonly<Record<string, string>> | URLSearchParams = {}, referer?: string): Promise<Page> {
     const headers = referer === undefined ? {} : { referer };
     return this.#request(path, { method: 'POST', body: new URLSearchParams(fields), headers });
   }

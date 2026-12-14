@@ -1,6 +1,7 @@
 import type { Browser, Page } from './browser.js';
 
-const eventFields = {
+/** What the form that creates an event receives, all valid. */
+export const eventFields = {
   name: 'Jazz no Porto',
   startsAt: '2099-01-31T21:00',
   venue: 'Bar do Porto',
@@ -8,7 +9,13 @@ const eventFields = {
   price: '100,00',
 };
 
-type EventFields = typeof eventFields;
+export type EventFields = typeof eventFields;
+
+/** The start of an event in so many seconds, as the form sends it. Negative: in the past. */
+export function startingIn(seconds: number): string {
+  const brasiliaOffset = -3 * 3600;
+  return new Date(Date.now() + (seconds + brasiliaOffset) * 1000).toISOString().slice(0, 19);
+}
 
 export type TestEvent = Readonly<{
   id: string;

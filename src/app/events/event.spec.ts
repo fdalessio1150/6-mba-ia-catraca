@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'vitest';
-import { capacity, createDraft, eventId, eventName, priceCents, venue } from '@/app/events/event.js';
+import { StartInPastError } from '@/app/events/errors.js';
+import { capacity, createDraft, eventId, eventName, priceCents, startsInFuture, venue } from '@/app/events/event.js';
 
 describe('nome e local', () => {
   test.each([
@@ -29,21 +30,30 @@ test.each([
   }
 });
 
-test('o evento nasce em rascunho, com id próprio', () => {
-  const data = {
-    organizerId: 'usr_1',
-    name: 'Jazz',
-    startsAt: new Date('2099-01-31T21:00:00-03:00'),
-    venue: 'Bar do Porto',
-    capacity: 50,
-    priceCents: 1050,
-  };
+const now = new Date('2099-01-31T20:59:59-03:00');
+const data = {
+  organizerId: 'usr_1',
+  name: 'Jazz',
+  startsAt: new Date('2099-01-31T21:00:00-03:00'),
+  venue: 'Bar do Porto',
+  capacity: 50,
+  priceCents: 1050,
+};
 
-  const event = createDraft(data);
+test('o evento nasce em rascunho, com id próprio', () => {
+  const event = createDraft(data, now);
 
   expect(event).toEqual({ ...data, id: expect.stringMatching(/^evt_[\w-]{16}$/) as string, status: 'draft' });
-  expect(createDraft(data).id).not.toBe(event.id);
+  expect(createDraft(data, now).id).not.toBe(event.id);
   expect(eventId.parse(event.id)).toBe(event.id);
+});
+
+test('a data de início é depois da hora atual, sem antecedência mínima', () => {
+  const { startsAt } = data;
+
+  expect(startsInFuture(startsAt, new Date(startsAt.getTime() - 1))).toBe(true);
+  expect(startsInFuture(startsAt, startsAt)).toBe(false);
+  expect(() => createDraft(data, startsAt)).toThrow(StartInPastError);
 });
 
 test.each(['', 'evt_', 'evt_naoexiste000000', 'evt_naoexiste00000000', 'evt_naoexiste000000\0', 'evt_naoexiste0000000\n', 'usr_naoexiste0000000'])(

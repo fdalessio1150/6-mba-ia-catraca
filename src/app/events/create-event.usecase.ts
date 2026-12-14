@@ -6,7 +6,7 @@ export class CreateEventUseCase {
   constructor(private readonly events: EventRepository) {}
 
   async execute(input: CreateEventInput): Promise<CreateEventOutput> {
-    const event = createDraft(input);
+    const event = createDraft(input, new Date());
     await this.events.save(event);
     return { id: event.id };
   }

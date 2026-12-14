@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { readEventForm } from '@/in/http/pages/events/event-form.model.js';
+import { eventFormView, readEventForm } from '@/in/http/pages/events/event-form.model.js';
 
 const typed = {
   name: ' Jazz ',
@@ -8,9 +8,24 @@ const typed = {
   capacity: '50',
   price: '10,50',
 };
+const now = new Date('2099-01-31T20:59:59-03:00');
+
+const messages = {
+  name: 'Informe o nome do evento.',
+  startsAt: 'Informe a data e a hora de início.',
+  venue: 'Informe o local do evento.',
+  capacity: 'A lotação precisa ser um número inteiro, de 1 a 1.000.000.',
+  price: 'O preço precisa ser maior que zero, até R$ 1.000.000,00. Exemplo: 10,50.',
+};
+const startInPast = 'A data de início precisa estar no futuro.';
+
+function read(body: unknown) {
+  const { fields, errors } = readEventForm(body, now);
+  return { fields, errors };
+}
 
 test('converte o texto dos campos', () => {
-  expect(readEventForm(typed)).toEqual({
+  expect(read(typed).fields).toEqual({
     name: 'Jazz',
     startsAt: new Date('2099-02-01T00:00:00Z'),
     venue: 'Bar do Porto',
@@ -20,7 +35,7 @@ test('converte o texto dos campos', () => {
 });
 
 test('a data e a hora são de Brasília, com ou sem segundos', () => {
-  expect(readEventForm({ ...typed, startsAt: '2099-01-31T21:00:07' }).startsAt).toEqual(
+  expect(read({ ...typed, startsAt: '2099-01-31T21:00:07' }).fields?.startsAt).toEqual(
     new Date('2099-01-31T21:00:07-03:00'),
   );
 });
@@ -31,7 +46,7 @@ test.each([
   ['1.000', 1000],
   ['1.000.000', 1_000_000],
 ])('lotação, com ou sem ponto de milhar: %s', (capacity, expected) => {
-  expect(readEventForm({ ...typed, capacity }).capacity).toBe(expected);
+  expect(read({ ...typed, capacity }).fields?.capacity).toBe(expected);
 });
 
 test.each([
@@ -44,10 +59,15 @@ test.each([
   ['1,15', 115],
   ['4,35', 435],
 ])('preço em centavos: %s', (price, expected) => {
-  expect(readEventForm({ ...typed, price }).priceCents).toBe(expected);
+  expect(read({ ...typed, price }).fields?.priceCents).toBe(expected);
 });
 
-test.each<[string, Record<string, string>]>([
+test.each<[string, Partial<typeof typed>]>([
+  ['nome vazio', { name: '  ' }],
+  ['nome acima do limite', { name: 'x'.repeat(101) }],
+  ['local vazio', { venue: '' }],
+  ['local acima do limite', { venue: 'x'.repeat(201) }],
+  ['data vazia', { startsAt: '' }],
   ['data que não existe', { startsAt: '2099-02-31T21:00' }],
   ['data com fuso', { startsAt: '2099-01-31T21:00Z' }],
   ['data sem hora', { startsAt: '2099-01-31' }],
@@ -55,11 +75,48 @@ test.each<[string, Record<string, string>]>([
   ['lotação em notação científica', { capacity: '1e3' }],
   ['lotação com ponto fora do milhar', { capacity: '10.00' }],
   ['lotação com ponto depois de zero', { capacity: '0.100' }],
+  ['lotação zero', { capacity: '0' }],
+  ['lotação acima do limite', { capacity: '1.000.001' }],
   ['preço com ponto fora do milhar', { price: '10.50' }],
   ['preço com ponto depois de zero', { price: '0.100' }],
   ['preço com 3 casas', { price: '10,999' }],
   ['preço negativo', { price: '-5' }],
   ['preço vazio', { price: '' }],
-])('não converte %s', (_case, invalid) => {
-  expect(() => readEventForm({ ...typed, ...invalid })).toThrow();
+  ['preço zero', { price: '0,00' }],
+  ['preço acima do limite', { price: '1.000.000,01' }],
+])('recusa, com a mensagem do campo: %s', (_case, invalid) => {
+  const [field] = Object.keys(invalid) as (keyof typeof messages)[];
+
+  expect(read({ ...typed, ...invalid })).toEqual({ errors: { [field as string]: messages[field ?? 'name'] } });
+});
+
+test.each([
+  ['igual à hora atual', '2099-01-31T20:59:59'],
+  ['no mesmo dia, mais cedo', '2099-01-31T08:00'],
+  ['em outro ano', '2020-01-31T21:00'],
+])('data de início que não está no futuro: %s', (_case, startsAt) => {
+  expect(read({ ...typed, startsAt })).toEqual({ errors: { startsAt: startInPast } });
+});
+
+test('todas as mensagens de uma vez, inclusive a da data no passado', () => {
+  const invalid = { name: '', startsAt: '2020-01-31T21:00', venue: '', capacity: '0', price: '0' };
+
+  expect(read(invalid)).toEqual({ errors: { ...messages, startsAt: startInPast } });
+});
+
+test.each<[string, unknown]>([
+  ['sem corpo', undefined],
+  ['sem os campos', { other: 'x' }],
+  ['com os campos repetidos', Object.fromEntries(Object.entries(typed).map(([field, text]) => [field, [text, text]]))],
+])('formulário %s: a mensagem de cada campo, e os campos voltam vazios', (_case, body) => {
+  const empty = { name: '', startsAt: '', venue: '', capacity: '', price: '' };
+
+  expect(read(body)).toEqual({ errors: messages });
+  expect(eventFormView(body, messages)).toEqual({ typed: empty, errors: messages });
+});
+
+test('o formulário volta com o que foi digitado, sem converter', () => {
+  const refused = { ...typed, capacity: '10,5', price: 'abc' };
+
+  expect(eventFormView(refused)).toEqual({ typed: refused, errors: {} });
 });

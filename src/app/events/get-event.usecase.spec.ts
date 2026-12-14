@@ -4,14 +4,17 @@ import { createDraft } from '@/app/events/event.js';
 import { GetEventUseCase } from '@/app/events/get-event.usecase.js';
 import { EventInMemoryRepository } from '../../../tests/_shared/fakes/events/event.in-memory.js';
 
-const event = createDraft({
-  organizerId: 'usr_1',
-  name: 'Jazz',
-  startsAt: new Date('2099-01-31T21:00:00-03:00'),
-  venue: 'Bar do Porto',
-  capacity: 50,
-  priceCents: 1050,
-});
+const event = createDraft(
+  {
+    organizerId: 'usr_1',
+    name: 'Jazz',
+    startsAt: new Date('2099-01-31T21:00:00-03:00'),
+    venue: 'Bar do Porto',
+    capacity: 50,
+    priceCents: 1050,
+  },
+  new Date(),
+);
 
 async function getEvent(input: Readonly<{ id: string; organizerId: string }>) {
   const events = new EventInMemoryRepository();

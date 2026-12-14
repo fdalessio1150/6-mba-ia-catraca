@@ -8,3 +8,11 @@ export class EventNotFoundError extends AppError {
     super('The organizer has no event with this id');
   }
 }
+
+export class StartInPastError extends AppError {
+  readonly category = 'rule-violated';
+
+  constructor() {
+    super('The event must start in the future');
+  }
+}
