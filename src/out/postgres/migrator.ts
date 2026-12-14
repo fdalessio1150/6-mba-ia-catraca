@@ -93,14 +93,45 @@ export class Migrator {
 
   private async apply(client: pg.Client, { name, sql, checksum }: Migration): Promise<void> {
     await client.query('begin');
+    const { rows } = await client.query<{ id: string }>('select pg_current_xact_id()::text as id');
+    const transactionId = rows[0]?.id;
     try {
       await client.query(sql);
-      await client.query('insert into schema_migrations (name, checksum) values ($1, $2)', [name, checksum]);
-      await client.query('commit');
+      // A commit or rollback in the file ends the transaction without an error, and what follows it
+      // would no longer be undone.
+      if ((await this.transactionStatus(client, transactionId)) === 'in progress') {
+        await client.query('insert into schema_migrations (name, checksum) values ($1, $2)', [name, checksum]);
+        await client.query('commit');
+        return;
+      }
     } catch (error) {
-      // No rollback: `run` stops here and closes the connection, which undoes the transaction. On a lost
-      // connection, the rollback would fail too and hide this error.
+      if (await this.wasCommitted(client, transactionId)) {
+        throw new Error(ownTransactionMessage(name), { cause: error });
+      }
       throw new Error(`Migration ${name} failed`, { cause: error });
     }
+    throw new Error(ownTransactionMessage(name));
   }
+
+  private async transactionStatus(client: pg.Client, transactionId: string | undefined): Promise<string | undefined> {
+    const { rows } = await client.query<{ status: string }>('select pg_xact_status($1::xid8) as status', [
+      transactionId,
+    ]);
+    return rows[0]?.status;
+  }
+
+  /** After an error. Without an answer, as on a lost connection, the original error is the one to show. */
+  private async wasCommitted(client: pg.Client, transactionId: string | undefined): Promise<boolean> {
+    try {
+      // A transaction that failed answers no query.
+      await client.query('rollback');
+      return (await this.transactionStatus(client, transactionId)) === 'committed';
+    } catch {
+      return false;
+    }
+  }
+}
+
+function ownTransactionMessage(name: string): string {
+  return `${name} não pode ter begin, commit nem rollback: cada migração já roda numa transação. Parte dela pode ter ficado no banco. Corrija o arquivo e apague os dados com "npm run down -- --wipe-data".`;
 }

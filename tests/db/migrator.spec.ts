@@ -157,6 +157,45 @@ describe('Migrator', () => {
     expect(await query("select to_regclass('first') as first")).toEqual([{ first: null }]);
   });
 
+  const ownTransaction = /20260101000000_first\.sql não pode ter begin, commit nem rollback.*npm run down -- --wipe-data/s;
+
+  test.each([
+    ['commit', 'create table first (x int); commit;'],
+    ['begin e commit', 'begin; create table first (x int); commit;'],
+    ['commit, e abre outra', 'create table first (x int); commit; begin; create table other (x int);'],
+    ['rollback', 'create table first (x int); rollback;'],
+  ])('recusa a que encerra a própria transação com %s, sem registrar nem seguir', async (_case, sql) => {
+    await writeFile(join(directory, '20260101000000_first.sql'), sql);
+    await writeFile(join(directory, '20260102000000_second.sql'), 'create table second (x int)');
+
+    await expect(migrate()).rejects.toThrow(ownTransaction);
+    expect(await query('select name from schema_migrations')).toEqual([]);
+    expect(await query("select to_regclass('second') as second")).toEqual([{ second: null }]);
+  });
+
+  test('a que confirma a própria transação e depois falha: a mesma mensagem, com o erro do banco', async () => {
+    await writeFile(
+      join(directory, '20260101000000_first.sql'),
+      'create table first (x int); commit; insert into missing values (1);',
+    );
+
+    const failure = migrate();
+
+    await expect(failure).rejects.toThrow(ownTransaction);
+    await expect(failure).rejects.toMatchObject({ cause: { message: 'relation "missing" does not exist' } });
+    expect(await query('select name from schema_migrations')).toEqual([]);
+  });
+
+  test.each([
+    ['um begin sozinho', 'begin; create table first (x int);'],
+    ['um savepoint desfeito', 'create table first (x int); savepoint s; drop table first; rollback to savepoint s;'],
+  ])('aceita %s, que não encerra a transação', async (_case, sql) => {
+    await writeFile(join(directory, '20260101000000_first.sql'), sql);
+
+    expect(await migrate()).toEqual(['20260101000000_first.sql']);
+    expect(await query("select to_regclass('first') is not null as created")).toEqual([{ created: true }]);
+  });
+
   test('o banco cai no meio: o erro ainda cita o arquivo e o motivo', async () => {
     await writeFile(join(directory, '20260101000000_first.sql'), 'select pg_terminate_backend(pg_backend_pid())');
 

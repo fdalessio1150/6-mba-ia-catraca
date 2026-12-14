@@ -35,6 +35,18 @@ A interface e a API de parceiros ficam no mesmo endereço:
 | `$WEB` (produto) | `http://localhost:8081` |
 | `$API` (API de parceiros) | `http://localhost:8081` |
 
+## Credenciais
+
+As contas dos dados iniciais, carregadas na subida:
+
+| Conta | E-mail | Senha |
+|---|---|---|
+| Organizador A | `organizador.a@catraca.test` | `organizador-a-123` |
+| Organizador B | `organizador.b@catraca.test` | `organizador-b-123` |
+| Participante | `participante@catraca.test` | `participante-123` |
+
+Organizador só existe nos dados iniciais; conta de participante se cria também em "Criar conta".
+
 ## Mapa dos artefatos
 
 | Artefato | Onde |

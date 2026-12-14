@@ -12,6 +12,8 @@ WORKDIR /app
 COPY package.json package-lock.json ./
 RUN npm ci --omit=dev
 COPY --from=build /app/dist ./dist
+# O tsc não leva os templates.
+COPY src/in/http/views ./dist/in/http/views
 COPY db/migrations ./db/migrations
 USER node
 CMD ["node", "dist/main.js"]

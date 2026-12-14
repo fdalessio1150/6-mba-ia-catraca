@@ -1,15 +1,29 @@
+import { AuthenticateSessionUseCase } from '@/app/accounts/authenticate-session.usecase.js';
+import { LogInUseCase } from '@/app/accounts/log-in.usecase.js';
+import { LogOutUseCase } from '@/app/accounts/log-out.usecase.js';
+import { SignUpUseCase } from '@/app/accounts/sign-up.usecase.js';
 import { CheckHealthUseCase } from '@/app/health/check-health.usecase.js';
+import { describeError } from '@/describe-error.js';
 import { readEnv } from '@/env.js';
 import { HealthHandler } from '@/in/http/health/health.handler.js';
+import { LogInHandler } from '@/in/http/pages/accounts/log-in.handler.js';
+import { LogOutHandler } from '@/in/http/pages/accounts/log-out.handler.js';
+import { SignUpHandler } from '@/in/http/pages/accounts/sign-up.handler.js';
+import { MyEventsHandler } from '@/in/http/pages/events/my-events.handler.js';
 import { HomeHandler } from '@/in/http/pages/home/home.handler.js';
+import { registerPages } from '@/in/http/pages/pages.routes.js';
+import { MyTicketsHandler } from '@/in/http/pages/sales/my-tickets.handler.js';
 import { createServer } from '@/in/http/server.js';
+import { AccountPgRepository } from '@/out/postgres/accounts/account.pg.js';
+import { SessionPgRepository } from '@/out/postgres/accounts/session.pg.js';
 import { DatabaseHealthPgGateway } from '@/out/postgres/health/database-health.pg.js';
 import { createPool } from '@/out/postgres/pool.js';
 import { Db } from '@/out/postgres/transaction-context.js';
+import { PgUnitOfWork } from '@/out/postgres/unit-of-work.pg.js';
 
 const env = readEnv();
 
-const server = createServer({ handlerTimeoutMs: env.HTTP_HANDLER_TIMEOUT_MS });
+const server = createServer({ handlerTimeoutMs: env.HTTP_HANDLER_TIMEOUT_MS }, describeError);
 const pool = createPool(
   {
     url: env.DATABASE_URL,
@@ -21,6 +35,7 @@ const pool = createPool(
   (error) => server.log.error({ err: error }, 'database connection lost'),
 );
 const db = new Db(pool);
+const unitOfWork = new PgUnitOfWork(db);
 
 // Health
 const databaseHealth = new DatabaseHealthPgGateway(db);
@@ -28,9 +43,41 @@ const checkHealth = new CheckHealthUseCase(databaseHealth);
 const healthHandler = new HealthHandler(checkHealth);
 server.get('/health', healthHandler.handle);
 
+// Accounts
+const accounts = new AccountPgRepository(db);
+const sessions = new SessionPgRepository(db);
+const signUp = new SignUpUseCase(accounts, sessions, unitOfWork);
+const logIn = new LogInUseCase(accounts, sessions, unitOfWork);
+const logOut = new LogOutUseCase(sessions);
+const authenticateSession = new AuthenticateSessionUseCase(sessions);
+const signUpHandler = new SignUpHandler(signUp);
+const logInHandler = new LogInHandler(logIn);
+const logOutHandler = new LogOutHandler(logOut);
+
+// Events
+const myEventsHandler = new MyEventsHandler();
+
+// Sales
+const myTicketsHandler = new MyTicketsHandler();
+
 // Home
 const homeHandler = new HomeHandler();
-server.get('/', homeHandler.handle);
+
+registerPages(server, authenticateSession, {
+  public: [
+    { method: 'GET', url: '/', handler: homeHandler.handle },
+    { method: 'GET', url: '/signup', handler: signUpHandler.show },
+    { method: 'POST', url: '/signup', handler: signUpHandler.submit },
+    { method: 'GET', url: '/login', handler: logInHandler.show },
+    { method: 'POST', url: '/login', handler: logInHandler.submit },
+    { method: 'POST', url: '/logout', handler: logOutHandler.submit },
+  ],
+  organizer: [
+    { method: 'GET', url: '/', handler: myEventsHandler.redirect },
+    { method: 'GET', url: '/events', handler: myEventsHandler.show },
+  ],
+  participant: [{ method: 'GET', url: '/my-tickets', handler: myTicketsHandler.show }],
+});
 
 // Without this, "down" would cut a request or a transaction in the middle.
 async function shutDown(): Promise<void> {
