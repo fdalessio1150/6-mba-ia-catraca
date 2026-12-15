@@ -16,7 +16,7 @@ export class MyEventsHandler {
     return reply.view('my-events.ejs', {
       title: 'Meus eventos',
       events: events.map(eventView),
-      notice: readNotice(request.query),
+      notice: readNotice(request.query, 'list'),
     });
   };
 }

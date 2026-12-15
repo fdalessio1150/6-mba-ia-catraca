@@ -66,16 +66,28 @@ describe('rascunho', () => {
     expect(again.html).toContain('Página não encontrada.');
   });
 
-  test('a lista sem o aviso, ou com outro, não mostra o de exclusão', async () => {
+  test('a lista sem o aviso, com outro ou com o de outra página, não mostra aviso nenhum', async () => {
     const { browser } = await logInOrganizer();
 
-    for (const path of ['/organizer/events', '/organizer/events?notice=outro']) {
+    for (const notice of ['', '?notice=outro', '?notice=created', '?notice=saved', '?notice=published']) {
+      const path = `/organizer/events${notice}`;
       const page = await browser.open(path);
       expect(page.status).toBe(200);
       expect(page.html).not.toContain('Rascunho excluído.');
       expect(page.html).not.toContain('class="notice"');
     }
   });
+});
+
+test('a gestão com o aviso de exclusão não mostra aviso nenhum', async () => {
+  const { browser } = await logInOrganizer();
+  const { path } = await createEvent(browser);
+
+  const page = await browser.open(`${path}?notice=deleted`);
+
+  expect(page.status).toBe(200);
+  expect(page.html).not.toContain('Rascunho excluído.');
+  expect(page.html).not.toContain('class="notice"');
 });
 
 describe('publicado', () => {

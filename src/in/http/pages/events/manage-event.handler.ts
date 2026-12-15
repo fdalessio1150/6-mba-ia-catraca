@@ -23,7 +23,7 @@ export class ManageEventHandler {
 
   readonly show = async (request: FastifyRequest, reply: FastifyReply): Promise<FastifyReply> => {
     const event = await ownedEvent(this.getEvent, request);
-    return sendManageEventPage(reply, event, savedEventFormView(event), { notice: readNotice(request.query) });
+    return sendManageEventPage(reply, event, savedEventFormView(event), { notice: readNotice(request.query, 'event') });
   };
 
   readonly submit = async (request: FastifyRequest, reply: FastifyReply): Promise<FastifyReply> => {

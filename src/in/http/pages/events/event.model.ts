@@ -5,13 +5,15 @@ import { formatDateTime, formatMoney, formatWholeNumber } from '@/in/http/pages/
 
 const statusLabels: Readonly<Record<EventStatus, string>> = { draft: 'Rascunho', published: 'Publicado' };
 
-/** What each `?notice=` says at the top of the page. */
-const notices = new Map([
-  ['created', 'Evento criado em rascunho.'],
-  ['saved', 'Alterações salvas.'],
-  ['published', 'Evento publicado.'],
-  ['deleted', 'Rascunho excluído.'],
-]);
+/** What each `?notice=` says at the top of the page, only in the page that the operation leads to. */
+const notices = {
+  event: new Map([
+    ['created', 'Evento criado em rascunho.'],
+    ['saved', 'Alterações salvas.'],
+    ['published', 'Evento publicado.'],
+  ]),
+  list: new Map([['deleted', 'Rascunho excluído.']]),
+} as const;
 
 const withNotice = z.object({ notice: z.string() });
 
@@ -44,7 +46,7 @@ export function eventView(event: Event) {
   };
 }
 
-/** Empty if the address asks for none, or for one that does not exist. */
-export function readNotice(query: unknown): string {
-  return notices.get(withNotice.safeParse(query).data?.notice ?? '') ?? '';
+/** `page`: the management page of an event, or the list. Empty if the address asks for none, or for one of another page. */
+export function readNotice(query: unknown, page: keyof typeof notices): string {
+  return notices[page].get(withNotice.safeParse(query).data?.notice ?? '') ?? '';
 }
