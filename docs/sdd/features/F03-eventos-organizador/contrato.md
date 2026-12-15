@@ -108,6 +108,23 @@ publicado() { local g; g=$(rascunho "$@"); enviar a "$g/publication" >/dev/null;
   - `abrir a /organizer/events` não mostra `$N`
 - **matriz:** M2
 
+#### `C31` — nome e local no limite, com emojis
+- **dado:** `N=$(nome "$(node -p '"😀".repeat(91)')"); L=$(node -p '"😀".repeat(200)')`
+- **quando:** `enviar a /organizer/events "name=$N" startsAt=2099-01-31T21:00 "venue=$L" capacity=10 price=10; enviar a /organizer/events "name=😀$N" startsAt=2099-01-31T21:00 venue=Sala capacity=10 price=10; enviar a /organizer/events "name=$N" startsAt=2099-01-31T21:00 "venue=😀$L" capacity=10 price=10`
+- **então:**
+  - o primeiro dá 303 para `http://localhost:8081/organizer/events/evt_…?notice=created`, e `abrir a` nesse endereço mostra `$N` e `$L` inteiros
+  - o segundo e o terceiro dão 422, na ordem com "Informe o nome do evento." e "Informe o local do evento."
+  - `abrir a /organizer/events` mostra `$N` uma vez só
+- **matriz:** M29
+- **nota:** `$N` tem 100 caracteres (91 emojis, o espaço e os 8 do final) e 191 unidades UTF-16; `$L`, 200 caracteres e 400 unidades
+
+#### `C32` — o navegador não limita o nome e o local
+- **dado:** `G=$(rascunho "$(nome Campo)")`
+- **quando:** `for e in /organizer/events/new "$G"; do abrir a "$e" | grep -E 'id="(name|venue)"'; done; abrir visitante /signup | grep 'id="name"'`
+- **então:**
+  - saem cinco linhas, e nenhuma tem `maxlength`
+- **matriz:** M29
+
 #### `C07` — página de criação
 - **dado:** o produto no ar
 - **quando:** `abrir a /organizer/events/new`
@@ -295,6 +312,16 @@ publicado() { local g; g=$(rascunho "$@"); enviar a "$g/publication" >/dev/null;
   - `abrir a "$G"` mostra o nome e "Publicado"
 - **matriz:** M27
 
+#### `C30` — formulário de outra origem, sem `Origin`
+- **dado:** `N=$(nome SemOrigem); G=$(rascunho "$N"); : > "$W/o.cookies"`
+- **quando:** `for h in "Referer: http://evil.example/x" "Referer: http://localhost:3000$G" "Sec-Fetch-Site: cross-site" "Sec-Fetch-Site: same-site"; do curl -s -w "$FIM" -X POST -b "$W/a.cookies" -H "$h" "$WEB$G/publication"; curl -s -w "$FIM" -c "$W/o.cookies" -H "$h" --data-urlencode "email=$EMAIL_A" --data-urlencode "password=$SENHA_A" "$WEB/login"; done; curl -s -w "$FIM" -X POST -b "$W/a.cookies" -H "Referer: $WEB$G" -H "Sec-Fetch-Site: same-origin" "$WEB$G/publication"`
+- **então:**
+  - os oito primeiros dão 403, com "Envio recusado: o formulário não veio de uma página da Catraca."
+  - o último dá `303 http://localhost:8081$G?notice=published`
+  - `abrir o /organizer/events` dá 303 para `/login?next=` com o endereço pedido
+  - `abrir a "$G"` mostra o nome e "Publicado"
+- **matriz:** M28
+
 ### Ambiente
 
 #### `C27` — o evento sobrevive a derrubar e subir
@@ -320,4 +347,5 @@ publicado() { local g; g=$(rascunho "$@"); enviar a "$g/publication" >/dev/null;
 | CA-38 | C19, C20, C21 |
 | CX-01 | Gates, C27 |
 | CX-02 | C25, C26 |
-| Arquitetura A6, origem do envio (spec A27) | C29 |
+| Arquitetura A6, origem do envio (spec A27) | C29, C30 |
+| Limite contado pelo servidor (spec A1, A28) | C31, C32 |

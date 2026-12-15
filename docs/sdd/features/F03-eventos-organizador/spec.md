@@ -8,7 +8,7 @@
 ## Assumido
 
 **Campos**
-- A1: Nome e local perdem os espaços das pontas, não podem ficar vazios nem ter caracteres de controle (quebra de linha, caractere nulo). Limites técnicos: nome até 100 caracteres, local até 200. Não há outra regra sobre o conteúdo, como no nome da conta (spec da F02, A3).
+- A1: Nome e local perdem os espaços das pontas, não podem ficar vazios nem ter caracteres de controle (quebra de linha, caractere nulo). Limites técnicos: nome até 100 caracteres, local até 200, contados pelo servidor em code points. Os campos não têm `maxlength`, que o navegador conta em unidades UTF-16 e que barraria antes do limite um texto com emojis (M29). Não há outra regra sobre o conteúdo, como no nome da conta (spec da F02, A3).
 - A2: Lotação é um inteiro, com ou sem ponto de milhar (`50`, `1.000`), como no preço; `10,5` e `1e3` são recusados. Limites técnicos: lotação até 1.000.000 e preço até R$ 1.000.000,00. Assim, a receita de um evento cheio ainda cabe exata num número do JavaScript.
 - A19: Preço no formato brasileiro, com ponto só de milhar e até duas casas depois da vírgula: `1.234,56`, `1234,5` e `100` valem. `10.50` é recusado, porque o ponto não separa milhar. Vazio, vale a mensagem do campo.
 - A20: O campo de preço tem máscara, que só formata o que foi digitado: a cada tecla, põe os pontos de milhar (`1234` vira `1.234`); os centavos vêm depois da vírgula; ao sair do campo, completa as duas casas (`100` vira `100,00`; `1234,5`, `1.234,50`). Ponto que a própria pessoa põe só vale como milhar: se não separa milhar (`100.00`), a máscara não mexe, e o servidor recusa com a mensagem do campo, em vez de adivinhar. Os pontos que a própria máscara pôs são refeitos a cada tecla: apagar um dígito de `1.234` dá `123`, e digitar mais um `5` dá `12.345`. Vale nos formulários de criação e de edição. Sem JavaScript o formulário funciona igual, e quem valida é sempre o servidor.
@@ -37,7 +37,8 @@
 - A21: O mesmo evento salvo em duas abas: vale a última gravação, com todos os campos dela, inclusive o preço. Cada evento tem um organizador só.
 - A22: Clique duplo em "Criar evento" cria dois rascunhos. Rascunho não aparece para ninguém além do dono, e o que sobra se exclui (A24).
 - A17: Os dados iniciais continuam sem eventos: o rascunho pede só as contas.
-- A27: A conferência da origem do envio (arquitetura A6) entra nesta feature, porque foi a avaliação dela que achou a falta (contraprova de `avaliacoes/2026-12-14-215950-8049c4d.md`). Ela vale para todos os formulários das páginas, inclusive os da F02 (entrar, criar conta, sair). A spec da F02, já implementada, não muda, e os testes dela, que não mandam `Origin`, continuam valendo.
+- A27: A conferência da origem do envio (arquitetura A6) entra nesta feature, porque foi a avaliação dela que achou a falta (contraprova de `avaliacoes/2026-12-14-215950-8049c4d.md`). Ela vale para todos os formulários das páginas, inclusive os da F02 (entrar, criar conta, sair). Sem `Origin`, o `Sec-Fetch-Site` e o `Referer` de outro host também recusam (M28), por causa do achado da contraprova de `avaliacoes/2026-12-14-222032-5c7d024.md`. A spec da F02, já implementada, não muda, e os testes dela, que não mandam `Origin`, continuam valendo, com uma exceção que esta spec decide: o caso "com Referer de outro site" de `tests/feature/accounts/next.spec.ts` passa de 303 para `/login` a 403. O caso do `Referer` que não é endereço continua igual.
+- A28: O nome da conta da F02 também perde o `maxlength`, pela mesma diferença de contagem de A1, achada na mesma contraprova. O limite e a mensagem dele continuam os da spec da F02.
 - A18: O status `cancelled` e as recusas dele entram com a F07, por migração própria. A mensagem de disputa pela trava (arquitetura, "Erros") entra com a F04: sem compras, ninguém disputa a linha do evento.
 
 ## Contexto
@@ -128,7 +129,9 @@
 | M16 | Os mesmos endereços, com id que não existe, com caractere nulo ou com mais de 100 caracteres | — | Nada | 404, igual a M15 |
 | M17 | Os mesmos endereços, a lista e o de criar, sendo participante | Existe | Nada | 403 da área (F02-M13), sem nenhum dado do evento |
 | M18 | Os mesmos, sendo visitante | Existe | Nada | 303 para a entrada (F02-M11, F02-M12); depois de entrar como dono, a gestão do evento |
-| M27 | Qualquer envio de formulário das páginas (os desta feature, entrar, criar conta e sair), com `Origin` de outro host, inclusive outra porta do mesmo, `null` ou mal formado | Qualquer um | Nada | 403, "Envio recusado: o formulário não veio de uma página da Catraca.", com ou sem sessão; sem `Origin`, ou com o do próprio host, segue como nas outras linhas (A27) |
+| M27 | Qualquer envio de formulário das páginas (os desta feature, entrar, criar conta e sair), com `Origin` de outro host, inclusive outra porta do mesmo, `null` ou mal formado | Qualquer um | Nada | 403, "Envio recusado: o formulário não veio de uma página da Catraca.", com ou sem sessão; sem `Origin`, vale M28; com o do próprio host, segue como nas outras linhas (A27) |
+| M28 | Os mesmos envios, com `Sec-Fetch-Site` `cross-site` ou `same-site`, ou com `Referer` de outro host, inclusive outra porta do mesmo, com ou sem `Origin` | Qualquer um | Nada | 403, como M27; com `Sec-Fetch-Site` `same-origin` ou `none`, com `Referer` do próprio host ou que não é endereço, ou sem os três, segue como nas outras linhas (A27) |
+| M29 | Nome com 100 caracteres e local com 200, com emojis (fora do plano básico do Unicode), ou um caractere a mais | — | Grava no limite; nada acima dele | No limite, 303 para a gestão, com o texto inteiro; acima, 422 com a mensagem do campo. Os campos de nome e local, na criação e na gestão, e o do nome da conta, não têm `maxlength` (A1, A28) |
 | **Páginas** | | | | |
 | M19 | Nome ou local com HTML | — | Grava como veio | Aparece como texto na lista, na gestão e no formulário |
 | **Harness** | | | | |
@@ -148,7 +151,7 @@ Cada linha é um caso de teste. Só os gates provam M5 e M9, que aceitam a repet
 - **R01 num lugar só:** o modelo de `in/` converte o texto (reais em centavos, data de Brasília em instante) e aplica a regra de `app`, para mostrar todos os erros juntos (A6). O caso de uso confere a data de novo, porque ela pode ter passado entre uma coisa e outra.
 - **Posse (R13):** `findOwned` e `lockOwned` recebem o id do evento e o do organizador e filtram pelos dois no SQL. Não há método que busque evento de organizador só pelo id, para ninguém esquecer a conferência. O id que não tem o formato de A15 nem chega ao banco: o PostgreSQL recusa o caractere nulo, e o pedido viraria 500.
 - **Trava:** editar, publicar e excluir travam a linha do evento (D4), para a publicação decidir com a data que está valendo e a F04 já encontrar a edição travando.
-- **Origem do envio (M27):** o primeiro hook `onRequest` do escopo das páginas, antes de ler o cookie, para todo POST; o escopo não alcança a API de parceiros: compara `new URL(origin).host` com o `Host` do pedido; `URL` que lança (inclusive `null`) também é recusa. Assim, o visitante com origem alheia recebe o 403, e não o 303 para a entrada.
+- **Origem do envio (M27):** o primeiro hook `onRequest` do escopo das páginas, antes de ler o cookie, para todo POST; o escopo não alcança a API de parceiros: compara `new URL(origin).host` com o `Host` do pedido; `URL` que lança (inclusive `null`) também é recusa. Depois, recusa `Sec-Fetch-Site` `cross-site` ou `same-site` e `Referer` que `URL.parse` lê com outro host; o `Referer` que não se lê é ignorado (M28). Assim, o visitante com origem alheia recebe o 403, e não o 303 para a entrada.
 - **Erros:** categoria nova `not-found` em `ErrorCategory`, que nas páginas dá o 404 de "Página não encontrada.".
 - **Endereço longo:** o Fastify recusa parâmetro com mais de 100 caracteres antes de qualquer hook, o que daria 404 também ao visitante e ao participante. O limite sobe acima do tamanho que um endereço pode ter, para a área decidir primeiro (M16 a M18).
 - **Exibição:** data, hora e dinheiro num arquivo só de `in/http/pages/`, que a F05 e a F08 reutilizam.
@@ -172,7 +175,7 @@ Cada linha é um caso de teste. Só os gates provam M5 e M9, que aceitam a repet
 
 - Excluir vai a `/deletion` e publicar a `/publication`, e não a verbos HTTP, porque formulário só envia GET e POST (arquitetura, "Interface").
 - Fora `/assets/`, todas só para organizador; as de evento, só para o dono dele (M15 a M18).
-- Todo POST das páginas, desta feature e da F02, recusa a origem alheia antes de tudo (M27).
+- Todo POST das páginas, desta feature e da F02, recusa a origem alheia antes de tudo (M27, M28).
 - Campos de criar e editar: `name`, `startsAt` (`2027-01-31T21:00`), `venue`, `capacity`, `price` (A19). Ao editar, também `intent`, que com `publish` leva à confirmação; qualquer outro valor só salva.
 
 ### Dados
