@@ -60,6 +60,101 @@ describe('esgotado (M5, M9)', () => {
   });
 });
 
+const validBody = { buyerEmail: 'a@example.com', cardNumber: '4000000000000001' };
+
+describe('corpo inválido (M7, A3)', () => {
+  test.each([
+    ['sem o e-mail', { cardNumber: '4000000000000001' }],
+    ['sem o cartão', { buyerEmail: 'a@example.com' }],
+    ['e-mail mal formado', { buyerEmail: 'ana@', cardNumber: '4000000000000001' }],
+    ['e-mail com mais de 254 caracteres', { buyerEmail: `${'a'.repeat(250)}@example.com`, cardNumber: '4000000000000001' }],
+    ['cartão curto', { buyerEmail: 'a@example.com', cardNumber: '123' }],
+    ['cartão com 17 dígitos', { buyerEmail: 'a@example.com', cardNumber: '40000000000000011' }],
+    ['cartão com espaços', { buyerEmail: 'a@example.com', cardNumber: '4000 0000 0000 0001' }],
+    ['cartão com traços', { buyerEmail: 'a@example.com', cardNumber: '4000-0000-0000-0001' }],
+    ['cartão como número', { buyerEmail: 'a@example.com', cardNumber: 4000000000000001 }],
+    ['e-mail como número', { buyerEmail: 1, cardNumber: '4000000000000001' }],
+    ['lista', []],
+    ['null', 'null'],
+    ['texto entre aspas', '"texto"'],
+    ['JSON quebrado', '{'],
+    ['corpo vazio', ''],
+  ])('%s: 422 invalid_request e nada gravado', async (_name, body) => {
+    const event = await publishedEvent({ capacity: '5' });
+
+    const response = await callApi('POST', `/api/partner/events/${event.id}/purchases`, { body });
+
+    expect(response).toMatchObject({ status: 422, body: { error: 'invalid_request' } });
+    expect(await availableSeatsOf(event.id)).toBe(5);
+  });
+
+  test('sem corpo e sem Content-Type: 422', async () => {
+    const event = await publishedEvent({ capacity: '5' });
+
+    const response = await callApi('POST', `/api/partner/events/${event.id}/purchases`);
+
+    expect(response).toMatchObject({ status: 422, body: { error: 'invalid_request' } });
+  });
+
+  test.each(['application/x-www-form-urlencoded', 'text/plain', 'application/xml'])(
+    'Content-Type %s: 422, e não 415',
+    async (contentType) => {
+      const event = await publishedEvent({ capacity: '5' });
+
+      const response = await callApi('POST', `/api/partner/events/${event.id}/purchases`, {
+        body: 'buyerEmail=a@example.com&cardNumber=4000000000000001',
+        contentType,
+      });
+
+      expect(response).toMatchObject({ status: 422, body: { error: 'invalid_request' } });
+      expect(await availableSeatsOf(event.id)).toBe(5);
+    },
+  );
+
+  test('corpo acima do limite do Fastify (1 MiB): 422, e não 413', async () => {
+    const event = await publishedEvent({ capacity: '5' });
+    const body = JSON.stringify({ ...validBody, filler: 'x'.repeat(1024 * 1024) });
+
+    const response = await callApi('POST', `/api/partner/events/${event.id}/purchases`, { body });
+
+    expect(response).toMatchObject({ status: 422, body: { error: 'invalid_request' } });
+    expect(await availableSeatsOf(event.id)).toBe(5);
+  });
+
+  test('o e-mail vale como veio, e campo a mais é ignorado (A3, A4)', async () => {
+    const event = await publishedEvent({ capacity: '5' });
+
+    const response = await callApi('POST', `/api/partner/events/${event.id}/purchases`, {
+      body: { buyerEmail: 'Ana.Maria@Example.COM', cardNumber: '4000000000000002', extra: true },
+    });
+
+    expect(response).toMatchObject({ status: 202 });
+    expect(Object.keys(response.body as object).sort()).toEqual(['code', 'status', 'ticketId']);
+  });
+
+  test('o corpo é conferido antes do evento (C09): inexistente, rascunho e esgotado dão 422', async () => {
+    const { browser } = await logInOrganizer();
+    const draft = await createEvent(browser);
+    const soldOut = await publishedEvent({ capacity: '1' });
+    await purchaseOk(soldOut.id);
+
+    for (const id of ['evt_naoexiste0000000', draft.id, soldOut.id]) {
+      const response = await callApi('POST', `/api/partner/events/${id}/purchases`, {
+        body: { buyerEmail: 'a@example.com', cardNumber: '123' },
+      });
+      expect(response, id).toMatchObject({ status: 422, body: { error: 'invalid_request' } });
+    }
+  });
+
+  test('sem a chave, o corpo quebrado ainda é 401 (A2)', async () => {
+    const event = await publishedEvent({ capacity: '5' });
+
+    const response = await callApi('POST', `/api/partner/events/${event.id}/purchases`, { key: undefined, body: '{' });
+
+    expect(response).toMatchObject({ status: 401, body: { error: 'unauthorized' } });
+  });
+});
+
 describe('evento que não está à venda (M8)', () => {
   test('inexistente, fora do formato, rascunho: 404 event_not_available', async () => {
     const { browser } = await logInOrganizer();

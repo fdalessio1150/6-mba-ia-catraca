@@ -5,7 +5,7 @@
 - **Feature atual:** F04
 - **Feito:** briefing ✔, PRD ✔, arquitetura ✔, F01 ✔, F02 ✔, F03 ✔ (PR #3 mesclado); spec e contrato da F04 aprovados (com RN-05 no PRD e duas regras novas na arquitetura: `not_found` fora das três rotas e o prazo do pedido desfazendo a transação); plano da F04 aprovado em nove etapas
 - **Arquitetura:** criada (D1–D5), `docs/sdd/arquitetura.md`
-- **Próximo:** `/sdd implementar F04` (T03), na branch `feat/F04-venda-api-parceiros`; T01 (listar com a chave) e T02 (comprar) feitas
+- **Próximo:** `/sdd implementar F04` (T04), na branch `feat/F04-venda-api-parceiros`; T01 (listar com a chave), T02 (comprar) e T03 (corpo inválido) feitas
 - **Pendências:**
   - organização das skills: guardar as de terceiros também em `docs/referencias/` com link em `.claude/skills/`; genéricas × específicas fica para depois da entrega
   - specs da F02 em diante: a pasta de cada feature usa o nome que já está no mapa do `README.md`

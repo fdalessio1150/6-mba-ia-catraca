@@ -10,11 +10,14 @@ export type ApiResponse = Readonly<{
   body: unknown;
 }>;
 
-/** With the key, unless `key` says otherwise: `undefined` sends no header. A string body is sent as it is. */
+/**
+ * With the key, unless `key` says otherwise: `undefined` sends no header. A string body is sent as it is, and it is JSON
+ * unless `contentType` says otherwise.
+ */
 export async function callApi(
   method: string,
   path: string,
-  options: Readonly<{ key?: string | undefined; body?: unknown }> = {},
+  options: Readonly<{ key?: string | undefined; body?: unknown; contentType?: string }> = {},
 ): Promise<ApiResponse> {
   // `key: undefined` is "no key", which a default value would turn into the right one.
   const key = 'key' in options ? options.key : partnerKey;
@@ -24,7 +27,7 @@ export async function callApi(
     headers.set('X-Api-Key', key);
   }
   if (body !== undefined) {
-    headers.set('Content-Type', 'application/json');
+    headers.set('Content-Type', options.contentType ?? 'application/json');
   }
   const response = await fetch(`${webUrl()}${path}`, {
     method,
