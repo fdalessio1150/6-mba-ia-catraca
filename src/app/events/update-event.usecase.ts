@@ -4,7 +4,7 @@ import type { EventRepository } from '@/app/events/event.repository.js';
 import type { UpdateEventInput } from '@/app/events/update-event.dto.js';
 import type { UnitOfWork } from '@/app/shared/unit-of-work.js';
 
-/** The only way to change the fields of an event. The status does not change. */
+/** The only way to change the fields of an event. The status does not change, and a published one keeps its start and venue. */
 export class UpdateEventUseCase {
   constructor(
     private readonly events: EventRepository,

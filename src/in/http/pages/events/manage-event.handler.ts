@@ -1,15 +1,16 @@
 import type { FastifyReply, FastifyRequest } from 'fastify';
-import { StartInPastError } from '@/app/events/errors.js';
+import { EventStartedError, StartAndVenueLockedError, StartInPastError } from '@/app/events/errors.js';
+import { closedForEditing } from '@/app/events/event.js';
 import type { GetEventUseCase } from '@/app/events/get-event.usecase.js';
 import type { UpdateEventUseCase } from '@/app/events/update-event.usecase.js';
 import { eventPath, readNotice } from '@/in/http/pages/events/event.model.js';
 import {
   eventFormView,
-  readEventForm,
+  readEditForm,
   savedEventFormView,
+  startAndVenueLocked,
   startInPast,
   wantsToPublish,
-  withSavedStartAndVenue,
 } from '@/in/http/pages/events/event-form.model.js';
 import { ownedEvent, sendManageEventPage } from '@/in/http/pages/events/event-page.js';
 
@@ -28,16 +29,28 @@ export class ManageEventHandler {
   readonly submit = async (request: FastifyRequest, reply: FastifyReply): Promise<FastifyReply> => {
     // Before the fields: the event of another organizer is not found, whatever was sent (R13).
     const event = await ownedEvent(this.getEvent, request);
-    const body = withSavedStartAndVenue(request.body, event);
-    const form = readEventForm(body, new Date());
-    if (form.fields === undefined) {
-      return sendManageEventPage(reply.code(422), event, eventFormView(body, form.errors));
+    const now = new Date();
+    // The page shows the refusal of a started event in place of the form, and no message of a field.
+    if (closedForEditing(event, now)) {
+      return sendManageEventPage(reply.code(422), event, eventFormView(request.body));
     }
+    const form = readEditForm(request.body, event, now);
+    if (form.fields === undefined) {
+      return sendManageEventPage(reply.code(422), event, eventFormView(request.body, form.errors));
+    }
+    const input = { id: event.id, organizerId: event.organizerId };
     try {
-      await this.updateEvent.execute({ id: event.id, organizerId: event.organizerId, ...form.fields });
+      await this.updateEvent.execute({ ...input, ...form.fields });
     } catch (error) {
-      if (error instanceof StartInPastError) {
-        return sendManageEventPage(reply.code(422), event, eventFormView(body, startInPast));
+      if (
+        error instanceof StartInPastError ||
+        error instanceof EventStartedError ||
+        error instanceof StartAndVenueLockedError
+      ) {
+        // The event may have been published since it was read: the page shows it as it is now.
+        const { event: current } = await this.getEvent.execute(input);
+        const errors = error instanceof StartAndVenueLockedError ? startAndVenueLocked : startInPast;
+        return sendManageEventPage(reply.code(422), current, eventFormView(request.body, errors));
       }
       throw error;
     }

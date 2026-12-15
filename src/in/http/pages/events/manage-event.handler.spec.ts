@@ -2,7 +2,7 @@ import { expect, onTestFinished, test, vi } from 'vitest';
 import { AuthenticateSessionUseCase } from '@/app/accounts/authenticate-session.usecase.js';
 import { openSession } from '@/app/accounts/session.js';
 import { StartInPastError } from '@/app/events/errors.js';
-import { createDraft } from '@/app/events/event.js';
+import { createDraft, publishEvent } from '@/app/events/event.js';
 import { GetEventUseCase } from '@/app/events/get-event.usecase.js';
 import { UpdateEventUseCase } from '@/app/events/update-event.usecase.js';
 import { describeError } from '@/describe-error.js';
@@ -13,7 +13,7 @@ import { SessionInMemoryRepository } from '../../../../../tests/_shared/fakes/ac
 import { EventInMemoryRepository } from '../../../../../tests/_shared/fakes/events/event.in-memory.js';
 import { InMemoryUnitOfWork } from '../../../../../tests/_shared/fakes/shared/unit-of-work.in-memory.js';
 
-test('a data que passa entre a conferência e a gravação volta à página de gestão, com a mensagem', async () => {
+async function setUp() {
   const sessions = new SessionInMemoryRepository([{ id: 'usr_1', role: 'organizer', name: 'Olga' }]);
   const { token, session } = openSession('usr_1', new Date());
   await sessions.save(session);
@@ -31,7 +31,6 @@ test('a data que passa entre a conferência e a gravação volta à página de g
   );
   await events.save(event);
   const updateEvent = new UpdateEventUseCase(events, new InMemoryUnitOfWork());
-  vi.spyOn(updateEvent, 'execute').mockRejectedValue(new StartInPastError());
   const handler = new ManageEventHandler(new GetEventUseCase(events), updateEvent);
   const server = createServer({ handlerTimeoutMs: 1000 }, describeError);
   server.log.level = 'silent';
@@ -41,18 +40,44 @@ test('a data que passa entre a conferência e a gravação volta à página de g
     organizer: [{ method: 'POST', url: '/events/:id', handler: handler.submit }],
     participant: [],
   });
-  const fields = { name: 'Trocado', startsAt: '2099-01-31T21:00', venue: 'Sala', capacity: '50', price: '10' };
+  const submit = (fields: Readonly<Record<string, string>>) =>
+    server.inject({
+      method: 'POST',
+      url: `/organizer/events/${event.id}`,
+      cookies: { catraca_session: token },
+      headers: { 'content-type': 'application/x-www-form-urlencoded' },
+      payload: new URLSearchParams(fields).toString(),
+    });
+  return { events, event, updateEvent, submit };
+}
 
-  const response = await server.inject({
-    method: 'POST',
-    url: `/organizer/events/${event.id}`,
-    cookies: { catraca_session: token },
-    headers: { 'content-type': 'application/x-www-form-urlencoded' },
-    payload: new URLSearchParams(fields).toString(),
-  });
+test('a data que passa entre a conferência e a gravação volta à página de gestão, com a mensagem', async () => {
+  const { updateEvent, submit } = await setUp();
+  vi.spyOn(updateEvent, 'execute').mockRejectedValue(new StartInPastError());
+
+  const response = await submit({ name: 'Trocado', startsAt: '2099-01-31T21:00', venue: 'Sala', capacity: '50', price: '10' });
 
   expect(response.statusCode).toBe(422);
   expect(response.body).toContain('A data de início precisa estar no futuro.');
   expect(response.body).toContain('<h1>Jazz</h1>');
   expect(response.body).toContain('value="Trocado"');
+});
+
+test('publicado entre a leitura do formulário e a trava, com outro local: 422 na gestão do publicado, com a recusa', async () => {
+  const { events, event, submit } = await setUp();
+  const lockOwned = events.lockOwned.bind(events);
+  vi.spyOn(events, 'lockOwned').mockImplementation(async (id, organizerId) => {
+    await events.update(publishEvent(event, new Date()));
+    return lockOwned(id, organizerId);
+  });
+
+  const response = await submit({ name: 'Trocado', startsAt: '2099-01-31T21:00', venue: 'Outra sala', capacity: '50', price: '10' });
+
+  expect(response.statusCode).toBe(422);
+  expect(response.body).toContain(
+    '<p class="error" role="alert">Para mudar a data ou o local, cancele este evento e crie outro.</p>',
+  );
+  expect(response.body).toContain('Publicado');
+  expect(response.body).toContain('value="Trocado"');
+  expect(events.saved).toEqual([{ ...event, status: 'published' }]);
 });

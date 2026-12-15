@@ -1,6 +1,7 @@
 import { z } from 'zod';
 import {
   capacity,
+  changesStartOrVenue,
   type Event,
   eventName,
   type EventFields,
@@ -31,7 +32,8 @@ const form = z.object({
 
 type FormFields = z.infer<typeof form>;
 type Field = keyof FormFields;
-type FieldErrors = Readonly<Partial<Record<Field, string>>>;
+/** `startAndVenue`: the refusal of another start or venue for a published event, which shows them as text. */
+type FieldErrors = Readonly<Partial<Record<Field | 'startAndVenue', string>>>;
 
 const invalidField: Readonly<Record<Field, string>> = {
   name: 'Informe o nome do evento.',
@@ -42,6 +44,10 @@ const invalidField: Readonly<Record<Field, string>> = {
 };
 
 export const startInPast = { startsAt: 'A data de início precisa estar no futuro.' } as const satisfies FieldErrors;
+
+export const startAndVenueLocked = {
+  startAndVenue: 'Para mudar a data ou o local, cancele este evento e crie outro.',
+} as const satisfies FieldErrors;
 
 const brasiliaOffsetMs = -3 * 60 * 60 * 1000;
 
@@ -105,13 +111,27 @@ export function savedEventFormView(event: EventFields, errors: FieldErrors = {})
   );
 }
 
-/** The form of a published event shows its start and venue as text, without sending them: those not sent are the saved ones. */
-export function withSavedStartAndVenue(body: unknown, event: Event): unknown {
+/** The start and venue a published event receives: each may be absent, and one that is sent but invalid is another. */
+const sentStartAndVenue = z.object({ startsAt: form.shape.startsAt.optional(), venue: venue.optional() });
+
+/**
+ * The edit form. A published event shows its start and venue as text, without sending them: those not sent are the
+ * saved ones, and another one refuses the whole form, before any message of a field. That it has started is decided
+ * before, by `closedForEditing`.
+ */
+export function readEditForm(body: unknown, event: Event, now: Date): ReturnType<typeof readEventForm> {
   if (event.status !== 'published') {
-    return body;
+    return readEventForm(body, now);
+  }
+  const sent = sentStartAndVenue.safeParse(body ?? {});
+  if (
+    !sent.success ||
+    changesStartOrVenue(event, { startsAt: sent.data.startsAt ?? event.startsAt, venue: sent.data.venue ?? event.venue })
+  ) {
+    return { errors: startAndVenueLocked };
   }
   const { startsAt, venue: savedVenue } = savedEventFormView(event).typed;
-  return { startsAt, venue: savedVenue, ...(typeof body === 'object' ? body : {}) };
+  return readEventForm({ ...(typeof body === 'object' ? body : {}), startsAt, venue: savedVenue }, now);
 }
 
 const withPublishIntent = z.object({ intent: z.literal('publish') });

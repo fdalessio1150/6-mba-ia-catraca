@@ -12,7 +12,7 @@
     <dt>Local</dt>
     <dd><%= locked.venue %></dd>
   </dl>
-  <p class="hint">Para mudar a data ou o local, cancele este evento e crie outro.</p>
+  <% if (errors.startAndVenue) { %><p class="error" role="alert"><%= errors.startAndVenue %></p><% } else { %><p class="hint">Para mudar a data ou o local, cancele este evento e crie outro.</p><% } %>
 <% } else { -%>
   <div class="field">
     <label for="startsAt">Data e hora de início</label>

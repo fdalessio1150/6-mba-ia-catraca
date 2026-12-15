@@ -1,6 +1,11 @@
-import { expect, test } from 'vitest';
-import { EventNotFoundError, StartInPastError } from '@/app/events/errors.js';
-import { createDraft } from '@/app/events/event.js';
+import { describe, expect, test } from 'vitest';
+import {
+  EventNotFoundError,
+  EventStartedError,
+  StartAndVenueLockedError,
+  StartInPastError,
+} from '@/app/events/errors.js';
+import { createDraft, type Event, publishEvent } from '@/app/events/event.js';
 import { UpdateEventUseCase } from '@/app/events/update-event.usecase.js';
 import { EventInMemoryRepository } from '../../../tests/_shared/fakes/events/event.in-memory.js';
 import { InMemoryUnitOfWork } from '../../../tests/_shared/fakes/shared/unit-of-work.in-memory.js';
@@ -24,9 +29,9 @@ const fields = {
   priceCents: 15_000,
 };
 
-async function setUp() {
+async function setUp(saved: Event = event) {
   const events = new EventInMemoryRepository();
-  await events.save(event);
+  await events.save(saved);
   return { events, updateEvent: new UpdateEventUseCase(events, new InMemoryUnitOfWork()) };
 }
 
@@ -56,4 +61,38 @@ test('com a data de início no passado, recusa e nada muda', async () => {
   await expect(updateEvent.execute({ id: event.id, organizerId: 'usr_1', ...past })).rejects.toThrow(StartInPastError);
 
   expect(events.saved).toEqual([event]);
+});
+
+describe('publicado, inclusive depois da leitura do formulário', () => {
+  const published = publishEvent(event, new Date());
+  const kept = { ...fields, startsAt: event.startsAt, venue: event.venue };
+
+  test('grava nome, lotação e preço, com a mesma data e o mesmo local; continua publicado', async () => {
+    const { events, updateEvent } = await setUp(published);
+
+    await updateEvent.execute({ id: event.id, organizerId: 'usr_1', ...kept });
+
+    expect(events.saved).toEqual([{ ...published, ...kept }]);
+  });
+
+  test('com outra data ou outro local, recusa e nada muda', async () => {
+    const { events, updateEvent } = await setUp(published);
+
+    await expect(updateEvent.execute({ id: event.id, organizerId: 'usr_1', ...fields })).rejects.toThrow(
+      StartAndVenueLockedError,
+    );
+
+    expect(events.saved).toEqual([published]);
+  });
+
+  test('depois do início, recusa e nada muda', async () => {
+    const started = { ...published, startsAt: new Date(Date.now() - 1000) };
+    const { events, updateEvent } = await setUp(started);
+
+    await expect(
+      updateEvent.execute({ id: event.id, organizerId: 'usr_1', ...kept, startsAt: started.startsAt }),
+    ).rejects.toThrow(EventStartedError);
+
+    expect(events.saved).toEqual([started]);
+  });
 });

@@ -1,6 +1,6 @@
 import { randomBytes } from 'node:crypto';
 import { z } from 'zod';
-import { StartInPastError } from '@/app/events/errors.js';
+import { EventStartedError, StartAndVenueLockedError, StartInPastError } from '@/app/events/errors.js';
 
 export type EventStatus = 'draft' | 'published';
 
@@ -47,8 +47,29 @@ export function createDraft(data: Omit<Event, 'id' | 'status'>, now: Date): Even
 /** What the organizer types: everything but who owns the event and where it is in its life. */
 export type EventFields = Omit<Event, 'id' | 'organizerId' | 'status'>;
 
-/** A draft whose start has passed is still edited, by moving the start to the future. */
+/** A published event that has started: its start does not change (RN-03), and R01 requires it in the future. */
+export function closedForEditing(event: Event, now: Date): boolean {
+  return event.status === 'published' && !startsInFuture(event.startsAt, now);
+}
+
+/** Who bought chose the start and the venue: a published event keeps them (RN-03). */
+export function changesStartOrVenue(event: Event, sent: Pick<Event, 'startsAt' | 'venue'>): boolean {
+  return (
+    event.status === 'published' && (sent.startsAt.getTime() !== event.startsAt.getTime() || sent.venue !== event.venue)
+  );
+}
+
+/**
+ * The refusals of the event come first: that it has started, then another start or venue. A draft whose start has
+ * passed is still edited, by moving the start to the future.
+ */
 export function editEvent(event: Event, fields: EventFields, now: Date): Event {
+  if (closedForEditing(event, now)) {
+    throw new EventStartedError();
+  }
+  if (changesStartOrVenue(event, fields)) {
+    throw new StartAndVenueLockedError();
+  }
   if (!startsInFuture(fields.startsAt, now)) {
     throw new StartInPastError();
   }

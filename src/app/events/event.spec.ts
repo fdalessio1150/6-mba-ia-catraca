@@ -1,8 +1,9 @@
 import { describe, expect, test } from 'vitest';
-import { StartInPastError } from '@/app/events/errors.js';
+import { EventStartedError, StartAndVenueLockedError, StartInPastError } from '@/app/events/errors.js';
 import {
   capacity,
   createDraft,
+  closedForEditing,
   editEvent,
   eventId,
   eventName,
@@ -95,6 +96,36 @@ describe('editar', () => {
     const later = new Date(data.startsAt.getTime() + 1);
 
     expect(editEvent(event, fields, later)).toEqual({ ...event, ...fields });
+  });
+});
+
+describe('editar o publicado', () => {
+  const event = publishEvent(createDraft(data, now), now);
+  const kept = { name: 'Jazz no Cais', startsAt: data.startsAt, venue: data.venue, capacity: 80, priceCents: 15_000 };
+
+  test('troca nome, lotação e preço, e continua publicado', () => {
+    expect(editEvent(event, kept, now)).toEqual({ ...event, ...kept });
+  });
+
+  test.each([
+    ['outra data', { startsAt: new Date(data.startsAt.getTime() + 60_000) }],
+    ['outro local', { venue: 'Casa Nova' }],
+    ['data no passado', { startsAt: new Date(now.getTime() - 1) }],
+  ])('%s: recusa', (_case, changed) => {
+    expect(() => editEvent(event, { ...kept, ...changed }, now)).toThrow(StartAndVenueLockedError);
+  });
+
+  test('depois do início, nada se edita, e essa recusa vem antes da de data e local', () => {
+    const { startsAt } = data;
+
+    expect(closedForEditing(event, startsAt)).toBe(true);
+    expect(closedForEditing(event, new Date(startsAt.getTime() - 1))).toBe(false);
+    expect(() => editEvent(event, kept, startsAt)).toThrow(EventStartedError);
+    expect(() => editEvent(event, { ...kept, venue: 'Casa Nova' }, startsAt)).toThrow(EventStartedError);
+  });
+
+  test('o rascunho nunca fica fechado para edição', () => {
+    expect(closedForEditing(createDraft(data, now), data.startsAt)).toBe(false);
   });
 });
 

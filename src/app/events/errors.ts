@@ -16,3 +16,21 @@ export class StartInPastError extends AppError {
     super('The event must start in the future');
   }
 }
+
+/** A published event that has started is no longer edited (A11 of the spec of F03). */
+export class EventStartedError extends AppError {
+  readonly category = 'rule-violated';
+
+  constructor() {
+    super('The event has started and can no longer be edited');
+  }
+}
+
+/** A published event keeps its start and venue (RN-03). */
+export class StartAndVenueLockedError extends AppError {
+  readonly category = 'rule-violated';
+
+  constructor() {
+    super('The start and venue of a published event do not change');
+  }
+}

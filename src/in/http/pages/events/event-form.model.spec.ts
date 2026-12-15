@@ -1,5 +1,11 @@
-import { expect, test } from 'vitest';
-import { eventFormView, readEventForm, savedEventFormView } from '@/in/http/pages/events/event-form.model.js';
+import { describe, expect, test } from 'vitest';
+import { createDraft, publishEvent } from '@/app/events/event.js';
+import {
+  eventFormView,
+  readEditForm,
+  readEventForm,
+  savedEventFormView,
+} from '@/in/http/pages/events/event-form.model.js';
 
 const typed = {
   name: ' Jazz ',
@@ -150,4 +156,57 @@ test.each([
   }
 
   expect(read(savedEventFormView(fields).typed).fields?.startsAt).toEqual(fields.startsAt);
+});
+
+describe('editar', () => {
+  const draft = createDraft(
+    {
+      organizerId: 'usr_1',
+      name: 'Jazz',
+      startsAt: new Date('2099-02-01T00:00:00Z'),
+      venue: 'Bar do Porto',
+      capacity: 50,
+      priceCents: 10_000,
+    },
+    now,
+  );
+  const published = publishEvent(draft, now);
+  const locked = { startAndVenue: 'Para mudar a data ou o local, cancele este evento e crie outro.' };
+
+  test('o rascunho lê o formulário como a criação', () => {
+    const changed = { ...typed, startsAt: '2099-03-01T19:00', venue: 'Casa Nova' };
+
+    expect(readEditForm(changed, draft, now)).toEqual(readEventForm(changed, now));
+    expect(readEditForm({}, draft, now)).toEqual({ errors: messages });
+  });
+
+  test.each<[string, Readonly<Record<string, unknown>>]>([
+    ['sem data e local', { name: 'Outro', capacity: '80', price: '150' }],
+    ['com os salvos', { ...typed, name: 'Outro', capacity: '80', price: '150' }],
+    ['com os salvos, escritos de outro jeito', { ...typed, startsAt: '2099-01-31T21:00:00', venue: ' Bar do Porto ', name: 'Outro', capacity: '80', price: '150' }],
+  ])('publicado, %s: valem a data e o local salvos', (_case, body) => {
+    expect(readEditForm(body, published, now)).toEqual({
+      fields: { name: 'Outro', startsAt: draft.startsAt, venue: draft.venue, capacity: 80, priceCents: 15_000 },
+    });
+  });
+
+  test.each<[string, Readonly<Record<string, unknown>>]>([
+    ['outra data', { startsAt: '2099-01-31T21:01' }],
+    ['outro local', { venue: 'Casa Nova' }],
+    ['data no passado', { startsAt: '2020-01-31T21:00' }],
+    ['data mal formada', { startsAt: '31/01/2099' }],
+    ['local vazio', { venue: '' }],
+    ['data repetida', { startsAt: [typed.startsAt, typed.startsAt] }],
+  ])('publicado, %s: só a recusa de data e local, antes das mensagens de campo', (_case, changed) => {
+    expect(readEditForm({ ...typed, ...changed }, published, now)).toEqual({ errors: locked });
+    expect(readEditForm({ ...changed, name: '', capacity: '0', price: '0' }, published, now)).toEqual({
+      errors: locked,
+    });
+  });
+
+  test('publicado: as mensagens só de nome, lotação e preço', () => {
+    expect(readEditForm({ name: '', capacity: '0', price: '0' }, published, now)).toEqual({
+      errors: { name: messages.name, capacity: messages.capacity, price: messages.price },
+    });
+  });
 });

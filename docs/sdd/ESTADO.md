@@ -3,9 +3,9 @@
 - **Fluxo:** completo
 - **Fase:** implementação da F03
 - **Feature atual:** F03
-- **Feito:** briefing ✔, PRD ✔, arquitetura ✔, F01 ✔, F02 ✔, spec, contrato e plano da F03 ✔; T01 a T06 da F03 ✔
+- **Feito:** briefing ✔, PRD ✔, arquitetura ✔, F01 ✔, F02 ✔, spec, contrato e plano da F03 ✔; T01 a T07 da F03 ✔
 - **Arquitetura:** criada (D1–D5), `docs/sdd/arquitetura.md`
-- **Próximo:** `/sdd implementar F03` (T07)
+- **Próximo:** `/sdd implementar F03` (T08)
 - **Pendências:**
   - organização das skills: guardar as de terceiros também em `docs/referencias/` com link em `.claude/skills/`; genéricas × específicas fica para depois da entrega
   - specs da F02 em diante: a pasta de cada feature usa o nome que já está no mapa do `README.md`
