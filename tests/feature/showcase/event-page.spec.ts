@@ -54,6 +54,8 @@ describe('GET /events/{id}: o evento à venda, com vaga', () => {
     }
     expect(field).not.toContain('value=');
     expect(page.html).toMatch(/<button[^>]*type="submit"[^>]*>Comprar<\/button>/);
+    // The mask of the card and the button disabled on sending (A8, A9).
+    expect(page.html).toContain('<script type="module" src="/assets/purchase-form.js"></script>');
     expect(page.html).not.toContain('Para comprar, entre ou crie uma conta.');
     expect(page.html).not.toContain('Só participantes compram ingressos.');
   });
