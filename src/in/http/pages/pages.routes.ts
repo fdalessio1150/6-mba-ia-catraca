@@ -7,6 +7,7 @@ import type { FastifyInstance, RouteOptions } from 'fastify';
 import type { AuthenticateSessionUseCase } from '@/app/accounts/authenticate-session.usecase.js';
 import { restrictToRole } from '@/in/http/pages/area.js';
 import { errorStatus, sendFailurePage, sendNotFoundPage } from '@/in/http/pages/error-page.js';
+import { refuseForeignForms } from '@/in/http/pages/origin.js';
 import { readSessionToken } from '@/in/http/pages/session-cookie.js';
 import type { Viewer } from '@/in/http/pages/viewer.js';
 
@@ -34,6 +35,8 @@ export function registerPages(
   routes: PageRoutes,
 ): void {
   void server.register(async (pages) => {
+    // The first hook of the scope, before the cookie is even read.
+    refuseForeignForms(pages);
     await pages.register(fastifyView, {
       engine: { ejs },
       root: fileURLToPath(new URL('../views', import.meta.url)),

@@ -1,4 +1,5 @@
 import { randomUUID } from 'node:crypto';
+import { maxHeaderSize } from 'node:http';
 import Fastify, { type FastifyInstance, type FastifyReply, type FastifyRequest, LogController } from 'fastify';
 import type { HttpConfig } from '@/in/http/http.config.js';
 import { sendNotFoundPage } from '@/in/http/pages/error-page.js';
@@ -14,10 +15,12 @@ export function createServer(
     logController: new LogController({ requestIdLogLabel: 'requestId' }),
     genReqId: () => randomUUID(),
     handlerTimeout: config.handlerTimeoutMs,
-    // An address that Fastify refuses before the routes, malformed or with a parameter too long. No hook runs.
-    frameworkErrors: (error, request, reply) => {
+    // Node refuses a longer address, so that no parameter is too long for the hooks of an area to decide first.
+    routerOptions: { maxParamLength: maxHeaderSize },
+    // A malformed address, which Fastify refuses before the routes. No hook runs.
+    frameworkErrors: (_error, request, reply) => {
       returnRequestId(request, reply);
-      sendNotFoundPage(reply, error.code === 'FST_ERR_BAD_URL' ? 400 : 404);
+      sendNotFoundPage(reply, 400);
     },
   });
 

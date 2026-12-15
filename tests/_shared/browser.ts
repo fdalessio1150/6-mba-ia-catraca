@@ -1,5 +1,8 @@
 import { webUrl } from './stack.js';
 
+/** What a real browser sends by itself with a form: see `submit`. */
+export type FormSignals = Readonly<{ referer?: string; origin?: string; 'sec-fetch-site'?: string }>;
+
 export type Page = Readonly<{
   status: number;
   /** Where the redirect leads, as in the header. */
@@ -16,10 +19,16 @@ export class Browser {
     return this.#request(path, {});
   }
 
-  /** `referer` is the address of the page of the form, which a real browser sends by itself. */
-  submit(path: string, fields: Readonly<Record<string, string>> = {}, referer?: string): Promise<Page> {
-    const headers = referer === undefined ? {} : { referer };
-    return this.#request(path, { method: 'POST', body: new URLSearchParams(fields), headers });
+  /**
+   * `referer` is the address of the page of the form, `origin` the start of it, and `sec-fetch-site` how it relates to
+   * this one, which a real browser sends by itself.
+   */
+  submit(
+    path: string,
+    fields: Readonly<Record<string, string>> | URLSearchParams = {},
+    headers: FormSignals = {},
+  ): Promise<Page> {
+    return this.#request(path, { method: 'POST', body: new URLSearchParams(fields), headers: { ...headers } });
   }
 
   cookie(name: string): string | undefined {

@@ -13,8 +13,10 @@ describe('nome', () => {
   test.each([
     ['um caractere', 'A', true],
     ['100 caracteres', 'a'.repeat(100), true],
+    ['100 emojis, que são 200 unidades UTF-16', '😀'.repeat(100), true],
     ['acento e HTML', '<b>João</b>', true],
     ['101 caracteres', 'a'.repeat(101), false],
+    ['101 emojis', '😀'.repeat(101), false],
     ['vazio', '', false],
     ['só espaços', '   ', false],
     ['caractere nulo', 'A\0na', false],

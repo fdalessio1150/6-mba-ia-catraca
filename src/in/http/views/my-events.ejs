@@ -1,2 +1,16 @@
+<% if (notice) { %><p class="notice" role="status"><%= notice %></p><% } %>
 <h1>Meus eventos</h1>
-<p>Em breve, os seus eventos aparecem aqui.</p>
+<p><a class="button primary" href="/organizer/events/new">Criar evento</a></p>
+<% if (events.length === 0) { %>
+<p>Você ainda não criou nenhum evento.</p>
+<% } else { %>
+<ul class="cards">
+  <% for (const event of events) { %>
+  <li>
+    <h2><a href="<%= event.path %>"><%= event.name %></a></h2>
+    <p><span class="status"><%= event.status %></span></p>
+    <p><%= event.startsAt %> · <%= event.venue %></p>
+  </li>
+  <% } %>
+</ul>
+<% } %>

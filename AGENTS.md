@@ -61,6 +61,7 @@ As dependências apontam para `app`. Detalhes e nomes dos arquivos: `docs/sdd/ar
 |---|---|
 | `src/app/<contexto>/` | Regras, casos de uso e portas, sem HTTP, framework ou SQL |
 | `src/in/` | Entradas (`http/`, `worker/`): convertem o pedido, chamam o caso de uso e convertem a resposta |
+| `src/in/http/browser/` | Scripts de tela, servidos em `/assets/`, com `tsconfig.json` próprio. A conta, sem nada do navegador, fica em `masks/`, com teste unitário |
 | `src/out/` | Saídas (`postgres/`, `gateway/`): implementam as portas |
 | `src/main.ts`, `src/migrate.ts` | Os únicos que montam as peças, por construtor |
 | `src/env.ts` | O único que lê `process.env` |

@@ -7,6 +7,7 @@ import type { Viewer } from '@/in/http/pages/viewer.js';
 
 const notFoundMessage = 'Página não encontrada.';
 const failureMessage = 'Não foi possível concluir. Tente de novo.';
+const foreignOriginMessage = 'Envio recusado: o formulário não veio de uma página da Catraca.';
 const wrongRoleMessages: Readonly<Record<Role, string>> = {
   organizer: 'Esta área é só para organizadores.',
   participant: 'Esta área é só para participantes.',
@@ -41,11 +42,21 @@ export function sendWrongRolePage(reply: FastifyReply, role: Role): FastifyReply
   return sendErrorPage(reply, 403, wrongRoleMessages[role]);
 }
 
-export function sendFailurePage(reply: FastifyReply, status: number): void {
-  sendErrorPage(reply, status, failureMessage);
+/** Sent before the session is read, so the header has only the name of the product. */
+export function sendForeignOriginPage(reply: FastifyReply): FastifyReply {
+  return sendErrorPage(reply, 403, foreignOriginMessage);
 }
 
-const statusByCategory: Readonly<Record<ErrorCategory, number>> = { conflict: 422, 'rule-violated': 422 };
+/** `status` comes from `errorStatus`. */
+export function sendFailurePage(reply: FastifyReply, status: number): void {
+  sendErrorPage(reply, status, status === 404 ? notFoundMessage : failureMessage);
+}
+
+const statusByCategory: Readonly<Record<ErrorCategory, number>> = {
+  conflict: 422,
+  'not-found': 404,
+  'rule-violated': 422,
+};
 
 /** Besides what a use case refuses, only an error of Fastify itself, such as a body too large, is not a 500. */
 export function errorStatus(error: unknown): number {

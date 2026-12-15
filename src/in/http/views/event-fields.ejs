@@ -1,0 +1,39 @@
+<%# locked: the saved start and venue of a published event, which are shown and not sent. -%>
+<% const firstInvalid = Object.keys(errors)[0]; -%>
+  <div class="field">
+    <label for="name">Nome</label>
+    <input id="name" name="name" required value="<%= typed.name %>"<% if (errors.name) { %> aria-invalid="true" aria-describedby="name-error"<% } %><% if (firstInvalid === 'name') { %> autofocus<% } %>>
+    <% if (errors.name) { %><p class="error" id="name-error"><%= errors.name %></p><% } %>
+  </div>
+<% if (locked) { -%>
+  <dl>
+    <dt>Data e hora de início</dt>
+    <dd><%= locked.startsAt %></dd>
+    <dt>Local</dt>
+    <dd><%= locked.venue %></dd>
+  </dl>
+  <% if (errors.startAndVenue) { %><p class="error" role="alert"><%= errors.startAndVenue %></p><% } else { %><p class="hint">Para mudar a data ou o local, cancele este evento e crie outro.</p><% } %>
+<% } else { -%>
+  <div class="field">
+    <label for="startsAt">Data e hora de início</label>
+    <input id="startsAt" name="startsAt" type="datetime-local" required value="<%= typed.startsAt %>" aria-describedby="startsAt-hint<% if (errors.startsAt) { %> startsAt-error<% } %>"<% if (errors.startsAt) { %> aria-invalid="true"<% } %><% if (firstInvalid === 'startsAt') { %> autofocus<% } %>>
+    <p class="hint" id="startsAt-hint">No horário de Brasília.</p>
+    <% if (errors.startsAt) { %><p class="error" id="startsAt-error"><%= errors.startsAt %></p><% } %>
+  </div>
+  <div class="field">
+    <label for="venue">Local</label>
+    <input id="venue" name="venue" required value="<%= typed.venue %>"<% if (errors.venue) { %> aria-invalid="true" aria-describedby="venue-error"<% } %><% if (firstInvalid === 'venue') { %> autofocus<% } %>>
+    <% if (errors.venue) { %><p class="error" id="venue-error"><%= errors.venue %></p><% } %>
+  </div>
+<% } -%>
+  <div class="field">
+    <label for="capacity">Lotação</label>
+    <input id="capacity" name="capacity" inputmode="numeric" autocomplete="off" required value="<%= typed.capacity %>"<% if (errors.capacity) { %> aria-invalid="true" aria-describedby="capacity-error"<% } %><% if (firstInvalid === 'capacity') { %> autofocus<% } %>>
+    <% if (errors.capacity) { %><p class="error" id="capacity-error"><%= errors.capacity %></p><% } %>
+  </div>
+  <div class="field">
+    <label for="price">Preço do ingresso (R$)</label>
+    <input id="price" name="price" inputmode="decimal" autocomplete="off" required value="<%= typed.price %>" aria-describedby="price-hint"<% if (errors.price) { %> aria-invalid="true"<% } %><% if (firstInvalid === 'price') { %> autofocus<% } %>>
+    <% if (errors.price) { %><p class="error" id="price-hint"><%= errors.price %></p><% } else { %><p class="hint" id="price-hint">Exemplo: 10,50.</p><% } %>
+  </div>
+  <script type="module" src="/assets/price-field.js"></script>

@@ -1,0 +1,6 @@
+<p><a href="/organizer/events">Voltar a Meus eventos</a></p>
+<h1>Criar evento</h1>
+<form method="post" action="/organizer/events">
+<%- include('event-fields.ejs', { locked: null }) %>
+  <button class="primary" type="submit">Criar evento</button>
+</form>

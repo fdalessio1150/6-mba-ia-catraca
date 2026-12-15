@@ -1,6 +1,6 @@
 {
   "$schema": "https://unpkg.com/knip@6/schema.json",
-  "entry": ["src/main.ts", "src/migrate.ts", "scripts/gates{,-run,-down}.mjs"],
+  "entry": ["src/main.ts", "src/migrate.ts", "src/in/http/browser/*.ts", "scripts/gates{,-run,-down}.mjs"],
   "project": ["src/**/*.ts", "tests/**/*.ts", "scripts/**/*.mjs"],
   "vitest": {
     "entry": ["src/**/*.spec.ts", "tests/**/*.spec.ts"]
