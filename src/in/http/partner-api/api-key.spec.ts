@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { isPartnerApiAddress, isPartnerKey } from '@/in/http/partner-api/api-key.js';
+import { isApiAddress, isPartnerKey } from '@/in/http/partner-api/api-key.js';
 
 test.each([
   ['a chave', 'segredo', true],
@@ -14,15 +14,22 @@ test.each([
 });
 
 test.each([
+  ['/api', true],
+  ['/api/', true],
+  ['/api?x=1', true],
+  ['/api/outro/a/b', true],
+  ['/api/%zz', true],
   ['/api/partner', true],
   ['/api/partner/', true],
   ['/api/partner/%zz', true],
   ['/api/partner/events?x=%zz', true],
   ['/api/partner?x=1', true],
-  ['/api/partnerx', false],
-  ['/api/partne', false],
+  ['/api/partnerx', true],
+  ['/apix', false],
+  ['/apix/partner/events', false],
   ['/outra/api/partner/x', false],
   ['/API/partner/x', false],
+  ['/API', false],
 ])('o endereço %s é da API: %s', (url, expected) => {
-  expect(isPartnerApiAddress(url)).toBe(expected);
+  expect(isApiAddress(url)).toBe(expected);
 });

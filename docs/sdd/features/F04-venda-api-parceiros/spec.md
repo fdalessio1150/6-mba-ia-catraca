@@ -36,9 +36,10 @@
 - A18: A mesma compra enviada duas vezes cria dois ingressos (proteção fora de escopo, PRD).
 - A19: O README ganha a chave de parceiro em "Credenciais" (PRD A6).
 - A20: Cobrança de um evento que começou depois da compra continua sendo aplicada: o worker trava o evento pelo id (`lockForPayment`), sem a regra "à venda" (RN-05).
-- A21: Pedido com a chave para um endereço fora das três rotas recebe 404 `not_found` com qualquer corpo. O Fastify lê o corpo antes do tratador de 404, e o erro de corpo inválido iria para o tratador de erros. Por isso o tratador da API confere `request.is404` antes de traduzir o erro de corpo em 422.
+- A21: Pedido com a chave para um endereço sob `/api` fora das três rotas (inclusive `/api`, `/api/outro` e o id vazio de `/api/partner/tickets/`) recebe 404 `{"error":"not_found"}` com qualquer corpo, e sem a chave, 401: tudo o que é da API responde JSON, e só a tela tem a página de "não encontrado". `/API/...` com maiúsculas não é da API (o Fastify distingue maiúsculas) e segue a página. O Fastify lê o corpo antes do tratador de 404, e o erro de corpo inválido iria para o tratador de erros. Por isso o tratador da API confere `request.is404` antes de traduzir o erro de corpo em 422.
 - A22: O teste da arquitetura que percorre os `errors.ts` passa a conferir também a API. A API tem uma tabela com todas as classes de erro: cada uma tem o seu código do contrato ou, de forma explícita, `internal_error`. É o caso de `ContentionError` (A5) e dos erros que não chegam à API, como os da edição. Assim, uma classe nova sem tradução reprova o teste nas duas pontas, sem lista de exceções.
 - A23: Sobra uma janela da ordem de milissegundos: se o prazo estoura com o `commit` já enviado ao banco, a compra fica gravada, e a resposta é de erro. Fechá-la exigiria que a resposta do prazo esperasse o banco confirmar e trocasse o 500 por 202, ligando o tratador de erros à transação. O custo não compensa, porque o prazo só estoura com as esperas do banco somando mais de 15 s, e o `commit` leva milissegundos.
+- A24: Achados da avaliação aceitos como estão: `a@example` (domínio sem ponto) é e-mail mal formado, 422; `0000000000000000` tem 16 dígitos e vale, e o gateway o recusa pelo final (rascunho, "Qualquer outro final"); campo a mais e `Content-Type` que não é JSON seguem A3.
 
 ## Contexto
 - **Cobre:** RN-05; CA-17, CA-18, CA-19, CA-20, CA-21, CA-22, CA-23, CA-35, CX-01, CX-04, CX-05; R02, R03 (com vagas ocupadas), R05, R06, R07, R08, R09; RNF-02; PRD A9, A10, A26, A28; J3.4a; a mensagem de disputa pela trava (arquitetura, "Erros"; spec da F03, A18).
@@ -144,8 +145,9 @@
 | M28 | Mudança de preço | Publicado | Com ingressos | Grava | A listagem mostra o preço novo; os ingressos já criados mantêm o preço deles |
 | M29 | Editar, publicar ou excluir com a trava do evento presa além de 5 s | Do dono | — | Desfaz | 503, "Muita gente comprando este evento agora. Tente de novo em instantes." |
 | **Outros** | | | | | |
-| M30 | Endereço em `/api/partner/` fora das três rotas, inclusive método errado e endereço mal formado, com qualquer corpo (A21) | — | — | Nada | Sem chave, 401; com chave, 404 `{"error":"not_found"}` |
+| M30 | Endereço em `/api/partner/` fora das três rotas, inclusive método errado, id vazio de `/api/partner/tickets/` e endereço mal formado, com qualquer corpo (A21) | — | — | Nada | Sem chave, 401; com chave, 404 `{"error":"not_found"}` |
 | M31 | `gates` num clone limpo | — | — | Roda também os testes da F04 | Sai 0 |
+| M32 | Endereço sob `/api` fora de `/api/partner/` (`/api`, `/api/outro`), com qualquer corpo (A21) | — | — | Nada | Sem chave, 401; com chave, 404 `{"error":"not_found"}`, nunca a página HTML |
 
 A matriz passa do sinal de ~15 linhas, e mesmo assim a feature não se divide: a compra grava a cobrança na mesma transação do ingresso (D5), e sem o gateway CA-19 a CA-22 não se provam. As linhas são muitas porque juntam quatro operações (listar, comprar, consultar e responder o pagamento) e a edição com vagas ocupadas.
 
@@ -172,11 +174,11 @@ Cada linha é um caso de teste. Só os gates provam M22, M24, M14 e as rodadas r
   - `lockForPayment(id)` trava pelo id, sem dono, e só o caso de uso do worker o chama. O nome diz para que serve, para a área do organizador continuar sem busca só pelo id (spec da F03, "Posse").
 - **Vagas ocupadas:** `occupiedSeats(eventIds)` devolve as ocupadas de cada evento numa consulta só, e é o único SQL de R05. A compra e a edição o chamam com o evento travado; a listagem, sem trava, porque só informa.
 - **Gateway simulado:** `out/gateway/payment.simulated.ts` implementa `PaymentGateway.decide(cardNumber, now)` e devolve `{ approved, respondAt }`. Ele recebe pelo construtor o fator e o sorteio (`random`), para o teste unitário conferir os extremos da tabela sem esperar. O cartão não sai dele (arquitetura, A9).
-- **API:** `in/http/partner-api/`, um plugin com prefixo `/api/partner`, sem `fastify-plugin`, registrado fora do escopo das páginas.
+- **API:** `in/http/partner-api/`, um plugin com prefixo `/api/partner`, sem `fastify-plugin`, registrado fora do escopo das páginas. O hook da chave e o 404 em JSON valem para todo o prefixo `/api` (A21), e o plugin das rotas fica dentro dele.
   - O hook da chave (A2).
   - O próprio `setNotFoundHandler` (M30) e um `setErrorHandler` que traduz por classe: `EventNotAvailableError` → 404 `event_not_available`; `SoldOutError` → 409 `sold_out`; `TicketNotFoundError` → 404 `ticket_not_found`; erro de corpo do Fastify (`FST_ERR_CTP_*`) → 422; qualquer outro → 500 `internal_error`, registrado como erro.
   - Os modelos (`purchase-ticket.model.ts` e os das respostas) e os três handlers.
-- **Endereço mal formado:** o `frameworkErrors` do `createServer` passa a olhar o caminho. Em `/api/partner/`, confere a chave e responde como M30; no resto, segue a página de 400 (spec da F02, A22).
+- **Endereço mal formado:** o `frameworkErrors` do `createServer` passa a olhar o caminho. Em `/api`, confere a chave e responde como M30 e M32; no resto, segue a página de 400 (spec da F02, A22).
 - **Worker:** `in/worker/payment-worker.ts`, com `start()` e `stop()`, montado no `main.ts`. O `stop()` entra no desligamento antes do `server.close()` (A12). A configuração fica em `in/worker/worker.config.ts`.
 - **Configuração:** `env.ts` ganha `PARTNER_API_KEY`, `PAYMENT_DELAY_FACTOR` (número maior que zero) e `PAYMENT_WORKER_INTERVAL_MS`. O `compose.yaml` fixa `catraca-parceiro-local`, `1` e `500`, e o `compose.gates.yaml` troca o fator para `0.1`. O `main.ts` aplica o fator ao intervalo, com o piso de 50 ms (arquitetura, A8).
 - **Página de gestão:** o handler da edição passa a importar o caso de uso de `app/sales/` e trata `CapacityBelowOccupiedError` como erro do campo da lotação. Os testes HTTP da F03 continuam sem mudança.
@@ -197,7 +199,7 @@ Cada linha é um caso de teste. Só os gates provam M22, M24, M14 e as rodadas r
 | `GET /api/partner/events` | Parceiro com a chave | 200 (M2 a M5); 401 |
 | `POST /api/partner/events/{eventId}/purchases` | Parceiro com a chave | 202, 422, 404, 409 (M6 a M13); 401; 500 |
 | `GET /api/partner/tickets/{ticketId}` | Parceiro com a chave | 200, 404 (M15, M16); 401 |
-| Outro endereço em `/api/partner/` | — | M30 |
+| Outro endereço sob `/api` | — | M30, M32 |
 | `POST /organizer/events/{id}` | Organizador dono (spec da F03) | Mais M25 a M29 |
 
 - Corpo da compra: `{"buyerEmail": "...", "cardNumber": "..."}`; as respostas, como no rascunho ("API de parceiros").

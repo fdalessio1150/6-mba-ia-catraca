@@ -9,7 +9,7 @@ import type { PurchaseTicketHandler } from '@/in/http/partner-api/purchase-ticke
 /** The answer for an address that is none of the three routes. */
 const notFound = { error: 'not_found' } as const;
 
-/** A malformed address under `/api/partner`, which Fastify refuses before any hook: the same key and codes as the scope. */
+/** A malformed address under `/api`, which Fastify refuses before any hook: the same key and codes as the scope. */
 export function sendPartnerApiMalformedAddress(
   request: FastifyRequest,
   reply: FastifyReply,
@@ -29,7 +29,10 @@ export type PartnerApiHandlers = Readonly<{
   getTicket: GetTicketHandler;
 }>;
 
-/** The scope of the API: encapsulated, so that its hooks and its error handler do not reach the pages. */
+/**
+ * The scope of the API: encapsulated, so that its hooks and its error handler do not reach the pages. The key and the 404
+ * in JSON are for all of `/api` (A21 of the spec of F04); the three routes are under `/api/partner`.
+ */
 export function registerPartnerApi(
   server: FastifyInstance,
   config: PartnerApiConfig,
@@ -61,11 +64,20 @@ export function registerPartnerApi(
         return reply.code(status).send({ error: code });
       });
 
-      api.get('/events', handlers.listEvents.handle);
-      api.post('/events/:eventId/purchases', handlers.purchaseTicket.handle);
-      api.get('/tickets/:ticketId', handlers.getTicket.handle);
+      void api.register(
+        (partner, _partnerOptions, partnerDone) => {
+          partner.get('/events', handlers.listEvents.handle);
+          partner.post('/events/:eventId/purchases', handlers.purchaseTicket.handle);
+          // An empty id is no ticket and no id: the address has no route (C28), though the router matches it.
+          partner.get<{ Params: { ticketId: string } }>('/tickets/:ticketId', (request, reply) =>
+            request.params.ticketId === '' ? reply.callNotFound() : handlers.getTicket.handle(request),
+          );
+          partnerDone();
+        },
+        { prefix: '/partner' },
+      );
       done();
     },
-    { prefix: '/api/partner' },
+    { prefix: '/api' },
   );
 }

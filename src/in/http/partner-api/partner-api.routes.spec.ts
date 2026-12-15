@@ -50,6 +50,13 @@ test.each([
   ['GET', '/api/partner/%zz'],
   ['GET', '/api/partner/tickets/%zz'],
   ['GET', '/api/partner'],
+  ['GET', '/api/partner/tickets/'],
+  ['GET', '/api'],
+  ['GET', '/api/'],
+  ['GET', '/api/outro'],
+  ['GET', '/api/outro/a/b'],
+  ['POST', '/api/outro'],
+  ['GET', '/api/%zz'],
 ])('%s %s: 401 sem a chave, 404 not_found com ela (M30)', async (method, url) => {
   const server = listening();
 
@@ -63,12 +70,22 @@ test.each([
   await server.close();
 });
 
+test.each(['/API', '/API/partner/events', '/apix'])('%s não é da API: segue a resposta das páginas (A21)', async (url) => {
+  const server = listening();
+
+  const response = await server.inject({ method: 'GET', url, headers: { 'x-api-key': 'chave' } });
+
+  expect(response.statusCode).toBe(404);
+  expect(response.json()).not.toEqual({ error: 'not_found' });
+  await server.close();
+});
+
 test('endereço fora das três rotas com o corpo quebrado: 404, e não 422 (A21)', async () => {
   const server = listening();
 
   const response = await server.inject({
     method: 'POST',
-    url: '/api/partner/nada',
+    url: '/api/outro',
     headers: { 'x-api-key': 'chave', 'content-type': 'application/json' },
     payload: '{"buyerEmail":',
   });

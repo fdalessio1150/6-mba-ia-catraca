@@ -18,8 +18,8 @@ export function hasPartnerKey(headers: Readonly<Record<string, unknown>>, expect
   return isPartnerKey(typeof sent === 'string' ? sent : undefined, expected);
 }
 
-/** `/api/partner` and what is under it, in the raw address, which may be malformed. */
-export function isPartnerApiAddress(url: string): boolean {
+/** `/api` and what is under it, in the raw address, which may be malformed. Fastify tells `/API` apart, so it is not (A21). */
+export function isApiAddress(url: string): boolean {
   const path = url.split('?', 1)[0];
-  return path === '/api/partner' || path?.startsWith('/api/partner/') === true;
+  return path === '/api' || path?.startsWith('/api/') === true;
 }

@@ -58,8 +58,7 @@ esperar() { T0=${4-$(agora)} node -e 'const [id, want, lim] = process.argv.slice
 
 ## Gates
 
-- **Gates do projeto** — `npm run gates` — sai com 0; a saída mostra arquivos de teste de `tests/feature/partner-api/`, um teste com `CA-35` no nome e nenhum teste falho.
-- **matriz:** M31
+- **Gates do projeto** — `npm run gates` — sai com 0; a saída mostra arquivos de teste de `tests/feature/partner-api/`, um teste com `CA-35` no nome e nenhum teste falho (matriz: M31).
 
 ## Itens
 
@@ -293,6 +292,22 @@ esperar() { T0=${4-$(agora)} node -e 'const [id, want, lim] = process.argv.slice
   - com a chave, as quatro respostas são `{"error":"not_found"}` com 404
 - **matriz:** M30
 
+#### `C28` — id vazio na consulta do ingresso
+- **dado:** o produto no ar
+- **quando:** `curl -s -w '\n%{http_code}\n' "$API/api/partner/tickets/"; api GET /api/partner/tickets/`
+- **então:**
+  - sem a chave, a resposta é `{"error":"unauthorized"}` com 401
+  - com a chave, a resposta é `{"error":"not_found"}` com 404
+- **matriz:** M30
+
+#### `C29` — endereço sob `/api` fora de `/api/partner/`
+- **dado:** o produto no ar
+- **quando:** `for e in /api /api/ /api/outro /api/outro/a/b; do curl -s -w '\n%{http_code}\n' "$API$e"; api GET "$e"; done; api POST /api/outro '{}'`
+- **então:**
+  - sem a chave, as quatro respostas são `{"error":"unauthorized"}` com 401
+  - com a chave, as cinco respostas são `{"error":"not_found"}` com 404, em JSON, nenhuma página HTML
+- **matriz:** M32
+
 ## Mapeamento
 
 | Critério | Itens |
@@ -310,5 +325,5 @@ esperar() { T0=${4-$(agora)} node -e 'const [id, want, lim] = process.argv.slice
 | CX-05 | C21, C22, C23 |
 | PRD A9, listagem vazia | C03 |
 | RN-05 | C05 |
-| Spec, regra "Endereço fora das três rotas" | C25 |
+| Spec, regra "Endereço fora das três rotas" | C25, C28, C29 |
 | R03, preço novo | C24 |
