@@ -1,6 +1,6 @@
 # F04 — Venda pela API de parceiros
 
-**Status:** aprovado
+**Status:** implementado
 > **Pronto quando:** nenhuma célula da matriz tem "?"; CA-17 a CA-23, CA-35, CX-01, CX-04 e CX-05 têm item no contrato, e cada item aponta uma linha da matriz; todo item de "Provê" e "Consome" diz a interface concreta; o contrato da feature está pronto; nenhuma pergunta bloqueante em aberto. O plano da F04 pode começar.
 
 ## Em aberto
@@ -40,6 +40,7 @@
 - A22: O teste da arquitetura que percorre os `errors.ts` passa a conferir também a API. A API tem uma tabela com todas as classes de erro: cada uma tem o seu código do contrato ou, de forma explícita, `internal_error`. É o caso de `ContentionError` (A5) e dos erros que não chegam à API, como os da edição. Assim, uma classe nova sem tradução reprova o teste nas duas pontas, sem lista de exceções.
 - A23: Sobra uma janela da ordem de milissegundos: se o prazo estoura com o `commit` já enviado ao banco, a compra fica gravada, e a resposta é de erro. Fechá-la exigiria que a resposta do prazo esperasse o banco confirmar e trocasse o 500 por 202, ligando o tratador de erros à transação. O custo não compensa, porque o prazo só estoura com as esperas do banco somando mais de 15 s, e o `commit` leva milissegundos.
 - A24: Achados da avaliação aceitos como estão: `a@example` (domínio sem ponto) é e-mail mal formado, 422; `0000000000000000` tem 16 dígitos e vale, e o gateway o recusa pelo final (rascunho, "Qualquer outro final"); campo a mais e `Content-Type` que não é JSON seguem A3.
+- A25: Um pedido com o cabeçalho `X-Api-Key` repetido recebe 401, mesmo que as duas cópias tragam a chave certa: o Node junta as cópias num valor só, que não é a chave. O rascunho não trata esse caso, e recusar um cabeçalho de autenticação ambíguo é mais seguro do que escolher uma das cópias.
 
 ## Contexto
 - **Cobre:** RN-05; CA-17, CA-18, CA-19, CA-20, CA-21, CA-22, CA-23, CA-35, CX-01, CX-04, CX-05; R02, R03 (com vagas ocupadas), R05, R06, R07, R08, R09; RNF-02; PRD A9, A10, A26, A28; J3.4a; a mensagem de disputa pela trava (arquitetura, "Erros"; spec da F03, A18).
