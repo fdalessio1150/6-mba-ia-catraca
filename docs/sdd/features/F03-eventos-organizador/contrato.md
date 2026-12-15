@@ -236,7 +236,7 @@ publicado() { local g; g=$(rascunho "$@"); enviar a "$g/publication" >/dev/null;
 
 #### `C21` — excluir e publicar ao mesmo tempo
 - **dado:** o produto no ar
-- **quando:** `for i in $(seq 10); do G=$(rascunho "$(nome Corrida)"); enviar a "$G/deletion" >"$W/1.txt" & enviar a "$G/publication" >"$W/2.txt" & wait; echo "$(tail -qn1 "$W/1.txt" "$W/2.txt" | cut -c1-3 | xargs) $(abrir a "$G" | tail -n1)"; done`
+- **quando:** `for i in $(seq 10); do G=$(rascunho "$(nome Corrida)"); enviar a "$G/deletion" >"$W/1.txt" & enviar a "$G/publication" >"$W/2.txt" & wait; echo "$(tail -qn1 "$W/1.txt" "$W/2.txt" | cut -c1-3 | xargs) $(abrir a "$G" | tail -n1 | xargs)"; done`
 - **então:**
   - cada linha é `303 404 404` (excluiu primeiro) ou `422 303 200` (publicou primeiro)
 - **matriz:** M25
@@ -285,6 +285,16 @@ publicado() { local g; g=$(rascunho "$@"); enviar a "$g/publication" >/dev/null;
   - `entrar a2 "$EMAIL_A" "$SENHA_A" "$G"` dá `303 http://localhost:8081$G`
 - **matriz:** M18
 
+#### `C29` — formulário enviado de outra origem
+- **dado:** `N=$(nome Origem); G=$(rascunho "$N"); : > "$W/o.cookies"`
+- **quando:** `for o in http://evil.example http://localhost:3000 null; do curl -s -w "$FIM" -X POST -b "$W/a.cookies" -H "Origin: $o" "$WEB$G/publication"; curl -s -w "$FIM" -c "$W/o.cookies" -H "Origin: $o" --data-urlencode "email=$EMAIL_A" --data-urlencode "password=$SENHA_A" "$WEB/login"; done; curl -s -w "$FIM" -X POST -b "$W/a.cookies" -H "Origin: $WEB" "$WEB$G/publication"`
+- **então:**
+  - os seis primeiros dão 403, com "Envio recusado: o formulário não veio de uma página da Catraca."
+  - o último dá `303 http://localhost:8081$G?notice=published`
+  - `abrir o /organizer/events` dá 303 para `/login?next=` com o endereço pedido
+  - `abrir a "$G"` mostra o nome e "Publicado"
+- **matriz:** M27
+
 ### Ambiente
 
 #### `C27` — o evento sobrevive a derrubar e subir
@@ -310,3 +320,4 @@ publicado() { local g; g=$(rascunho "$@"); enviar a "$g/publication" >/dev/null;
 | CA-38 | C19, C20, C21 |
 | CX-01 | Gates, C27 |
 | CX-02 | C25, C26 |
+| Arquitetura A6, origem do envio (spec A27) | C29 |

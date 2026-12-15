@@ -37,10 +37,11 @@
 - A21: O mesmo evento salvo em duas abas: vale a última gravação, com todos os campos dela, inclusive o preço. Cada evento tem um organizador só.
 - A22: Clique duplo em "Criar evento" cria dois rascunhos. Rascunho não aparece para ninguém além do dono, e o que sobra se exclui (A24).
 - A17: Os dados iniciais continuam sem eventos: o rascunho pede só as contas.
+- A27: A conferência da origem do envio (arquitetura A6) entra nesta feature, porque foi a avaliação dela que achou a falta (contraprova de `avaliacoes/2026-12-14-215950-8049c4d.md`). Ela vale para todos os formulários das páginas, inclusive os da F02 (entrar, criar conta, sair). A spec da F02, já implementada, não muda, e os testes dela, que não mandam `Origin`, continuam valendo.
 - A18: O status `cancelled` e as recusas dele entram com a F07, por migração própria. A mensagem de disputa pela trava (arquitetura, "Erros") entra com a F04: sem compras, ninguém disputa a linha do evento.
 
 ## Contexto
-- **Cobre:** CA-11, CA-12, CA-13, CA-14, CA-15, CA-16, CA-37, CA-38, CX-01, CX-02; R01, R02, R03 (sem vendas), R04, R13; RN-03, RN-04. De CA-15, a página com endereço próprio, a edição e a publicação; check-in, cancelamento e painel têm critério na F06 (CA-28), na F07 (CA-29) e na F08 (CA-31). R03 com vagas ocupadas é da F04 (CX-05).
+- **Cobre:** CA-11, CA-12, CA-13, CA-14, CA-15, CA-16, CA-37, CA-38, CX-01, CX-02; R01, R02, R03 (sem vendas), R04, R13; RN-03, RN-04; a origem do envio (arquitetura A6, A27). De CA-15, a página com endereço próprio, a edição e a publicação; check-in, cancelamento e painel têm critério na F06 (CA-28), na F07 (CA-29) e na F08 (CA-31). R03 com vagas ocupadas é da F04 (CX-05).
 - **Provê:**
   - evento publicado → tabela `events` com `status = 'published'`, e o tipo `Event` de `app/events/event.ts` → F04, F05, F07
   - edição de evento → `UpdateEventUseCase` (`app/events/`), o único caminho que muda os campos de um evento; a F04 o move para `app/sales/` e completa com as vagas ocupadas (arquitetura, "Dependência entre contextos"), e a trava do evento do dono, `lockOwned` → F04, F07
@@ -127,6 +128,7 @@
 | M16 | Os mesmos endereços, com id que não existe, com caractere nulo ou com mais de 100 caracteres | — | Nada | 404, igual a M15 |
 | M17 | Os mesmos endereços, a lista e o de criar, sendo participante | Existe | Nada | 403 da área (F02-M13), sem nenhum dado do evento |
 | M18 | Os mesmos, sendo visitante | Existe | Nada | 303 para a entrada (F02-M11, F02-M12); depois de entrar como dono, a gestão do evento |
+| M27 | Qualquer envio de formulário das páginas (os desta feature, entrar, criar conta e sair), com `Origin` de outro host, inclusive outra porta do mesmo, `null` ou mal formado | Qualquer um | Nada | 403, "Envio recusado: o formulário não veio de uma página da Catraca.", com ou sem sessão; sem `Origin`, ou com o do próprio host, segue como nas outras linhas (A27) |
 | **Páginas** | | | | |
 | M19 | Nome ou local com HTML | — | Grava como veio | Aparece como texto na lista, na gestão e no formulário |
 | **Harness** | | | | |
@@ -146,6 +148,7 @@ Cada linha é um caso de teste. Só os gates provam M5 e M9, que aceitam a repet
 - **R01 num lugar só:** o modelo de `in/` converte o texto (reais em centavos, data de Brasília em instante) e aplica a regra de `app`, para mostrar todos os erros juntos (A6). O caso de uso confere a data de novo, porque ela pode ter passado entre uma coisa e outra.
 - **Posse (R13):** `findOwned` e `lockOwned` recebem o id do evento e o do organizador e filtram pelos dois no SQL. Não há método que busque evento de organizador só pelo id, para ninguém esquecer a conferência. O id que não tem o formato de A15 nem chega ao banco: o PostgreSQL recusa o caractere nulo, e o pedido viraria 500.
 - **Trava:** editar, publicar e excluir travam a linha do evento (D4), para a publicação decidir com a data que está valendo e a F04 já encontrar a edição travando.
+- **Origem do envio (M27):** um hook `onRequest` registrado na raiz do servidor, antes dos plugins das áreas, para todo POST que não seja da API de parceiros: compara `new URL(origin).host` com o `Host` do pedido; `URL` que lança (inclusive `null`) também é recusa. Assim, o visitante com origem alheia recebe o 403, e não o 303 para a entrada.
 - **Erros:** categoria nova `not-found` em `ErrorCategory`, que nas páginas dá o 404 de "Página não encontrada.".
 - **Endereço longo:** o Fastify recusa parâmetro com mais de 100 caracteres antes de qualquer hook, o que daria 404 também ao visitante e ao participante. O limite sobe acima do tamanho que um endereço pode ter, para a área decidir primeiro (M16 a M18).
 - **Exibição:** data, hora e dinheiro num arquivo só de `in/http/pages/`, que a F05 e a F08 reutilizam.
@@ -169,6 +172,7 @@ Cada linha é um caso de teste. Só os gates provam M5 e M9, que aceitam a repet
 
 - Excluir vai a `/deletion` e publicar a `/publication`, e não a verbos HTTP, porque formulário só envia GET e POST (arquitetura, "Interface").
 - Fora `/assets/`, todas só para organizador; as de evento, só para o dono dele (M15 a M18).
+- Todo POST das páginas, desta feature e da F02, recusa a origem alheia antes de tudo (M27).
 - Campos de criar e editar: `name`, `startsAt` (`2027-01-31T21:00`), `venue`, `capacity`, `price` (A19). Ao editar, também `intent`, que com `publish` leva à confirmação; qualquer outro valor só salva.
 
 ### Dados
