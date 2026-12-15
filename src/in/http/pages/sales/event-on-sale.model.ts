@@ -10,7 +10,7 @@ export const notOnSaleMessage = 'Este evento não está à venda.';
 const withId = z.object({ id: z.string() });
 
 /** The public page of an event, where it is bought. */
-function eventOnSalePath(id: string): string {
+export function eventOnSalePath(id: string): string {
   return `/events/${id}`;
 }
 

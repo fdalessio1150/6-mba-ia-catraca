@@ -15,4 +15,15 @@ export interface TicketRepository {
    * had already left `from` (A20 of the architecture).
    */
   changeStatus(id: string, from: TicketStatus, to: TicketStatus): Promise<boolean>;
+  /**
+   * The tickets bought by the account, whatever their status: the most recent first, and then by id (A12 of the spec of
+   * F05). Not the ones of the API with the same e-mail, which belong to no account (A14).
+   */
+  listByAccount(accountId: string): Promise<readonly TicketOfAccount[]>;
 }
+
+/** A ticket with what "Meus ingressos" shows of its event, read together with it. */
+export type TicketOfAccount = Readonly<{
+  ticket: Ticket;
+  event: Readonly<{ id: string; name: string; startsAt: Date }>;
+}>;

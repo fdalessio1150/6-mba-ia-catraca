@@ -13,6 +13,7 @@ import { GetTicketUseCase } from '@/app/sales/get-ticket.usecase.js';
 import { PurchaseTicketUseCase } from '@/app/sales/purchase-ticket.usecase.js';
 import { ListEventsOnSaleUseCase } from '@/app/sales/list-events-on-sale.usecase.js';
 import { GetEventOnSaleUseCase } from '@/app/sales/get-event-on-sale.usecase.js';
+import { ListMyTicketsUseCase } from '@/app/sales/list-my-tickets.usecase.js';
 import { CheckHealthUseCase } from '@/app/health/check-health.usecase.js';
 import { describeError } from '@/describe-error.js';
 import { readEnv } from '@/env.js';
@@ -113,7 +114,8 @@ const paymentWorker = new PaymentWorker(
 const listEventsHandler = new ListEventsHandler(listEventsOnSale);
 const purchaseTicketHandler = new PurchaseTicketHandler(purchaseTicket);
 const getTicketHandler = new GetTicketHandler(getTicket);
-const myTicketsHandler = new MyTicketsHandler();
+const listMyTickets = new ListMyTicketsUseCase(tickets);
+const myTicketsHandler = new MyTicketsHandler(listMyTickets);
 const showcaseHandler = new ShowcaseHandler(listEventsOnSale);
 const getEventOnSale = new GetEventOnSaleUseCase(events, tickets);
 const showEventHandler = new ShowEventHandler(getEventOnSale);
