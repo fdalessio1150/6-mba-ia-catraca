@@ -28,7 +28,7 @@
 | T03 | Comprar: `purchase-ticket.model.ts` com a regra `cardNumber` de `app/sales/`, `purchase-ticket.handler.ts` na área do participante, recusas na ordem de A6 (cartão inválido com a página e o campo vazio; `EventNotAvailableError` 404; `SoldOutError` 422 com "Ingressos esgotados"), `PurchaseTicketUseCase` com `buyer: { accountId }` e `requestDeadline`, log de A11, 303 para `/my-tickets?ticket=`; `tests/_shared/showcase.ts` para a F07 e a F08 | M10, M11, M12, M13, M14, M15 | C10, C15, C17, C18 | T02 | feita |
 | T04 | Meus ingressos: `listByAccount` com o `join` em `events` e a ordem de A12, migração do índice (A5 deste plano), `ListMyTicketsUseCase`, `my-tickets.handler.ts` e `my-tickets.ejs` com evento (link), data, rótulo de `ticket-status.ts`, código, aviso do pendente (A4 da spec), lista vazia e destaque de `?ticket=` (A10); pagamento visto na página (pendente pelo final lento, spec "Testes") | M19, M20, M21, M22, M23, M24 | C11, C12, C13, C14, C16, C20, C21 | T03 | feita |
 | T05 | Script da compra: `browser/masks/card-mask.ts`, função pura com teste unitário (A8), e `browser/purchase-form.ts`, com a máscara no campo e o botão desabilitado com "Processando…" (A9), servidos em `/assets/` e incluídos na página do participante | M5 (o script) | C05 | T02 | feita |
-| T06 | Disputa: rajada mista vitrine × API em 5 rodadas (spec, "Testes"), o mesmo envio duas vezes com 2 vagas, e a trava do evento presa por `holdEventLock` dando 503 sem ingresso | M16, M17, M18 | C19 | T03 | a fazer |
+| T06 | Disputa: rajada mista vitrine × API em 5 rodadas (spec, "Testes"), o mesmo envio duas vezes com 2 vagas, e a trava do evento presa por `holdEventLock` dando 503 sem ingresso | M16, M17, M18 | C19 | T03 | feita |
 
 ## Notas
 
@@ -47,3 +47,4 @@
 - A corrida do log da F04 foi corrigida em `fix/F04-teste-log-worker`, mesclada na branch.
 - O script da compra está no `event.ejs`, só no ramo do participante (também na recusa do cartão). `card-mask.ts` tem `maskCard` e `insertIntoCard`: o colado com espaço entra pelo script no `beforeinput`, porque o `maxlength="16"` cortaria antes da máscara.
 - `tests/feature/assets.spec.ts` confere cada script de `/assets/` com `expectPublicScript(caminho, imports)`: script novo ganha uma linha ali.
+- A disputa da vitrine está em `tests/feature/showcase/contention.spec.ts`. A chave estrangeira de `tickets.event_id` também espera a trava do evento: comprar sem `lockOnSale` só reprova a rajada (M16); o 503 (M18) depende da tradução de `55P03` em `transaction-context.ts`.
