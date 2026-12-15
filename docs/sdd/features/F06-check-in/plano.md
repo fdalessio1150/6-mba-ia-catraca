@@ -27,7 +27,7 @@
 | T02 | Recusas na página: `check-in.model.ts` com as mensagens de R10; o 422 com a página de gestão, a mensagem, a linha "Código:" e o campo com o que foi digitado (A3, A4 da spec); testes de já utilizado, pendente pelo final lento, recusado, inexistente e de outro evento, do mesmo organizador e de outro | M2, M4, M5, M6, M7 | C03, C04, C05, C06, C11, C12 | T01 | feita |
 | T03 | Código como digitado: minúsculas e espaços nas pontas, formato recusado sem consultar o ingresso, HTML escapado, caractere de controle sem 500 (A6, A7 da spec); envio direto a um rascunho com a seção só com o resultado (M11) | M8, M9, M11 | C07, C08 | T02 | feita |
 | T04 | Acesso: outro organizador 404 sem dado do evento, participante 403, visitante para a entrada, origem alheia 403, ingresso sem check-in em todos (A8 da spec) | M12, M13, M14 | C13, C14, C15, C16 | T01 | feita |
-| T05 | Disputa: 10 rodadas de 5 envios simultâneos, exatamente um "Entrada liberada" por rodada; a trava do evento presa por `holdEventLock` dando 503 sem check-in (A9, A10 da spec) | M3, M17 | C09 | T02 | a fazer |
+| T05 | Disputa: 10 rodadas de 5 envios simultâneos, exatamente um "Entrada liberada" por rodada; a trava do evento presa por `holdEventLock` dando 503 sem check-in (A9, A10 da spec) | M3, M17 | C09 | T02 | feita |
 
 ## Notas
 
@@ -39,3 +39,4 @@
 - Para rodar só os testes HTTP sem os gates inteiros: um script fora do repositório chama `startStack(gatesStack({ port, dbPort }))` de `scripts/lib.mjs`, e o Vitest roda com `GATES_PORT` e `GATES_DB_PORT`; `stopStack(gatesStack(), { wipeData: true })` derruba.
 - O EJS escapa `"` como `&#34;`; o teste de HTML confere o escapado na linha "Código:" (já em maiúsculas) e no `value` (como digitado).
 - Todo endereço novo de um evento entra em `addressesOf` de `tests/feature/events/access.spec.ts` (404 de outro organizador e de id inexistente, 403, entrada); o `GET …/check-ins` só redireciona depois de `ownedEvent`.
+- Os testes de disputa (M3, M17) ficam em `tests/feature/check-in/contention.spec.ts`; com `findOwned` no lugar de `lockOwned` no caso de uso, os dois falham (no M3, os envios que perdem a corrida dão 500 do `markCheckedIn` sem linha).
