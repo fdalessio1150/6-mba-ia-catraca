@@ -1,10 +1,11 @@
 import { setTimeout as sleep } from 'node:timers/promises';
 import { describe, expect, test } from 'vitest';
-import { logInOrganizer } from '../../_shared/accounts.js';
-import type { Browser, Page } from '../../_shared/browser.js';
+import { logInOrganizer, signUpParticipant } from '../../_shared/accounts.js';
+import { Browser, type Page } from '../../_shared/browser.js';
 import { createTestPool } from '../../_shared/database.js';
 import { createEvent, publishEvent, startingIn, type TestEvent } from '../../_shared/events.js';
 import { callApi, purchaseOk, ticketStatusOf, waitForStatus } from '../../_shared/partner-api.js';
+import { webUrl } from '../../_shared/stack.js';
 
 const allowed = 'Entrada liberada';
 const started = 'O evento já começou e não pode mais ser editado.';
@@ -406,5 +407,118 @@ describe('envio direto a um rascunho (M11, A1)', () => {
     }
     expect(await checkedInOf(elsewhere.ticketId)).toBe(false);
     expect(checkInSection(await browser.open(draft.path))).toBe('');
+  });
+});
+
+describe('acesso (M12, M13, M14, A8)', () => {
+  const eventData = { name: 'Porta alheia', venue: 'Bar alheio', price: '123,45' };
+  const refusedOrigin = 'Envio recusado: o formulário não veio de uma página da Catraca.';
+
+  /** A published event of an organizer of its own, with a confirmed ticket that nobody has checked in. */
+  async function guardedTicket(): Promise<Readonly<{ owner: Browser; event: TestEvent; ticketId: string; code: string }>> {
+    const { browser: owner } = await logInOrganizer();
+    const event = await createEvent(owner, eventData);
+    await publishEvent(owner, event);
+    return { owner, event, ...(await confirmedTicket(event.id)) };
+  }
+
+  function expectNoEventData({ html }: Page, code: string): void {
+    for (const text of [...Object.values(eventData), code]) {
+      expect(html).not.toContain(text);
+    }
+  }
+
+  /** Nothing changed in the ticket, and the owner still lets it in. */
+  async function expectUntouched(owner: Browser, event: TestEvent, ticketId: string, code: string): Promise<void> {
+    expect(await checkedInAtOf(ticketId)).toBeNull();
+    expect(await checkedInOf(ticketId)).toBe(false);
+    expect((await checkIn(owner, event, code)).location).toBe(`${event.path}?checked-in=${ticketId}`);
+  }
+
+  test('outro organizador: 404, a mesma página do evento que não existe, com qualquer código, mesmo um válido dele', async () => {
+    const { owner, event, ticketId, code } = await guardedTicket();
+    const { browser } = await logInOrganizer();
+    const ownEvent = await publishedEvent(browser);
+    const own = await confirmedTicket(ownEvent.id);
+    const missing = await browser.open('/organizer/events/evt_naoexiste0000000');
+
+    for (const typed of [code, code.toLowerCase(), own.code, 'ZZZZZZZZ', '']) {
+      const page = await browser.submit(`${event.path}/check-ins`, { code: typed }, { referer: `${webUrl()}${event.path}` });
+
+      expect(page.status, typed).toBe(404);
+      expect(page.html, typed).toContain('Página não encontrada.');
+      expect(page.html, typed).toBe(missing.html);
+      expectNoEventData(page, code);
+    }
+    expect(await checkedInAtOf(own.ticketId)).toBeNull();
+    await expectUntouched(owner, event, ticketId, code);
+  });
+
+  test.each([
+    ['que não existe', 'evt_naoexiste0000000'],
+    ['sem o formato', 'evt_x'],
+    ['com caractere nulo', '%00'],
+    ['com mais de 100 caracteres', 'x'.repeat(150)],
+  ])('id %s: 404, com o código válido de um evento do próprio organizador', async (_case, id) => {
+    const { owner, event, ticketId, code } = await guardedTicket();
+
+    const page = await owner.submit(`/organizer/events/${id}/check-ins`, { code });
+
+    expect(page.status).toBe(404);
+    expect(page.html).toContain('Página não encontrada.');
+    expectNoEventData(page, code);
+    await expectUntouched(owner, event, ticketId, code);
+  });
+
+  test('participante: 403 da área, sem dado do evento', async () => {
+    const { owner, event, ticketId, code } = await guardedTicket();
+    const { browser } = await signUpParticipant();
+
+    const page = await browser.submit(`${event.path}/check-ins`, { code }, { referer: `${webUrl()}${event.path}` });
+
+    expect(page.status).toBe(403);
+    expect(page.html).toContain('Esta área é só para organizadores.');
+    expectNoEventData(page, code);
+    await expectUntouched(owner, event, ticketId, code);
+  });
+
+  test('visitante, ou sessão que não vale: 303 para a entrada, que volta à página do formulário (Referer)', async () => {
+    const { owner, event, ticketId, code } = await guardedTicket();
+    const stale = new Browser();
+    stale.setCookie('catraca_session', 'sessao-que-nao-existe');
+
+    for (const browser of [new Browser(), stale]) {
+      const fromPage = await browser.submit(`${event.path}/check-ins`, { code }, { referer: `${webUrl()}${event.path}` });
+      const withoutReferer = await browser.submit(`${event.path}/check-ins`, { code });
+
+      expect(fromPage.status).toBe(303);
+      expect(fromPage.location).toBe(`/login?next=${encodeURIComponent(event.path)}`);
+      expect(withoutReferer.status).toBe(303);
+      expect(withoutReferer.location).toBe('/login');
+      for (const page of [fromPage, withoutReferer]) {
+        expectNoEventData(page, code);
+      }
+    }
+    await expectUntouched(owner, event, ticketId, code);
+  });
+
+  test('envio de outro site: 403 da origem para qualquer um, antes da sessão, do papel e do evento', async () => {
+    const { owner, event, ticketId, code } = await guardedTicket();
+    const browsers = {
+      dono: owner,
+      'outro organizador': (await logInOrganizer()).browser,
+      participante: (await signUpParticipant()).browser,
+      visitante: new Browser(),
+    };
+
+    for (const [who, browser] of Object.entries(browsers)) {
+      const page = await browser.submit(`${event.path}/check-ins`, { code }, { origin: 'http://outro.example' });
+
+      expect(page.status, who).toBe(403);
+      expect(page.html, who).toContain(refusedOrigin);
+      expect(page.html, who).not.toContain(allowed);
+      expectNoEventData(page, code);
+    }
+    await expectUntouched(owner, event, ticketId, code);
   });
 });
