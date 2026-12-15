@@ -109,6 +109,16 @@ publicado() { local g; g=$(rascunho "$@"); enviar a "$g/publication" >/dev/null;
   - `abrir a /organizer/events` mostra `$N` e não mostra `$M`
 - **matriz:** M30
 
+#### `C35` — nome ou local só com caracteres invisíveis
+- **dado:** `N=$(nome Invisivel); M=$(nome ComInvisivel); Z=$(node -p '"\u200b\u2060"')`
+- **quando:** `enviar a /organizer/events "name=$Z" startsAt=2099-01-31T21:00 venue=Sala capacity=10 price=10; enviar a /organizer/events "name=$N" startsAt=2099-01-31T21:00 "venue=$Z" capacity=10 price=10; enviar a /organizer/events "name=$Z$M" startsAt=2099-01-31T21:00 venue=Sala capacity=10 price=10`
+- **então:**
+  - o primeiro dá 422, com "Informe o nome do evento."
+  - o segundo dá 422, com "Informe o local do evento."
+  - o terceiro dá 303 para `http://localhost:8081/organizer/events/evt_…?notice=created`
+  - `abrir a /organizer/events` mostra `$M` e não mostra `$N`
+- **matriz:** M32
+
 #### `C28` — texto longo demais, data que não existe e campo repetido
 - **dado:** `N=$(nome Forma); X=$(node -p '"x".repeat(201)')`
 - **quando:** `enviar a /organizer/events "name=${X:0:101}" startsAt=2099-01-31T21:00 venue=Sala capacity=10 price=10; enviar a /organizer/events "name=$N" startsAt=2099-01-31T21:00 "venue=$X" capacity=10 price=10; enviar a /organizer/events "name=$N" startsAt=2099-02-31T21:00 venue=Sala capacity=10 price=10; enviar a /organizer/events "name=$N" "name=$N" startsAt=2099-01-31T21:00 venue=Sala capacity=10 price=10`
@@ -355,7 +365,7 @@ publicado() { local g; g=$(rascunho "$@"); enviar a "$g/publication" >/dev/null;
 | Critério | Itens |
 |---|---|
 | CA-11 | C01, C02, C03, C07, C08, C33 |
-| CA-12 | C03, C04, C05, C06, C10, C28, C33 |
+| CA-12 | C03, C04, C05, C06, C10, C28, C33, C35 |
 | CA-13 | C11, C12, C13, C14, C15, C34 |
 | CA-14 | C16 |
 | CA-15 (endereço próprio, edição e publicação; o check-in é de CA-28, o cancelamento, de CA-29, e o painel, de CA-31) | C01, C09, C11, C12 |
