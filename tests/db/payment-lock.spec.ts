@@ -35,7 +35,8 @@ async function insertEvent(organizerId: string): Promise<string> {
   return id;
 }
 
-async function insertPendingTicketWithDueCharge(eventId: string): Promise<string> {
+/** `respondAt` is an SQL expression: the charge is due when it is in the past. */
+async function insertPendingTicketWithDueCharge(eventId: string, respondAt = "now() - interval '1 second'"): Promise<string> {
   const id = `tkt_${randomUUID().replaceAll('-', '').slice(0, 16)}`;
   const code = Array.from({ length: 8 }, () => alphabet[randomInt(alphabet.length)]).join('');
   await pool.query(
@@ -43,9 +44,7 @@ async function insertPendingTicketWithDueCharge(eventId: string): Promise<string
      values ($1, $2, $3, 'pending', 1000, 'probe@example.com')`,
     [id, eventId, code],
   );
-  await pool.query("insert into charges (ticket_id, approved, respond_at) values ($1, true, now() - interval '1 second')", [
-    id,
-  ]);
+  await pool.query(`insert into charges (ticket_id, approved, respond_at) values ($1, true, ${respondAt})`, [id]);
   return id;
 }
 
@@ -70,8 +69,9 @@ async function sweep(): Promise<string[]> {
 test('uma cobrança que outro worker está aplicando não é esperada nem pega: a varredura segue com as outras (M24)', async () => {
   const { id: organizerId } = await logInOrganizer();
   const eventId = await insertEvent(organizerId);
+  // `held` is not due yet: the worker of the app, sweeping all the time, must not apply it before the other worker holds it.
   const [held, free] = [
-    await insertPendingTicketWithDueCharge(eventId),
+    await insertPendingTicketWithDueCharge(eventId, "now() + interval '1 hour'"),
     await insertPendingTicketWithDueCharge(eventId),
   ];
   // Another worker (the one of another pod, or the one of the app) in the middle of applying `held`.
@@ -79,7 +79,8 @@ test('uma cobrança que outro worker está aplicando não é esperada nem pega: 
   await other.connect();
   try {
     await other.query('begin');
-    await other.query('select ticket_id from charges where ticket_id = $1 for update', [held]);
+    // Holds the row and makes it due, but only inside this transaction: it ends by rollback.
+    await other.query("update charges set respond_at = now() - interval '1 second' where ticket_id = $1", [held]);
 
     const started = Date.now();
     const applied = await sweep();
@@ -98,7 +99,8 @@ test('uma cobrança que outro worker está aplicando não é esperada nem pega: 
     await other.end();
   }
 
-  // The lock was released without applying: the next sweep, or the worker of the app, applies it.
+  // The lock was released without applying, and the charge is due now: the next sweep, or the worker of the app, applies it.
+  await pool.query("update charges set respond_at = now() - interval '1 second' where ticket_id = $1", [held]);
   for (let attempt = 0; attempt < 100 && (await statusOf(held)) === 'pending'; attempt++) {
     await sweep();
     await sleep(25);

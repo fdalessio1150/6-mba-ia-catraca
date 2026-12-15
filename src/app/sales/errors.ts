@@ -26,3 +26,15 @@ export class TicketNotFoundError extends AppError {
     super('The ticket does not exist');
   }
 }
+
+/**
+ * The new capacity of an event is below the seats already taken (R03). `occupied` is the number of the pending and
+ * confirmed tickets, which the page tells the organizer.
+ */
+export class CapacityBelowOccupiedError extends AppError {
+  readonly category = 'rule-violated';
+
+  constructor(readonly occupied: number) {
+    super(`The capacity is below the ${occupied} seats taken`);
+  }
+}

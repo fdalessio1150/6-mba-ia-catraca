@@ -2,9 +2,11 @@ import type { FastifyReply, FastifyRequest } from 'fastify';
 import { EventStartedError, StartAndVenueLockedError, StartInPastError } from '@/app/events/errors.js';
 import { closedForEditing } from '@/app/events/event.js';
 import type { GetEventUseCase } from '@/app/events/get-event.usecase.js';
-import type { UpdateEventUseCase } from '@/app/events/update-event.usecase.js';
+import { CapacityBelowOccupiedError } from '@/app/sales/errors.js';
+import type { UpdateEventUseCase } from '@/app/sales/update-event.usecase.js';
 import { eventPath, readNotice } from '@/in/http/pages/events/event.model.js';
 import {
+  capacityBelowOccupied,
   eventFormView,
   readEditForm,
   savedEventFormView,
@@ -45,11 +47,12 @@ export class ManageEventHandler {
       if (
         error instanceof StartInPastError ||
         error instanceof EventStartedError ||
-        error instanceof StartAndVenueLockedError
+        error instanceof StartAndVenueLockedError ||
+        error instanceof CapacityBelowOccupiedError
       ) {
         // The event may have been published since it was read: the page shows it as it is now.
         const { event: current } = await this.getEvent.execute(input);
-        const errors = error instanceof StartAndVenueLockedError ? startAndVenueLocked : startInPast;
+        const errors = refusedFields(error);
         return sendManageEventPage(reply.code(422), current, eventFormView(request.body, errors));
       }
       throw error;
@@ -57,4 +60,11 @@ export class ManageEventHandler {
     const path = eventPath(event.id);
     return reply.redirect(wantsToPublish(request.body) ? `${path}/publication` : `${path}?notice=saved`, 303);
   };
+}
+
+function refusedFields(error: StartInPastError | EventStartedError | StartAndVenueLockedError | CapacityBelowOccupiedError) {
+  if (error instanceof CapacityBelowOccupiedError) {
+    return capacityBelowOccupied(error.occupied);
+  }
+  return error instanceof StartAndVenueLockedError ? startAndVenueLocked : startInPast;
 }

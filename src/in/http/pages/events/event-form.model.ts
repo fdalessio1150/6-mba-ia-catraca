@@ -50,6 +50,13 @@ export const startAndVenueLocked = {
   startAndVenue: 'Para mudar a data ou o local, cancele este evento e crie outro.',
 } as const satisfies FieldErrors;
 
+/** The refusal of a capacity below the seats taken: it is for the organizer to read, and so it says the number. */
+export function capacityBelowOccupied(occupied: number): FieldErrors {
+  return {
+    capacity: `A lotação não pode ser menor que ${formatWholeNumber(occupied)}: é o número de ingressos vendidos ou com pagamento em análise.`,
+  };
+}
+
 const brasiliaOffsetMs = -3 * 60 * 60 * 1000;
 
 const typedText = z.string().catch('');

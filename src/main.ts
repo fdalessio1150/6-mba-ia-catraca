@@ -7,7 +7,7 @@ import { DeleteEventUseCase } from '@/app/events/delete-event.usecase.js';
 import { GetEventUseCase } from '@/app/events/get-event.usecase.js';
 import { ListEventsUseCase } from '@/app/events/list-events.usecase.js';
 import { PublishEventUseCase } from '@/app/events/publish-event.usecase.js';
-import { UpdateEventUseCase } from '@/app/events/update-event.usecase.js';
+import { UpdateEventUseCase } from '@/app/sales/update-event.usecase.js';
 import { ApplyDuePaymentUseCase } from '@/app/sales/apply-due-payment.usecase.js';
 import { GetTicketUseCase } from '@/app/sales/get-ticket.usecase.js';
 import { PurchaseTicketUseCase } from '@/app/sales/purchase-ticket.usecase.js';
@@ -84,12 +84,10 @@ const events = new EventPgRepository(db);
 const listEvents = new ListEventsUseCase(events);
 const createEvent = new CreateEventUseCase(events);
 const getEvent = new GetEventUseCase(events);
-const updateEvent = new UpdateEventUseCase(events, unitOfWork);
 const publishEvent = new PublishEventUseCase(events, unitOfWork);
 const deleteEvent = new DeleteEventUseCase(events, unitOfWork);
 const myEventsHandler = new MyEventsHandler(listEvents);
 const createEventHandler = new CreateEventHandler(createEvent);
-const manageEventHandler = new ManageEventHandler(getEvent, updateEvent);
 const publishEventHandler = new PublishEventHandler(getEvent, publishEvent);
 const deleteEventHandler = new DeleteEventHandler(getEvent, deleteEvent);
 
@@ -100,6 +98,9 @@ const paymentGateway = new PaymentSimulatedGateway({ delayFactor: env.PAYMENT_DE
 const listEventsOnSale = new ListEventsOnSaleUseCase(events, tickets);
 const purchaseTicket = new PurchaseTicketUseCase(events, tickets, charges, paymentGateway, unitOfWork);
 const getTicket = new GetTicketUseCase(tickets);
+// The edit of an event counts the seats taken (R03), so it belongs to Sales.
+const updateEvent = new UpdateEventUseCase(events, tickets, unitOfWork);
+const manageEventHandler = new ManageEventHandler(getEvent, updateEvent);
 const applyDuePayment = new ApplyDuePaymentUseCase(events, tickets, charges, unitOfWork);
 const paymentWorker = new PaymentWorker(
   applyDuePayment,

@@ -6,8 +6,10 @@ import {
   StartInPastError,
 } from '@/app/events/errors.js';
 import { createDraft, type Event, publishEvent } from '@/app/events/event.js';
-import { UpdateEventUseCase } from '@/app/events/update-event.usecase.js';
+import { CapacityBelowOccupiedError } from '@/app/sales/errors.js';
+import { UpdateEventUseCase } from '@/app/sales/update-event.usecase.js';
 import { EventInMemoryRepository } from '../../../tests/_shared/fakes/events/event.in-memory.js';
+import { TicketInMemoryRepository } from '../../../tests/_shared/fakes/sales/ticket.in-memory.js';
 import { InMemoryUnitOfWork } from '../../../tests/_shared/fakes/shared/unit-of-work.in-memory.js';
 
 const event = createDraft(
@@ -29,10 +31,12 @@ const fields = {
   priceCents: 15_000,
 };
 
-async function setUp(saved: Event = event) {
+/** `occupied` are the seats taken in the event: the rule of the count is SQL, proved by the HTTP tests. */
+async function setUp(saved: Event = event, occupied = 0) {
   const events = new EventInMemoryRepository();
   await events.save(saved);
-  return { events, updateEvent: new UpdateEventUseCase(events, new InMemoryUnitOfWork()) };
+  const tickets = new TicketInMemoryRepository(new Map(occupied === 0 ? [] : [[saved.id, occupied]]));
+  return { events, tickets, updateEvent: new UpdateEventUseCase(events, tickets, new InMemoryUnitOfWork()) };
 }
 
 test('grava os campos novos no evento do dono; o status não muda', async () => {
@@ -94,5 +98,49 @@ describe('publicado, inclusive depois da leitura do formulário', () => {
     ).rejects.toThrow(EventStartedError);
 
     expect(events.saved).toEqual([started]);
+  });
+});
+
+describe('com vagas ocupadas (R03, A14 da spec da F04)', () => {
+  const published = publishEvent(event, new Date());
+  const kept = { ...fields, startsAt: event.startsAt, venue: event.venue };
+
+  test('lotação menor que as ocupadas: recusa, com o número das ocupadas, e nada muda', async () => {
+    const { events, updateEvent } = await setUp(published, 2);
+
+    const refused = updateEvent.execute({ id: event.id, organizerId: 'usr_1', ...kept, capacity: 1 });
+
+    await expect(refused).rejects.toThrow(CapacityBelowOccupiedError);
+    await expect(refused).rejects.toMatchObject({ occupied: 2 });
+    expect(events.saved).toEqual([published]);
+  });
+
+  test.each([2, 3])('lotação %i, igual ou maior que as 2 ocupadas: grava', async (capacity) => {
+    const { events, updateEvent } = await setUp(published, 2);
+
+    await updateEvent.execute({ id: event.id, organizerId: 'usr_1', ...kept, capacity });
+
+    expect(events.saved).toEqual([{ ...published, ...kept, capacity }]);
+  });
+
+  test('conta as vagas do evento travado, uma vez, e só depois de o evento ser do dono', async () => {
+    const { tickets, updateEvent } = await setUp(published, 2);
+
+    await expect(updateEvent.execute({ id: event.id, organizerId: 'usr_2', ...kept, capacity: 1 })).rejects.toThrow(
+      EventNotFoundError,
+    );
+    expect(tickets.queries).toEqual([]);
+
+    await updateEvent.execute({ id: event.id, organizerId: 'usr_1', ...kept, capacity: 2 });
+    expect(tickets.queries).toEqual([[event.id]]);
+  });
+
+  test('as recusas do evento e dos campos vêm antes: outro local com lotação baixa é a recusa do local', async () => {
+    const { events, updateEvent } = await setUp(published, 2);
+
+    await expect(updateEvent.execute({ id: event.id, organizerId: 'usr_1', ...fields, capacity: 1 })).rejects.toThrow(
+      StartAndVenueLockedError,
+    );
+    expect(events.saved).toEqual([published]);
   });
 });
