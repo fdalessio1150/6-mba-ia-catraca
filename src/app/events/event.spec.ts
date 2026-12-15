@@ -1,6 +1,16 @@
 import { describe, expect, test } from 'vitest';
 import { StartInPastError } from '@/app/events/errors.js';
-import { capacity, createDraft, editEvent, eventId, eventName, priceCents, startsInFuture, venue } from '@/app/events/event.js';
+import {
+  capacity,
+  createDraft,
+  editEvent,
+  eventId,
+  eventName,
+  priceCents,
+  publishEvent,
+  startsInFuture,
+  venue,
+} from '@/app/events/event.js';
 
 describe('nome e local', () => {
   test.each([
@@ -85,5 +95,17 @@ describe('editar', () => {
     const later = new Date(data.startsAt.getTime() + 1);
 
     expect(editEvent(event, fields, later)).toEqual({ ...event, ...fields });
+  });
+});
+
+describe('publicar', () => {
+  const event = createDraft(data, now);
+
+  test('o rascunho vira publicado, com os mesmos campos', () => {
+    expect(publishEvent(event, now)).toEqual({ ...event, status: 'published' });
+  });
+
+  test('a data salva precisa estar no futuro', () => {
+    expect(() => publishEvent(event, data.startsAt)).toThrow(StartInPastError);
   });
 });

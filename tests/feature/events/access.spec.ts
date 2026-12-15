@@ -11,6 +11,8 @@ function addressesOf(event: string): readonly Address[] {
     { method: 'GET', path: event },
     { method: 'POST', path: event, fields: { ...eventFields, name: 'Invadido' } },
     { method: 'POST', path: event, fields: { name: '' } },
+    { method: 'GET', path: `${event}/publication` },
+    { method: 'POST', path: `${event}/publication` },
   ];
 }
 

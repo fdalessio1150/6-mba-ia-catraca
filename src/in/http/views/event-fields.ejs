@@ -1,9 +1,19 @@
+<%# locked: the saved start and venue of a published event, which are shown and not sent. -%>
 <% const firstInvalid = Object.keys(errors)[0]; -%>
   <div class="field">
     <label for="name">Nome</label>
     <input id="name" name="name" maxlength="100" required value="<%= typed.name %>"<% if (errors.name) { %> aria-invalid="true" aria-describedby="name-error"<% } %><% if (firstInvalid === 'name') { %> autofocus<% } %>>
     <% if (errors.name) { %><p class="error" id="name-error"><%= errors.name %></p><% } %>
   </div>
+<% if (locked) { -%>
+  <dl>
+    <dt>Data e hora de início</dt>
+    <dd><%= locked.startsAt %></dd>
+    <dt>Local</dt>
+    <dd><%= locked.venue %></dd>
+  </dl>
+  <p class="hint">Para mudar a data ou o local, cancele este evento e crie outro.</p>
+<% } else { -%>
   <div class="field">
     <label for="startsAt">Data e hora de início</label>
     <input id="startsAt" name="startsAt" type="datetime-local" required value="<%= typed.startsAt %>" aria-describedby="startsAt-hint<% if (errors.startsAt) { %> startsAt-error<% } %>"<% if (errors.startsAt) { %> aria-invalid="true"<% } %><% if (firstInvalid === 'startsAt') { %> autofocus<% } %>>
@@ -15,6 +25,7 @@
     <input id="venue" name="venue" maxlength="200" required value="<%= typed.venue %>"<% if (errors.venue) { %> aria-invalid="true" aria-describedby="venue-error"<% } %><% if (firstInvalid === 'venue') { %> autofocus<% } %>>
     <% if (errors.venue) { %><p class="error" id="venue-error"><%= errors.venue %></p><% } %>
   </div>
+<% } -%>
   <div class="field">
     <label for="capacity">Lotação</label>
     <input id="capacity" name="capacity" inputmode="numeric" autocomplete="off" required value="<%= typed.capacity %>"<% if (errors.capacity) { %> aria-invalid="true" aria-describedby="capacity-error"<% } %><% if (firstInvalid === 'capacity') { %> autofocus<% } %>>

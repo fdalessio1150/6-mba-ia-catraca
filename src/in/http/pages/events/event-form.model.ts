@@ -1,5 +1,13 @@
 import { z } from 'zod';
-import { capacity, eventName, type EventFields, priceCents, startsInFuture, venue } from '@/app/events/event.js';
+import {
+  capacity,
+  type Event,
+  eventName,
+  type EventFields,
+  priceCents,
+  startsInFuture,
+  venue,
+} from '@/app/events/event.js';
 import { formatAmount, formatWholeNumber } from '@/in/http/pages/format.js';
 
 /** A dot only separates thousands: "1.000" and "1000", but neither "10.00" nor "0.100". */
@@ -84,14 +92,33 @@ export function eventFormView(body: unknown = {}, errors: FieldErrors = {}) {
 }
 
 /** The data of event-fields.ejs when the edit form opens, in a text the form reads back to the same values. */
-export function savedEventFormView(event: EventFields) {
-  return eventFormView({
-    name: event.name,
-    startsAt: typedStart(event.startsAt),
-    venue: event.venue,
-    capacity: formatWholeNumber(event.capacity),
-    price: formatAmount(event.priceCents),
-  });
+export function savedEventFormView(event: EventFields, errors: FieldErrors = {}) {
+  return eventFormView(
+    {
+      name: event.name,
+      startsAt: typedStart(event.startsAt),
+      venue: event.venue,
+      capacity: formatWholeNumber(event.capacity),
+      price: formatAmount(event.priceCents),
+    },
+    errors,
+  );
+}
+
+/** The form of a published event shows its start and venue as text, without sending them: those not sent are the saved ones. */
+export function withSavedStartAndVenue(body: unknown, event: Event): unknown {
+  if (event.status !== 'published') {
+    return body;
+  }
+  const { startsAt, venue: savedVenue } = savedEventFormView(event).typed;
+  return { startsAt, venue: savedVenue, ...(typeof body === 'object' ? body : {}) };
+}
+
+const withPublishIntent = z.object({ intent: z.literal('publish') });
+
+/** Whether the form was sent by "Publicar", which saves and leads to the confirmation. Any other value only saves. */
+export function wantsToPublish(body: unknown): boolean {
+  return withPublishIntent.safeParse(body).success;
 }
 
 /** "2099-01-31T21:00", in Brasília, with the seconds and their fraction only when the saved start has them. */

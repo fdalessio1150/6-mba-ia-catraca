@@ -54,3 +54,11 @@ export function editEvent(event: Event, fields: EventFields, now: Date): Event {
   }
   return { ...event, ...fields };
 }
+
+/** Publishing a draft whose start has passed is refused (R01). */
+export function publishEvent(event: Event, now: Date): Event {
+  if (!startsInFuture(event.startsAt, now)) {
+    throw new StartInPastError();
+  }
+  return { ...event, status: 'published' };
+}

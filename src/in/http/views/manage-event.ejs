@@ -14,6 +14,8 @@
 </dl>
 <h2>Editar evento</h2>
 <form method="post" action="<%= event.path %>">
-<%- include('event-fields.ejs') %>
+<%- include('event-fields.ejs', { locked: event.published ? event : null }) %>
+  <%# The first button is the one of the Enter key: it only saves. -%>
   <button class="primary" type="submit">Salvar alterações</button>
+  <% if (!event.published) { %><button type="submit" name="intent" value="publish">Publicar</button><% } %>
 </form>

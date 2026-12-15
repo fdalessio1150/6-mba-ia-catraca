@@ -9,6 +9,7 @@ const statusLabels: Readonly<Record<EventStatus, string>> = { draft: 'Rascunho',
 const notices = new Map([
   ['created', 'Evento criado em rascunho.'],
   ['saved', 'Alterações salvas.'],
+  ['published', 'Evento publicado.'],
 ]);
 
 const withNotice = z.object({ notice: z.string() });
@@ -33,6 +34,7 @@ export function eventView(event: Event) {
   return {
     path: eventPath(event.id),
     name: event.name,
+    published: event.status === 'published',
     status: statusLabels[event.status],
     startsAt: formatDateTime(event.startsAt),
     venue: event.venue,

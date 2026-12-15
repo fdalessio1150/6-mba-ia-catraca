@@ -1,8 +1,9 @@
 import { afterEach, beforeEach, expect, test } from 'vitest';
 import { captureLines, startStack, stopStack } from '../../scripts/lib.mjs';
-import { signUpParticipant, type TestAccount } from '../_shared/accounts.js';
+import { logInOrganizer, signUpParticipant, type TestAccount } from '../_shared/accounts.js';
 import { Browser } from '../_shared/browser.js';
 import { queryOnce } from '../_shared/database.js';
+import { createEvent } from '../_shared/events.js';
 import { runningStack, webUrl } from '../_shared/stack.js';
 
 const stack = runningStack();
@@ -57,6 +58,10 @@ test('derrubar e subir mantém os dados e não aplica migração', async () => {
   const accounts = await initialAccounts();
   expect(accounts).toHaveLength(3);
   const ana = await signUpParticipant({ name: 'Ana do reinício' });
+  const olga = await logInOrganizer();
+  const { path } = await createEvent(olga.browser, { name: 'Show do reinício' });
+  expect((await olga.browser.submit(`${path}/publication`)).status).toBe(303);
+  const before = { managed: await olga.browser.open(path), list: await olga.browser.open('/organizer/events') };
 
   await stopStack(stack);
   expect(await containers()).toEqual([]);
@@ -67,4 +72,11 @@ test('derrubar e subir mantém os dados e não aplica migração', async () => {
   expect(await queryOnce('select x from restart_probe')).toEqual([{ x: 42 }]);
   expect(await initialAccounts()).toEqual(accounts);
   await expectStillLogsIn(ana);
+  const managed = await olga.browser.open(path);
+  expect(managed.status).toBe(200);
+  expect(managed.html).toBe(before.managed.html);
+  for (const text of ['Show do reinício', 'Publicado', '31/01/2099 às 21:00', 'R$ 100,00']) {
+    expect(managed.html).toContain(text);
+  }
+  expect((await olga.browser.open('/organizer/events')).html).toBe(before.list.html);
 });
