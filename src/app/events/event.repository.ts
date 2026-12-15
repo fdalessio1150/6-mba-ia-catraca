@@ -18,4 +18,9 @@ export interface EventRepository {
    * of the rule. From the nearest start to the farthest, then by id.
    */
   listOnSale(): Promise<readonly Event[]>;
+  /**
+   * As `listOnSale` for one event, holding it until the open transaction ends: the purchase is the one that decides on
+   * it. An event that is not on sale, or does not exist, is `undefined`.
+   */
+  lockOnSale(id: string): Promise<Event | undefined>;
 }

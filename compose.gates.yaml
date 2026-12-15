@@ -1,6 +1,11 @@
 # Por cima do compose.yaml, só nos gates: o que o produto não tem.
 
 services:
+  app:
+    environment:
+      # Um décimo das demoras do gateway: os finais rápidos respondem em 0,2 a 0,4 s, e os lentos em 3 a 3,8 s.
+      PAYMENT_DELAY_FACTOR: 0.1
+
   db:
     ports:
       # Para os testes usarem o driver. O produto não expõe o banco.

@@ -69,6 +69,14 @@ export class EventPgRepository implements EventRepository {
     return rows.map(toEvent);
   }
 
+  async lockOnSale(id: string): Promise<Event | undefined> {
+    const { rows } = await this.db.query<EventRow>(
+      `select ${columns} from events where id = $1 and ${onSale} for update`,
+      [id],
+    );
+    return rows.map(toEvent)[0];
+  }
+
   async listOnSale(): Promise<readonly Event[]> {
     // "C": the order of the ids is the same in any database, whatever its locale.
     const { rows } = await this.db.query<EventRow>(

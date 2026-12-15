@@ -59,3 +59,29 @@ export async function listOnSale(): Promise<readonly ListedEvent[]> {
   }
   return body as ListedEvent[];
 }
+
+export type Purchase = Readonly<{ ticketId: string; code: string; status: string }>;
+
+/** A purchase through the API. `card` ends in 0001 by default, which the gateway approves. */
+export async function purchase(
+  eventId: string,
+  options: Readonly<{ card?: string; email?: string }> = {},
+): Promise<ApiResponse> {
+  return callApi('POST', `/api/partner/events/${eventId}/purchases`, {
+    body: { buyerEmail: options.email ?? 'cliente@example.com', cardNumber: options.card ?? '4000000000000001' },
+  });
+}
+
+/** A purchase that must answer 202. */
+export async function purchaseOk(eventId: string, options: Parameters<typeof purchase>[1] = {}): Promise<Purchase> {
+  const { status, body } = await purchase(eventId, options);
+  if (status !== 202) {
+    throw new Error(`The purchase did not answer 202: ${status} ${JSON.stringify(body)}`);
+  }
+  return body as Purchase;
+}
+
+/** The seats of an event in the listing, or `undefined` if it is not there. */
+export async function availableSeatsOf(eventId: string): Promise<number | undefined> {
+  return (await listOnSale()).find(({ id }) => id === eventId)?.availableSeats;
+}

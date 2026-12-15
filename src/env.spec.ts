@@ -5,6 +5,7 @@ const valid = {
   PORT: '3000',
   HTTP_HANDLER_TIMEOUT_MS: '15000',
   PARTNER_API_KEY: 'chave-de-teste',
+  PAYMENT_DELAY_FACTOR: '0.1',
   DATABASE_URL: 'postgres://catraca:segredo@db:5432/catraca',
   DB_CONNECTION_TIMEOUT_MS: '5000',
   DB_LOCK_TIMEOUT_MS: '5000',
@@ -15,6 +16,13 @@ const valid = {
 describe('readEnv', () => {
   test('converte os números', () => {
     expect(readEnv(valid)).toMatchObject({ PORT: 3000, DB_LOCK_TIMEOUT_MS: 5000 });
+  });
+
+  test('o fator da demora do gateway é um número maior que zero', () => {
+    expect(readEnv(valid).PAYMENT_DELAY_FACTOR).toBe(0.1);
+    for (const factor of ['0', '-1', 'abc', '']) {
+      expect(() => readEnv({ ...valid, PAYMENT_DELAY_FACTOR: factor })).toThrow('PAYMENT_DELAY_FACTOR');
+    }
   });
 
   test('variável ausente: o erro cita o nome', () => {

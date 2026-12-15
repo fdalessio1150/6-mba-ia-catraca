@@ -6,6 +6,7 @@ const envSchema = z.object({
   PORT: positiveInteger,
   HTTP_HANDLER_TIMEOUT_MS: positiveInteger,
   PARTNER_API_KEY: z.string().min(1),
+  PAYMENT_DELAY_FACTOR: z.coerce.number().positive(),
   DATABASE_URL: z.url({ protocol: /^postgres(ql)?$/ }),
   DB_CONNECTION_TIMEOUT_MS: positiveInteger,
   DB_LOCK_TIMEOUT_MS: positiveInteger,

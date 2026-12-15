@@ -1,0 +1,19 @@
+import { AppError } from '@/app/shared/errors.js';
+
+/** The event does not exist, is a draft, or is no longer on sale (R02). Nothing tells which. */
+export class EventNotAvailableError extends AppError {
+  readonly category = 'not-found';
+
+  constructor() {
+    super('The event is not on sale');
+  }
+}
+
+/** Every seat is taken by a pending or confirmed ticket (R07). */
+export class SoldOutError extends AppError {
+  readonly category = 'conflict';
+
+  constructor() {
+    super('The event has no seats left');
+  }
+}

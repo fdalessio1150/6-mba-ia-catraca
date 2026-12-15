@@ -1,11 +1,14 @@
 import type { FastifyInstance } from 'fastify';
 import { isPartnerKey } from '@/in/http/partner-api/api-key.js';
 import type { ListEventsHandler } from '@/in/http/partner-api/list-events.handler.js';
+import { translateApiError } from '@/in/http/partner-api/api-errors.js';
 import type { PartnerApiConfig } from '@/in/http/partner-api/partner-api.config.js';
+import type { PurchaseTicketHandler } from '@/in/http/partner-api/purchase-ticket.handler.js';
 
 /** What the handlers of the API receive from main.ts. */
 export type PartnerApiHandlers = Readonly<{
   listEvents: ListEventsHandler;
+  purchaseTicket: PurchaseTicketHandler;
 }>;
 
 /** The scope of the API: encapsulated, so that its hooks and its error handler do not reach the pages. */
@@ -27,11 +30,15 @@ export function registerPartnerApi(
 
       // The contract has a code for each refusal; any other failure is a 500, with the message left in the log only.
       api.setErrorHandler((error, request, reply) => {
-        request.log.error({ err: error }, 'partner api failed');
-        return reply.code(500).send({ error: 'internal_error' });
+        const { status, code } = translateApiError(error);
+        if (status === 500) {
+          request.log.error({ err: error }, 'partner api failed');
+        }
+        return reply.code(status).send({ error: code });
       });
 
       api.get('/events', handlers.listEvents.handle);
+      api.post('/events/:eventId/purchases', handlers.purchaseTicket.handle);
       done();
     },
     { prefix: '/api/partner' },
