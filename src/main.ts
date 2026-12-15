@@ -25,9 +25,9 @@ import { DeleteEventHandler } from '@/in/http/pages/events/delete-event.handler.
 import { ManageEventHandler } from '@/in/http/pages/events/manage-event.handler.js';
 import { MyEventsHandler } from '@/in/http/pages/events/my-events.handler.js';
 import { PublishEventHandler } from '@/in/http/pages/events/publish-event.handler.js';
-import { HomeHandler } from '@/in/http/pages/home/home.handler.js';
 import { registerPages } from '@/in/http/pages/pages.routes.js';
 import { MyTicketsHandler } from '@/in/http/pages/sales/my-tickets.handler.js';
+import { ShowcaseHandler } from '@/in/http/pages/sales/showcase.handler.js';
 import { GetTicketHandler } from '@/in/http/partner-api/get-ticket.handler.js';
 import { ListEventsHandler } from '@/in/http/partner-api/list-events.handler.js';
 import { PurchaseTicketHandler } from '@/in/http/partner-api/purchase-ticket.handler.js';
@@ -111,14 +111,12 @@ const listEventsHandler = new ListEventsHandler(listEventsOnSale);
 const purchaseTicketHandler = new PurchaseTicketHandler(purchaseTicket);
 const getTicketHandler = new GetTicketHandler(getTicket);
 const myTicketsHandler = new MyTicketsHandler();
-
-// Home
-const homeHandler = new HomeHandler();
+const showcaseHandler = new ShowcaseHandler(listEventsOnSale);
 
 registerAssets(server);
 registerPages(server, authenticateSession, {
   public: [
-    { method: 'GET', url: '/', handler: homeHandler.handle },
+    { method: 'GET', url: '/', handler: showcaseHandler.show },
     { method: 'GET', url: '/signup', handler: signUpHandler.show },
     { method: 'POST', url: '/signup', handler: signUpHandler.submit },
     { method: 'GET', url: '/login', handler: logInHandler.show },
