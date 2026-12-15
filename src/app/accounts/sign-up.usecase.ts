@@ -13,7 +13,7 @@ export class SignUpUseCase {
     private readonly unitOfWork: UnitOfWork,
   ) {}
 
-  async execute({ name, email, password, previousToken }: SignUpInput): Promise<SignUpOutput> {
+  async execute({ name, email, password, previousToken, signal }: SignUpInput): Promise<SignUpOutput> {
     // Outside the transaction, which would hold a connection during the slow hash.
     const passwordHash = await hashPassword(password);
     const account = createParticipant({ name, email, passwordHash });
@@ -23,7 +23,7 @@ export class SignUpUseCase {
       await this.accounts.save(account);
       await this.sessions.delete(hashToken(previousToken));
       await this.sessions.save(session);
-    });
+    }, { signal });
     return { token, expiresAt: session.expiresAt };
   }
 }

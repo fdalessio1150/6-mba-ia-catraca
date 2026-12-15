@@ -107,7 +107,7 @@
   - Script de tela: TypeScript em `in/http/browser/`, servido em `/assets/`, fora das áreas. O que usa `document` fica na raiz dessa pasta, conferido com os tipos do navegador; a conta (máscara) fica em `masks/`, é função pura e tem teste unitário. Um script só importa o que está em `browser/`, por endereço relativo; sem JavaScript a página funciona igual, e quem valida é o servidor.
 - **Reprocessamento:** a cobrança pendente vive no banco até ser respondida; se aplicar a resposta falhar, ela continua vencida e é tentada na varredura seguinte.
 - **Resiliência (tempo-limite, retry, circuit breaker):** a configuração vem de variável de ambiente, e nenhuma biblioteca é necessária.
-  - **Tempo-limite:** todos os pedidos que esperam têm prazo. O banco usa os de A16. O app encerra o pedido HTTP em 15 s, acima dos 10 s da consulta. A Unit of Work recebe o sinal de cancelamento do pedido e desfaz em vez de confirmar se o prazo já estourou, para o pedido que respondeu erro não deixar nada gravado (spec da F04, "Prazo do pedido").
+  - **Tempo-limite:** todos os pedidos que esperam têm prazo. O banco usa os de A16. O prazo do pedido é de 15 s, acima dos 10 s da consulta. O Fastify só o faz valer em pedido sem corpo; no POST, o timer dele é cancelado quando o corpo é lido. Por isso a Unit of Work recebe o sinal do prazo da rota (`AbortSignal.timeout`, não o `request.signal`) e desfaz em vez de confirmar se o prazo já estourou, para o pedido que respondeu erro não deixar nada gravado (spec da F04, "Prazo do pedido").
   - **Retry:** fica só onde repetir é seguro e muda o resultado:
     - A resposta do gateway que falhou ao ser aplicada é tentada de novo na varredura seguinte (Reprocessamento).
     - A subida espera o banco responder.

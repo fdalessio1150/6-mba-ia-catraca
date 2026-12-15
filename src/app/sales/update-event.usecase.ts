@@ -17,7 +17,7 @@ export class UpdateEventUseCase {
     private readonly unitOfWork: UnitOfWork,
   ) {}
 
-  async execute({ id, organizerId, ...fields }: UpdateEventInput): Promise<void> {
+  async execute({ id, organizerId, signal, ...fields }: UpdateEventInput): Promise<void> {
     await this.unitOfWork.run(async () => {
       const event = await this.events.lockOwned(id, organizerId);
       if (event === undefined) {
@@ -30,6 +30,6 @@ export class UpdateEventUseCase {
         throw new CapacityBelowOccupiedError(occupied);
       }
       await this.events.update(edited);
-    });
+    }, { signal });
   }
 }

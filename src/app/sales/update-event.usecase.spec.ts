@@ -144,3 +144,23 @@ describe('com vagas ocupadas (R03, A14 da spec da F04)', () => {
     expect(events.saved).toEqual([published]);
   });
 });
+
+test("repassa o sinal do pedido à Unit of Work, para o prazo desfazer a transação", async () => {
+  const events = new EventInMemoryRepository();
+  await events.save(event);
+  const unitOfWork = new InMemoryUnitOfWork();
+  const signal = new AbortController().signal;
+
+  await new UpdateEventUseCase(
+    events,
+    new TicketInMemoryRepository(new Map()),
+    unitOfWork,
+  ).execute({
+    id: event.id,
+    organizerId: "usr_1",
+    ...fields,
+    signal,
+  });
+
+  expect(unitOfWork.signals).toEqual([signal]);
+});

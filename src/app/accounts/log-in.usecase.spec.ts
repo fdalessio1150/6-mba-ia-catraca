@@ -75,3 +75,19 @@ test('apaga as sessões vencidas da conta, e só elas', async () => {
 
   expect(sessions.saved).toEqual([valid, ofAnother, expect.objectContaining({ tokenHash: hashToken(token) })]);
 });
+
+test("repassa o sinal do pedido à Unit of Work, para o prazo desfazer a transação", async () => {
+  const accounts = new AccountInMemoryRepository();
+  await accounts.save(olga);
+  const unitOfWork = new InMemoryUnitOfWork();
+  const signal = new AbortController().signal;
+
+  await new LogInUseCase(accounts, sessions, unitOfWork).execute({
+    email: olga.email,
+    password: "segredo-456",
+    previousToken: "",
+    signal,
+  });
+
+  expect(unitOfWork.signals).toEqual([signal]);
+});

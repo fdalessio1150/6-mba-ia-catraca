@@ -1,7 +1,11 @@
 import { AsyncLocalStorage } from 'node:async_hooks';
 import type { Pool, PoolClient, QueryResult, QueryResultRow } from 'pg';
+import { ContentionError } from '@/app/shared/errors.js';
 
 const rowLock = /\bfor\s+update\b/i;
+
+/** `lock_not_available` (the wait of `lock_timeout` ended) and `deadlock_detected`. */
+const contentionCodes: ReadonlySet<unknown> = new Set(['55P03', '40P01']);
 
 /** The only holder of the pool: every adapter receives the `Db`, never the pool. */
 export class Db {
@@ -16,11 +20,22 @@ export class Db {
       // Outside a transaction the lock is released as soon as the query ends, protecting nothing.
       throw new Error('FOR UPDATE requires an open transaction');
     }
-    return (client ?? this.pool).query<Row>(sql, [...values]);
+    try {
+      return await (client ?? this.pool).query<Row>(sql, [...values]);
+    } catch (error) {
+      // `app` does not know `pg`: it only learns that the event was busy.
+      if (typeof error === 'object' && error !== null && 'code' in error && contentionCodes.has(error.code)) {
+        throw new ContentionError({ cause: error });
+      }
+      throw error;
+    }
   }
 
-  /** Every `query` called inside `work` is part of it. If `work` fails, everything is undone. */
-  async transaction<T>(work: () => Promise<T>): Promise<T> {
+  /**
+   * Every `query` called inside `work` is part of it. If `work` fails, everything is undone; so it is if `signal` was
+   * aborted by the time `work` ends: the request answered an error, and nothing of it may stay saved.
+   */
+  async transaction<T>(work: () => Promise<T>, signal?: AbortSignal): Promise<T> {
     if (this.#transaction.getStore() !== undefined) {
       throw new Error('A transaction is already open');
     }
@@ -32,6 +47,7 @@ export class Db {
     try {
       await client.query('begin');
       const result = await this.#transaction.run(client, work);
+      signal?.throwIfAborted();
       const { command } = await client.query('commit');
       if (command === 'ROLLBACK') {
         // PostgreSQL answers so, without an error, when `work` swallowed the error of a query.

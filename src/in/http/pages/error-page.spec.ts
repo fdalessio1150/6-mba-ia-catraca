@@ -1,6 +1,7 @@
 import { errorCodes } from 'fastify';
 import { describe, expect, test } from 'vitest';
-import { errorStatus, renderErrorPage } from '@/in/http/pages/error-page.js';
+import { ContentionError } from '@/app/shared/errors.js';
+import { contentionMessage, errorMessage, errorStatus, renderErrorPage } from '@/in/http/pages/error-page.js';
 
 describe('renderErrorPage', () => {
   test('mostra a mensagem, no layout do produto', () => {
@@ -48,4 +49,32 @@ describe('errorStatus', () => {
   ])('%s é 500', (_case, error) => {
     expect(errorStatus(error)).toBe(500);
   });
+});
+
+describe('disputa pela trava (A15 da spec da F04)', () => {
+  test('é 503, porque passa e a pessoa não corrige no formulário', () => {
+    expect(errorStatus(new ContentionError())).toBe(503);
+  });
+
+  test('a mensagem é a da disputa; qualquer outra falha, a genérica', () => {
+    expect(errorMessage(new ContentionError())).toBe(
+      'Muita gente comprando este evento agora. Tente de novo em instantes.',
+    );
+    expect(errorMessage(new ContentionError())).toBe(contentionMessage);
+    expect(errorMessage(new Error('boom'))).toBe('Não foi possível concluir. Tente de novo.');
+  });
+
+  test('o prazo do pedido, que também é 503, não ganha a mensagem da disputa', () => {
+    const timeout = Object.assign(new Error('prazo'), { code: 'FST_ERR_HANDLER_TIMEOUT', statusCode: 503 });
+
+    expect(errorStatus(timeout)).toBe(503);
+    expect(errorMessage(timeout)).toBe('Não foi possível concluir. Tente de novo.');
+  });
+});
+
+test('o prazo do pedido que a Unit of Work faz valer (TimeoutError do sinal) é 503, como o do próprio Fastify', () => {
+  const timeout = new DOMException('The operation was aborted due to timeout', 'TimeoutError');
+
+  expect(errorStatus(timeout)).toBe(503);
+  expect(errorMessage(timeout)).toBe('Não foi possível concluir. Tente de novo.');
 });

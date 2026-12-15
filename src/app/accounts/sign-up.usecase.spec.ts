@@ -51,3 +51,22 @@ test('a sessão nova substitui a anterior deste navegador', async () => {
 
   expect(sessions.saved).toMatchObject([{ tokenHash: hashToken(token) }]);
 });
+
+test("repassa o sinal do pedido à Unit of Work, para o prazo desfazer a transação", async () => {
+  const unitOfWork = new InMemoryUnitOfWork();
+  const signal = new AbortController().signal;
+
+  await new SignUpUseCase(
+    new AccountInMemoryRepository(),
+    new SessionInMemoryRepository(),
+    unitOfWork,
+  ).execute({
+    name: "Ana",
+    email: "ana@example.com",
+    password: "segredo-123",
+    previousToken: "",
+    signal,
+  });
+
+  expect(unitOfWork.signals).toEqual([signal]);
+});

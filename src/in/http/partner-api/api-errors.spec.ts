@@ -2,6 +2,7 @@ import { expect, test } from 'vitest';
 import { z } from 'zod';
 import { InvalidCredentialsError } from '@/app/accounts/errors.js';
 import { EventNotAvailableError, SoldOutError } from '@/app/sales/errors.js';
+import { ContentionError } from '@/app/shared/errors.js';
 import { translateApiError } from '@/in/http/partner-api/api-errors.js';
 
 test.each([
@@ -42,4 +43,14 @@ test('outro erro do Fastify, como o prazo do pedido, é internal_error', () => {
   const error = Object.assign(new Error('prazo'), { code: 'FST_ERR_HANDLER_TIMEOUT', statusCode: 503 });
 
   expect(translateApiError(error)).toEqual({ status: 500, code: 'internal_error' });
+});
+
+test('a disputa pela trava é internal_error: o contrato não tem código para ela (A5)', () => {
+  expect(translateApiError(new ContentionError())).toEqual({ status: 500, code: 'internal_error' });
+});
+
+test('o prazo do pedido que a Unit of Work faz valer (TimeoutError do sinal) é internal_error (A5)', () => {
+  const timeout = new DOMException('The operation was aborted due to timeout', 'TimeoutError');
+
+  expect(translateApiError(timeout)).toEqual({ status: 500, code: 'internal_error' });
 });

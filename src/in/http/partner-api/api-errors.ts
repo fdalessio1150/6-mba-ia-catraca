@@ -7,7 +7,7 @@ import {
   StartInPastError,
 } from '@/app/events/errors.js';
 import { CapacityBelowOccupiedError, EventNotAvailableError, SoldOutError, TicketNotFoundError } from '@/app/sales/errors.js';
-import { AppError } from '@/app/shared/errors.js';
+import { AppError, ContentionError } from '@/app/shared/errors.js';
 import { ZodError } from 'zod';
 
 export type ApiError = Readonly<{ status: number; code: string }>;
@@ -35,6 +35,7 @@ export const apiErrorTable: ReadonlyMap<unknown, ApiError> = new Map<unknown, Ap
   [EventNotAvailableError, { status: 404, code: 'event_not_available' }],
   [SoldOutError, { status: 409, code: 'sold_out' }],
   [TicketNotFoundError, { status: 404, code: 'ticket_not_found' }],
+  [ContentionError, internalError],
   [CapacityBelowOccupiedError, internalError],
   [EmailTakenError, internalError],
   [InvalidCredentialsError, internalError],

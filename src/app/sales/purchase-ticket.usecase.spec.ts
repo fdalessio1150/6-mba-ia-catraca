@@ -130,3 +130,21 @@ describe('evento que não está à venda', () => {
     },
   );
 });
+
+test("repassa o sinal do pedido à Unit of Work, para o prazo desfazer a transação", async () => {
+  const events = new EventInMemoryRepository();
+  events.onSale.push(event);
+  const unitOfWork = new InMemoryUnitOfWork();
+  const signal = new AbortController().signal;
+  const useCase = new PurchaseTicketUseCase(
+    events,
+    new TicketInMemoryRepository(new Map([[event.id, 0]])),
+    new ChargeInMemoryRepository(),
+    new FixedGateway(),
+    unitOfWork,
+  );
+
+  await useCase.execute({ ...purchase, signal });
+
+  expect(unitOfWork.signals).toEqual([signal]);
+});

@@ -18,7 +18,7 @@ export class PurchaseTicketUseCase {
     private readonly unitOfWork: UnitOfWork,
   ) {}
 
-  async execute({ eventId, cardNumber, buyer }: PurchaseTicketInput): Promise<PurchaseTicketOutput> {
+  async execute({ eventId, cardNumber, buyer, signal }: PurchaseTicketInput): Promise<PurchaseTicketOutput> {
     if (!eventIdFormat.safeParse(eventId).success) {
       // Another text is the id of no event, and may have what the database refuses.
       throw new EventNotAvailableError();
@@ -38,6 +38,6 @@ export class PurchaseTicketUseCase {
       await this.tickets.save(ticket);
       await this.charges.save({ ticketId: ticket.id, approved, respondAt });
       return { ticketId: ticket.id, code: ticket.code, status: ticket.status };
-    });
+    }, { signal });
   }
 }

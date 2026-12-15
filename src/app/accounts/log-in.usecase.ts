@@ -13,7 +13,7 @@ export class LogInUseCase {
     private readonly unitOfWork: UnitOfWork,
   ) {}
 
-  async execute({ email, password, previousToken }: LogInInput): Promise<LogInOutput> {
+  async execute({ email, password, previousToken, signal }: LogInInput): Promise<LogInOutput> {
     // Outside the transaction, which would hold a connection during the slow hash.
     const account = await this.accounts.findByEmail(email);
     // An unknown e-mail answers faster. Not disguised: the sign up already tells if an e-mail has an account.
@@ -26,7 +26,7 @@ export class LogInUseCase {
       await this.sessions.deleteExpired(account.id);
       await this.sessions.delete(hashToken(previousToken));
       await this.sessions.save(session);
-    });
+    }, { signal });
     return { token, expiresAt: session.expiresAt, role: account.role };
   }
 }

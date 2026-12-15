@@ -60,3 +60,19 @@ test('o publicado é recusado, e nada muda', async () => {
   expect(remove).not.toHaveBeenCalled();
   expect(events.saved).toEqual([published, other]);
 });
+
+test("repassa o sinal do pedido à Unit of Work, para o prazo desfazer a transação", async () => {
+  const events = new EventInMemoryRepository();
+  const event = createDraft(data, new Date());
+  await events.save(event);
+  const unitOfWork = new InMemoryUnitOfWork();
+  const signal = new AbortController().signal;
+
+  await new DeleteEventUseCase(events, unitOfWork).execute({
+    id: event.id,
+    organizerId: "usr_1",
+    signal,
+  });
+
+  expect(unitOfWork.signals).toEqual([signal]);
+});

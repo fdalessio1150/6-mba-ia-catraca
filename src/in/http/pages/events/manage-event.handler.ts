@@ -4,6 +4,7 @@ import { closedForEditing } from '@/app/events/event.js';
 import type { GetEventUseCase } from '@/app/events/get-event.usecase.js';
 import { CapacityBelowOccupiedError } from '@/app/sales/errors.js';
 import type { UpdateEventUseCase } from '@/app/sales/update-event.usecase.js';
+import { requestDeadline } from '@/in/http/deadline.js';
 import { eventPath, readNotice } from '@/in/http/pages/events/event.model.js';
 import {
   capacityBelowOccupied,
@@ -42,7 +43,11 @@ export class ManageEventHandler {
     }
     const input = { id: event.id, organizerId: event.organizerId };
     try {
-      await this.updateEvent.execute({ ...input, ...form.fields });
+      await this.updateEvent.execute({
+        ...input,
+        ...form.fields,
+        signal: requestDeadline(request),
+      });
     } catch (error) {
       if (
         error instanceof StartInPastError ||
