@@ -127,7 +127,7 @@ describe('formulário enviado a uma área sem sessão válida: entrada, com a p�
   const toLogIn = `/login?next=${encodeURIComponent(formPage)}`;
 
   test('visitante', async () => {
-    const page = await new Browser().submit('/organizer/events', { name: 'x' }, `${webUrl()}${formPage}`);
+    const page = await new Browser().submit('/organizer/events', { name: 'x' }, { referer: `${webUrl()}${formPage}` });
 
     expect(page.status).toBe(303);
     expect(page.location).toBe(toLogIn);
@@ -137,7 +137,7 @@ describe('formulário enviado a uma área sem sessão válida: entrada, com a p�
     const { id, browser } = await logInOrganizer();
     await database.query("update sessions set expires_at = now() - interval '1 second' where account_id = $1", [id]);
 
-    const page = await browser.submit('/organizer/events', { name: 'x' }, `${webUrl()}${formPage}`);
+    const page = await browser.submit('/organizer/events', { name: 'x' }, { referer: `${webUrl()}${formPage}` });
 
     expect(page.status).toBe(303);
     expect(page.location).toBe(toLogIn);
@@ -148,7 +148,7 @@ describe('formulário enviado a uma área sem sessão válida: entrada, com a p�
     ['com Referer que não é endereço', 'nada'],
     ['com Referer de outro site', 'https://example.com/organizer/events'],
   ])('%s: sem next', async (_case, referer) => {
-    const page = await new Browser().submit('/organizer/events', { name: 'x' }, referer);
+    const page = await new Browser().submit('/organizer/events', { name: 'x' }, referer === undefined ? {} : { referer });
 
     expect(page.status).toBe(303);
     expect(page.location).toBe('/login');

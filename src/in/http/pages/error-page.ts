@@ -7,6 +7,7 @@ import type { Viewer } from '@/in/http/pages/viewer.js';
 
 const notFoundMessage = 'Página não encontrada.';
 const failureMessage = 'Não foi possível concluir. Tente de novo.';
+const foreignOriginMessage = 'Envio recusado: o formulário não veio de uma página da Catraca.';
 const wrongRoleMessages: Readonly<Record<Role, string>> = {
   organizer: 'Esta área é só para organizadores.',
   participant: 'Esta área é só para participantes.',
@@ -39,6 +40,11 @@ export function sendNotFoundPage(reply: FastifyReply, status: 400 | 404 = 404): 
 /** `role` is the one that the area is for. */
 export function sendWrongRolePage(reply: FastifyReply, role: Role): FastifyReply {
   return sendErrorPage(reply, 403, wrongRoleMessages[role]);
+}
+
+/** Sent before the session is read, so the header has only the name of the product. */
+export function sendForeignOriginPage(reply: FastifyReply): FastifyReply {
+  return sendErrorPage(reply, 403, foreignOriginMessage);
 }
 
 /** `status` comes from `errorStatus`. */

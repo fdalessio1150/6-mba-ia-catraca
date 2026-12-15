@@ -1,11 +1,11 @@
 # Estado
 
 - **Fluxo:** completo
-- **Fase:** correção da F03
+- **Fase:** avaliação da F03
 - **Feature atual:** F03
-- **Feito:** briefing ✔, PRD ✔, arquitetura ✔, F01 ✔, F02 ✔, spec, contrato e plano da F03 ✔; T01 a T08 da F03 ✔; 1ª avaliação da F03 aprovada, com um achado da contraprova (origem do envio) que virou a T09
+- **Feito:** briefing ✔, PRD ✔, arquitetura ✔, F01 ✔, F02 ✔, spec, contrato e plano da F03 ✔; T01 a T08 da F03 ✔; 1ª avaliação da F03 aprovada, com um achado da contraprova (origem do envio), corrigido na T09 ✔
 - **Arquitetura:** criada (D1–D5), `docs/sdd/arquitetura.md`
-- **Próximo:** `/sdd implementar F03-T09`; depois, `/sdd avaliar F03`, completa, numa sessão que não implementou a F03
+- **Próximo:** `/sdd avaliar F03`, completa, numa sessão que não implementou a F03
 - **Pendências:**
   - organização das skills: guardar as de terceiros também em `docs/referencias/` com link em `.claude/skills/`; genéricas × específicas fica para depois da entrega
   - specs da F02 em diante: a pasta de cada feature usa o nome que já está no mapa do `README.md`
@@ -17,7 +17,7 @@
 |---|---|---|---|---|
 | F01 Ambiente e harness | 1 | concluída | `feat/F01-ambiente-harness`, PR #1 | `docs/sdd/features/F01-ambiente-harness/avaliacoes/2026-12-14-123530-c7137bd.md` |
 | F02 Contas e acesso | 2 | concluída | `feat/F02-contas-acesso`, PR #2 | `docs/sdd/features/F02-contas-acesso/avaliacoes/2026-12-14-164825-b4117d7.md` |
-| F03 Eventos do organizador | 3 | corrigindo | `feat/F03-eventos-organizador` | `docs/sdd/features/F03-eventos-organizador/avaliacoes/2026-12-14-215950-8049c4d.md` |
+| F03 Eventos do organizador | 3 | avaliando | `feat/F03-eventos-organizador` | `docs/sdd/features/F03-eventos-organizador/avaliacoes/2026-12-14-215950-8049c4d.md` |
 | F04 Venda pela API de parceiros | 4 | a planejar | — | — |
 | F05 Vitrine e Meus ingressos | 5 (paralela) | a planejar | — | — |
 | F06 Check-in | 5 (paralela) | a planejar | — | — |

@@ -16,10 +16,13 @@ export class Browser {
     return this.#request(path, {});
   }
 
-  /** `referer` is the address of the page of the form, which a real browser sends by itself. */
-  submit(path: string, fields: Readonly<Record<string, string>> | URLSearchParams = {}, referer?: string): Promise<Page> {
-    const headers = referer === undefined ? {} : { referer };
-    return this.#request(path, { method: 'POST', body: new URLSearchParams(fields), headers });
+  /** `referer` is the address of the page of the form, and `origin` the start of it, which a real browser sends by itself. */
+  submit(
+    path: string,
+    fields: Readonly<Record<string, string>> | URLSearchParams = {},
+    headers: Readonly<{ referer?: string; origin?: string }> = {},
+  ): Promise<Page> {
+    return this.#request(path, { method: 'POST', body: new URLSearchParams(fields), headers: { ...headers } });
   }
 
   cookie(name: string): string | undefined {
