@@ -13,11 +13,19 @@ export async function ownedEvent(getEvent: GetEventUseCase, request: FastifyRequ
   return event;
 }
 
+/** At the top of the page: `notice`, what has happened; `refusal`, an operation refused that is not of a field. */
+type PageMessages = Readonly<{ notice?: string; refusal?: string }>;
+
 /**
  * The page of one event: its saved data at the top, which do not change when the form comes back with errors. A
  * started event has no form. The time is read here, after any decision of the handler, so that once started it stays so.
  */
-export function sendManageEventPage(reply: FastifyReply, event: Event, form: FormView, notice = ''): FastifyReply {
+export function sendManageEventPage(
+  reply: FastifyReply,
+  event: Event,
+  form: FormView,
+  { notice = '', refusal = '' }: PageMessages = {},
+): FastifyReply {
   const editable = !closedForEditing(event, new Date());
-  return reply.view('manage-event.ejs', { title: event.name, event: eventView(event), editable, notice, ...form });
+  return reply.view('manage-event.ejs', { title: event.name, event: eventView(event), editable, notice, refusal, ...form });
 }

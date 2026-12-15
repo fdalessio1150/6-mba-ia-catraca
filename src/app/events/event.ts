@@ -1,6 +1,11 @@
 import { randomBytes } from 'node:crypto';
 import { z } from 'zod';
-import { EventStartedError, StartAndVenueLockedError, StartInPastError } from '@/app/events/errors.js';
+import {
+  EventStartedError,
+  PublishedEventDeletionError,
+  StartAndVenueLockedError,
+  StartInPastError,
+} from '@/app/events/errors.js';
 
 export type EventStatus = 'draft' | 'published';
 
@@ -82,4 +87,11 @@ export function publishEvent(event: Event, now: Date): Event {
     throw new StartInPastError();
   }
   return { ...event, status: 'published' };
+}
+
+/** Only a draft is deleted, whatever its start: no one but its owner has seen it. */
+export function deleteDraft(event: Event): void {
+  if (event.status !== 'draft') {
+    throw new PublishedEventDeletionError();
+  }
 }

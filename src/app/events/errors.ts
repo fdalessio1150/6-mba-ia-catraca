@@ -34,3 +34,12 @@ export class StartAndVenueLockedError extends AppError {
     super('The start and venue of a published event do not change');
   }
 }
+
+/** Only a draft is deleted: a published event may have sales, and ends by cancelling (A24 of the spec of F03). */
+export class PublishedEventDeletionError extends AppError {
+  readonly category = 'rule-violated';
+
+  constructor() {
+    super('A published event cannot be deleted');
+  }
+}

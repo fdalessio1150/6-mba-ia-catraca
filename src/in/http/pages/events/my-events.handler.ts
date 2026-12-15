@@ -2,7 +2,7 @@ import type { FastifyReply, FastifyRequest } from 'fastify';
 import type { ListEventsUseCase } from '@/app/events/list-events.usecase.js';
 import { requireUser } from '@/in/http/pages/area.js';
 import { defaultDestination } from '@/in/http/pages/destination.js';
-import { eventView } from '@/in/http/pages/events/event.model.js';
+import { eventView, readNotice } from '@/in/http/pages/events/event.model.js';
 
 export class MyEventsHandler {
   constructor(private readonly listEvents: ListEventsUseCase) {}
@@ -13,6 +13,10 @@ export class MyEventsHandler {
 
   readonly show = async (request: FastifyRequest, reply: FastifyReply): Promise<FastifyReply> => {
     const { events } = await this.listEvents.execute({ organizerId: requireUser(request).id });
-    return reply.view('my-events.ejs', { title: 'Meus eventos', events: events.map(eventView) });
+    return reply.view('my-events.ejs', {
+      title: 'Meus eventos',
+      events: events.map(eventView),
+      notice: readNotice(request.query),
+    });
   };
 }

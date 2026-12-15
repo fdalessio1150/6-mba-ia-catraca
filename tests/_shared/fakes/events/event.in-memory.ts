@@ -25,6 +25,14 @@ export class EventInMemoryRepository implements EventRepository {
     this.saved[index] = event;
   }
 
+  async delete(id: string): Promise<void> {
+    const index = this.saved.findIndex((event) => event.id === id);
+    if (index === -1) {
+      throw new Error(`No event ${id} to delete`);
+    }
+    this.saved.splice(index, 1);
+  }
+
   async listOwned(organizerId: string): Promise<readonly Event[]> {
     return this.saved.filter((event) => event.organizerId === organizerId).reverse();
   }

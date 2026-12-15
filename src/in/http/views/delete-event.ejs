@@ -1,0 +1,15 @@
+<p><a href="<%= event.path %>">Voltar ao evento</a></p>
+<h1>Excluir rascunho</h1>
+<p class="notice" role="note">O rascunho será apagado de vez.</p>
+<dl>
+  <dt>Nome</dt>
+  <dd><%= event.name %></dd>
+  <dt>Início</dt>
+  <dd><%= event.startsAt %></dd>
+  <dt>Local</dt>
+  <dd><%= event.venue %></dd>
+</dl>
+<form method="post" action="<%= event.path %>/deletion">
+  <button class="primary" type="submit">Confirmar exclusão</button>
+  <a class="button" href="<%= event.path %>">Voltar sem excluir</a>
+</form>

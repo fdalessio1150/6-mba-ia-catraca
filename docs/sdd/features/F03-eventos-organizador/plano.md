@@ -31,7 +31,7 @@
 | T05 | Editar o rascunho na página de gestão, com a trava do evento dentro da transação e os dados salvos no topo (spec A7, A21) | M6, M7 e M9 (rascunho) | C09, C10 | T02, T03 | feita |
 | T06 | Publicar: o botão "Publicar" salva e leva à confirmação, e só ela publica (spec A10, A16); publicado salvo sem data e local (A4 deste plano); teste de reinício com evento | M10, M11, M12, M13, M20, M26 | C11, C12, C13, C14, C15, C22, C27 | T05 | feita |
 | T07 | Editar o publicado: data e local travados, recusa depois do início e a ordem das recusas (spec A11, A12, A26) | M6, M7 e M9 (publicado), M8, M22 | C16, C17, C18 | T06 | feita |
-| T08 | Excluir o rascunho, com confirmação, inclusive em disputa com a publicação (spec A24) | M23, M24, M25 | C19, C20, C21, C23, C24, C25, C26 | T06 | a fazer |
+| T08 | Excluir o rascunho, com confirmação, inclusive em disputa com a publicação (spec A24) | M23, M24, M25 | C19, C20, C21, C23, C24, C25, C26 | T06 | feita |
 
 ## Notas
 - Ler o formulário: `readEventForm(body, new Date())` (`event-form.model.ts`) devolve `fields` ou `errors`, com todas as mensagens juntas; a tela recebe `eventFormView(corpo, errors)`, com o que foi digitado, ou `savedEventFormView(evento)`, com os dados salvos num texto que o formulário lê de volta igual, inclusive os segundos da data.
@@ -50,3 +50,4 @@
 - `eventView` traz `published`, que a gestão usa para esconder o botão "Publicar" (e a T08, o de excluir).
 - Nos testes da publicação (`publish-event.spec.ts`): `publish(browser, path)` confirma e exige o 303; `editForm` corta a página a partir de `<h2>Editar evento</h2>`.
 - Nos testes, o cabeçalho do layout tem o formulário de sair: para olhar só os dados salvos da gestão, corte entre `<main` e `<h2>Editar evento</h2>` (`savedData`, em `edit-event.spec.ts`).
+- Excluir: `DeleteEventUseCase` trava com `lockOwned`, `deleteDraft(evento)` (`event.ts`) recusa o publicado com `PublishedEventDeletionError`, e `delete(id)` apaga. Recusa que não é de campo vai à gestão por `sendManageEventPage(…, { refusal })`, que a mostra no topo; o aviso vai por `{ notice }`.

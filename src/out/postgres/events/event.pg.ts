@@ -50,6 +50,14 @@ export class EventPgRepository implements EventRepository {
     }
   }
 
+  async delete(id: string): Promise<void> {
+    const { rowCount } = await this.db.query('delete from events where id = $1', [id]);
+    if (rowCount !== 1) {
+      // As in `update`: read with the lock held, it cannot have disappeared.
+      throw new Error(`No event ${id} to delete`);
+    }
+  }
+
   async listOwned(organizerId: string): Promise<readonly Event[]> {
     const { rows } = await this.db.query<EventRow>(
       `select ${columns} from events where organizer_id = $1 order by created_at desc, id`,

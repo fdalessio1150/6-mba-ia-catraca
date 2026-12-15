@@ -3,6 +3,7 @@ import { LogInUseCase } from '@/app/accounts/log-in.usecase.js';
 import { LogOutUseCase } from '@/app/accounts/log-out.usecase.js';
 import { SignUpUseCase } from '@/app/accounts/sign-up.usecase.js';
 import { CreateEventUseCase } from '@/app/events/create-event.usecase.js';
+import { DeleteEventUseCase } from '@/app/events/delete-event.usecase.js';
 import { GetEventUseCase } from '@/app/events/get-event.usecase.js';
 import { ListEventsUseCase } from '@/app/events/list-events.usecase.js';
 import { PublishEventUseCase } from '@/app/events/publish-event.usecase.js';
@@ -16,6 +17,7 @@ import { LogInHandler } from '@/in/http/pages/accounts/log-in.handler.js';
 import { LogOutHandler } from '@/in/http/pages/accounts/log-out.handler.js';
 import { SignUpHandler } from '@/in/http/pages/accounts/sign-up.handler.js';
 import { CreateEventHandler } from '@/in/http/pages/events/create-event.handler.js';
+import { DeleteEventHandler } from '@/in/http/pages/events/delete-event.handler.js';
 import { ManageEventHandler } from '@/in/http/pages/events/manage-event.handler.js';
 import { MyEventsHandler } from '@/in/http/pages/events/my-events.handler.js';
 import { PublishEventHandler } from '@/in/http/pages/events/publish-event.handler.js';
@@ -71,10 +73,12 @@ const createEvent = new CreateEventUseCase(events);
 const getEvent = new GetEventUseCase(events);
 const updateEvent = new UpdateEventUseCase(events, unitOfWork);
 const publishEvent = new PublishEventUseCase(events, unitOfWork);
+const deleteEvent = new DeleteEventUseCase(events, unitOfWork);
 const myEventsHandler = new MyEventsHandler(listEvents);
 const createEventHandler = new CreateEventHandler(createEvent);
 const manageEventHandler = new ManageEventHandler(getEvent, updateEvent);
 const publishEventHandler = new PublishEventHandler(getEvent, publishEvent);
+const deleteEventHandler = new DeleteEventHandler(getEvent, deleteEvent);
 
 // Sales
 const myTicketsHandler = new MyTicketsHandler();
@@ -101,6 +105,8 @@ registerPages(server, authenticateSession, {
     { method: 'POST', url: '/events/:id', handler: manageEventHandler.submit },
     { method: 'GET', url: '/events/:id/publication', handler: publishEventHandler.show },
     { method: 'POST', url: '/events/:id/publication', handler: publishEventHandler.submit },
+    { method: 'GET', url: '/events/:id/deletion', handler: deleteEventHandler.show },
+    { method: 'POST', url: '/events/:id/deletion', handler: deleteEventHandler.submit },
   ],
   participant: [{ method: 'GET', url: '/my-tickets', handler: myTicketsHandler.show }],
 });

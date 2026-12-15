@@ -10,6 +10,7 @@ const notices = new Map([
   ['created', 'Evento criado em rascunho.'],
   ['saved', 'Alterações salvas.'],
   ['published', 'Evento publicado.'],
+  ['deleted', 'Rascunho excluído.'],
 ]);
 
 const withNotice = z.object({ notice: z.string() });

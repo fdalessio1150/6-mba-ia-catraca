@@ -9,6 +9,8 @@ export interface EventRepository {
   lockOwned(id: string, organizerId: string): Promise<Event | undefined>;
   /** An event that exists, with every field and the status of `event`. */
   update(event: Event): Promise<void>;
+  /** An event that exists. */
+  delete(id: string): Promise<void>;
   /** From the last created to the first. */
   listOwned(organizerId: string): Promise<readonly Event[]>;
 }

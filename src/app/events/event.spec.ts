@@ -1,9 +1,15 @@
 import { describe, expect, test } from 'vitest';
-import { EventStartedError, StartAndVenueLockedError, StartInPastError } from '@/app/events/errors.js';
+import {
+  EventStartedError,
+  PublishedEventDeletionError,
+  StartAndVenueLockedError,
+  StartInPastError,
+} from '@/app/events/errors.js';
 import {
   capacity,
   createDraft,
   closedForEditing,
+  deleteDraft,
   editEvent,
   eventId,
   eventName,
@@ -138,5 +144,15 @@ describe('publicar', () => {
 
   test('a data salva precisa estar no futuro', () => {
     expect(() => publishEvent(event, data.startsAt)).toThrow(StartInPastError);
+  });
+});
+
+describe('excluir', () => {
+  test('o rascunho se exclui', () => {
+    expect(() => deleteDraft(createDraft(data, now))).not.toThrow();
+  });
+
+  test('o publicado é recusado', () => {
+    expect(() => deleteDraft(publishEvent(createDraft(data, now), now))).toThrow(PublishedEventDeletionError);
   });
 });

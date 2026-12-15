@@ -1,5 +1,6 @@
 <p><a href="/organizer/events">Voltar a Meus eventos</a></p>
 <% if (notice) { %><p class="notice" role="status"><%= notice %></p><% } %>
+<% if (refusal) { %><p class="error" role="alert"><%= refusal %></p><% } %>
 <h1><%= event.name %></h1>
 <p><span class="status"><%= event.status %></span></p>
 <dl>
@@ -20,6 +21,7 @@
   <button class="primary" type="submit">Salvar alterações</button>
   <% if (!event.published) { %><button type="submit" name="intent" value="publish">Publicar</button><% } %>
 </form>
+<% if (!event.published) { %><p><a class="button" href="<%= event.path %>/deletion">Excluir rascunho</a></p><% } %>
 <% } else { -%>
 <p class="error" role="alert">O evento já começou e não pode mais ser editado.</p>
 <% } -%>
