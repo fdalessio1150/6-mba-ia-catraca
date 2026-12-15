@@ -12,6 +12,7 @@ import { ApplyDuePaymentUseCase } from '@/app/sales/apply-due-payment.usecase.js
 import { GetTicketUseCase } from '@/app/sales/get-ticket.usecase.js';
 import { PurchaseTicketUseCase } from '@/app/sales/purchase-ticket.usecase.js';
 import { ListEventsOnSaleUseCase } from '@/app/sales/list-events-on-sale.usecase.js';
+import { GetEventOnSaleUseCase } from '@/app/sales/get-event-on-sale.usecase.js';
 import { CheckHealthUseCase } from '@/app/health/check-health.usecase.js';
 import { describeError } from '@/describe-error.js';
 import { readEnv } from '@/env.js';
@@ -28,6 +29,7 @@ import { PublishEventHandler } from '@/in/http/pages/events/publish-event.handle
 import { registerPages } from '@/in/http/pages/pages.routes.js';
 import { MyTicketsHandler } from '@/in/http/pages/sales/my-tickets.handler.js';
 import { ShowcaseHandler } from '@/in/http/pages/sales/showcase.handler.js';
+import { ShowEventHandler } from '@/in/http/pages/sales/show-event.handler.js';
 import { GetTicketHandler } from '@/in/http/partner-api/get-ticket.handler.js';
 import { ListEventsHandler } from '@/in/http/partner-api/list-events.handler.js';
 import { PurchaseTicketHandler } from '@/in/http/partner-api/purchase-ticket.handler.js';
@@ -112,11 +114,14 @@ const purchaseTicketHandler = new PurchaseTicketHandler(purchaseTicket);
 const getTicketHandler = new GetTicketHandler(getTicket);
 const myTicketsHandler = new MyTicketsHandler();
 const showcaseHandler = new ShowcaseHandler(listEventsOnSale);
+const getEventOnSale = new GetEventOnSaleUseCase(events, tickets);
+const showEventHandler = new ShowEventHandler(getEventOnSale);
 
 registerAssets(server);
 registerPages(server, authenticateSession, {
   public: [
     { method: 'GET', url: '/', handler: showcaseHandler.show },
+    { method: 'GET', url: '/events/:id', handler: showEventHandler.show },
     { method: 'GET', url: '/signup', handler: signUpHandler.show },
     { method: 'POST', url: '/signup', handler: signUpHandler.submit },
     { method: 'GET', url: '/login', handler: logInHandler.show },

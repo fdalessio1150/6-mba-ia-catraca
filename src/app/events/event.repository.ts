@@ -28,4 +28,6 @@ export interface EventRepository {
    * worker that applies the answer of the gateway, which must run even for an event that already started.
    */
   lockForPayment(id: string): Promise<Event | undefined>;
+  /** As `lockOnSale`, without the lock: for the page of the event, which only informs. */
+  findOnSale(id: string): Promise<Event | undefined>;
 }
