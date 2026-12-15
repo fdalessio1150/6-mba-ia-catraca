@@ -1,0 +1,36 @@
+# Plano — F04 Venda pela API de parceiros
+
+**Status:** aprovado
+> **Pronto quando:** toda linha da matriz, todo item do contrato e todo pré-requisito que a feature produz estão em alguma etapa, e cada etapa cabe numa sessão.
+
+## Em aberto
+
+## Assumido
+
+- A1: A coluna "Contrato" traz o item na etapa em que ele passa por inteiro. O C01, por exemplo, percorre as três rotas e por isso fecha na T04, embora a chave venha na T01.
+- A2: A migração cria as tabelas `tickets` e `charges` completas na T01, porque migração aplicada não se edita. A listagem já usa `occupiedSeats` contra a tabela vazia, e a M2 "com ingressos" fecha na T02.
+- A3: Os gates rodam no fim de toda etapa. A M31 fica na T01 porque é ali que os testes da F04 passam a existir. O item "Gates" do contrato só fecha na T06, com o teste do CA-35.
+- A4: O `setErrorHandler` da API nasce na T01, com qualquer erro virando 500 `internal_error` registrado como erro (spec A5), para a listagem não cair no tratador padrão do Fastify, que mostraria o texto do erro. A tradução por classe e a tabela do teste da arquitetura (spec A22) nascem na T02, com as primeiras classes de `app/sales/`. Cada etapa que cria uma classe de erro a põe na tabela, e o teste da arquitetura reprova se faltar.
+- A5: A variável é criada na etapa que a usa: `PARTNER_API_KEY` na T01; `PAYMENT_DELAY_FACTOR` na T02, porque o gateway decide a hora da resposta na compra; `PAYMENT_WORKER_INTERVAL_MS` na T05.
+- A6: A T07 move `UpdateEventUseCase` para `app/sales/` antes de a T08 ligar o sinal da Unit of Work aos handlers. Se a ordem se inverter, a T07 leva o sinal junto ao mover.
+- A7: A T02 fica inteira: separar o 409 deixaria a branch vendendo acima da lotação entre duas etapas, e o gateway não sai dela, porque a cobrança é gravada na mesma transação do ingresso (D5).
+- A8: Na branch, um commit com a spec, o contrato e os ajustes no PRD, na arquitetura e no `ESTADO.md`, mais o do plano e um por etapa, autorizados para a F04 inteira. Push e PR dependem do usuário.
+
+## Etapas
+
+- **Branch:** `feat/F04-venda-api-parceiros` (wave 4)
+- **Parte de:** `main` com F01, F02 e F03 concluídas
+
+| ID | Entrega | Matriz | Contrato | Depende de | Status |
+|---|---|---|---|---|---|
+| T01 | Listar com a chave: hook da chave antes do corpo (spec A1, A2), `PARTNER_API_KEY` fixa no `compose.yaml` e no README (A19), migração de `tickets` e `charges` (A2 deste plano), regra "à venda" em `listOnSale` (RN-05), `occupiedSeats`, `availableSeats` e `ListEventsOnSaleUseCase`, resposta e ordem de A7 e A8; tratador de erros da API só com o 500 (A4 deste plano) | M1 (listagem), M2, M3, M4, M31 | C03, C04, C26 | — | a fazer |
+| T02 | Comprar: `PurchaseTicketUseCase` com `lockOnSale` e o comprador como e-mail ou conta (spec, "Comprador"; a API só usa o e-mail), vagas contadas com a trava, ingresso `pending` com id, código (A9) e preço atual (A16), cobrança decidida pelo gateway simulado (com teste unitário da tabela e do fator, A10, A11), log (A13); id de evento fora do formato (A6); tradução dos erros da API por classe e a tabela do teste da arquitetura (A4 deste plano); em `tests/_shared/`, compra pela API e limpeza na ordem cobranças, ingressos, eventos; rajada de 5 rodadas | M1 (compra), M2 (com ingressos), M5, M6, M8, M9, M10, M12 | C02, C05, C06, C07, C10, C11, C12 | T01 | a fazer |
+| T03 | Corpo inválido: 422 para tudo de A3 (zod, `FST_ERR_CTP_*`, `Content-Type`, tamanho, JSON que não é objeto), conferido antes do evento; e-mail como veio (A4) | M7 | C08, C09 | T02 | a fazer |
+| T04 | Consultar o ingresso: `GetTicketUseCase`, id fora do formato (A6), `checkedIn` de `checked_in_at` | M15, M16 | C01, C13, C14, C19 | T02 | a fazer |
+| T05 | Worker aplica a resposta: `ApplyDuePaymentUseCase` com `SKIP LOCKED`, `lockForPayment` (A20) e `UPDATE … WHERE status = 'pending'`, `in/worker/` com `start()` e `stop()` no desligamento (A12), `PAYMENT_WORKER_INTERVAL_MS`, fator 0,1 no `compose.gates.yaml` (A11), logs (A13) | M11, M17, M18, M19, M20, M21, M24 | C15, C16, C17, C18, C27 | T02, T04 | a fazer |
+| T06 | O pendente sobrevive: falha ao aplicar volta na varredura seguinte, com a trava presa em `tests/restart/` (A12); teste `CA-35` em `tests/restart/` | M22, M23 | Gates, C20 | T05 | a fazer |
+| T07 | Edição com vagas ocupadas: `UpdateEventUseCase` em `app/sales/`, `CapacityBelowOccupiedError` no campo da lotação (A14), preço novo só para compras seguintes, disputa lotação × compra em 10 rodadas | M25, M26, M27, M28 | C21, C22, C23, C24 | T02 | a fazer |
+| T08 | Disputa pela trava e prazo do pedido: `ContentionError` (`55P03`, `40P01`) com 503 e a mensagem de A15 nas páginas e 500 na API; Unit of Work com o sinal do pedido, ligada também aos handlers da F02 e da F03; `FST_ERR_HANDLER_TIMEOUT` → 500 (A5) | M13, M14, M29 | — | T02 | a fazer |
+| T09 | Endereço fora das três rotas: `setNotFoundHandler` da API, `request.is404` antes do 422 (A21), endereço mal formado no `frameworkErrors` | M30 | C25 | T03 | a fazer |
+
+## Notas
