@@ -29,6 +29,27 @@ export class EventPgRepository implements EventRepository {
     return rows.map(toEvent)[0];
   }
 
+  async lockOwned(id: string, organizerId: string): Promise<Event | undefined> {
+    const { rows } = await this.db.query<EventRow>(
+      `select ${columns} from events where id = $1 and organizer_id = $2 for update`,
+      [id, organizerId],
+    );
+    return rows.map(toEvent)[0];
+  }
+
+  async update(event: Event): Promise<void> {
+    const { rowCount } = await this.db.query(
+      `update events
+          set name = $2, venue = $3, starts_at = $4, capacity = $5, price_cents = $6, status = $7
+        where id = $1`,
+      [event.id, event.name, event.venue, event.startsAt, event.capacity, event.priceCents, event.status],
+    );
+    if (rowCount !== 1) {
+      // The event was read with the lock held, so it cannot have disappeared: a bug, not a refusal.
+      throw new Error(`No event ${event.id} to update`);
+    }
+  }
+
   async listOwned(organizerId: string): Promise<readonly Event[]> {
     const { rows } = await this.db.query<EventRow>(
       `select ${columns} from events where organizer_id = $1 order by created_at desc, id`,

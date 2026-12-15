@@ -1,5 +1,5 @@
 import { expect, test } from 'vitest';
-import { eventFormView, readEventForm } from '@/in/http/pages/events/event-form.model.js';
+import { eventFormView, readEventForm, savedEventFormView } from '@/in/http/pages/events/event-form.model.js';
 
 const typed = {
   name: ' Jazz ',
@@ -119,4 +119,35 @@ test('o formulário volta com o que foi digitado, sem converter', () => {
   const refused = { ...typed, capacity: '10,5', price: 'abc' };
 
   expect(eventFormView(refused)).toEqual({ typed: refused, errors: {} });
+});
+
+test('o formulário de edição abre com os dados salvos, no formato que ele mesmo aceita', () => {
+  const saved = {
+    name: 'Jazz',
+    startsAt: new Date('2099-01-31T21:00:00-03:00'),
+    venue: 'Bar do Porto',
+    capacity: 1000,
+    priceCents: 123_450,
+  };
+
+  const view = savedEventFormView(saved);
+
+  expect(view).toEqual({
+    typed: { name: 'Jazz', startsAt: '2099-01-31T21:00', venue: 'Bar do Porto', capacity: '1.000', price: '1.234,50' },
+    errors: {},
+  });
+  expect(read(view.typed).fields).toEqual(saved);
+});
+
+test.each([
+  ['com segundos', '2099-01-31T21:00:07'],
+  ['com segundos zerados e milésimos', '2099-01-31T21:00:00.5'],
+  ['com milésimos', '2099-01-31T21:00:07.250'],
+])('a data salva %s volta igual ao formulário', (_case, startsAt) => {
+  const { fields } = read({ ...typed, startsAt });
+  if (fields === undefined) {
+    expect.fail('the form refused the date');
+  }
+
+  expect(read(savedEventFormView(fields).typed).fields?.startsAt).toEqual(fields.startsAt);
 });

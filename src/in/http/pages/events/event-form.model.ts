@@ -1,5 +1,6 @@
 import { z } from 'zod';
-import { capacity, eventName, priceCents, startsInFuture, venue } from '@/app/events/event.js';
+import { capacity, eventName, type EventFields, priceCents, startsInFuture, venue } from '@/app/events/event.js';
+import { formatAmount, formatWholeNumber } from '@/in/http/pages/format.js';
 
 /** A dot only separates thousands: "1.000" and "1000", but neither "10.00" nor "0.100". */
 const wholeNumber = String.raw`(?:[1-9]\d{0,2}(?:\.\d{3})+|\d+)`;
@@ -23,7 +24,6 @@ const form = z.object({
 type FormFields = z.infer<typeof form>;
 type Field = keyof FormFields;
 type FieldErrors = Readonly<Partial<Record<Field, string>>>;
-type EventFields = Omit<FormFields, 'price'> & Readonly<{ priceCents: number }>;
 
 const invalidField: Readonly<Record<Field, string>> = {
   name: 'Informe o nome do evento.',
@@ -34,6 +34,8 @@ const invalidField: Readonly<Record<Field, string>> = {
 };
 
 export const startInPast = { startsAt: 'A data de início precisa estar no futuro.' } as const satisfies FieldErrors;
+
+const brasiliaOffsetMs = -3 * 60 * 60 * 1000;
 
 const typedText = z.string().catch('');
 
@@ -79,4 +81,21 @@ export function readEventForm(
 /** The data of event-fields.ejs. `body` is the refused form, or nothing when the page is opened. */
 export function eventFormView(body: unknown = {}, errors: FieldErrors = {}) {
   return { typed: typedFields.parse(body), errors };
+}
+
+/** The data of event-fields.ejs when the edit form opens, in a text the form reads back to the same values. */
+export function savedEventFormView(event: EventFields) {
+  return eventFormView({
+    name: event.name,
+    startsAt: typedStart(event.startsAt),
+    venue: event.venue,
+    capacity: formatWholeNumber(event.capacity),
+    price: formatAmount(event.priceCents),
+  });
+}
+
+/** "2099-01-31T21:00", in Brasília, with the seconds and their fraction only when the saved start has them. */
+function typedStart(startsAt: Date): string {
+  const text = new Date(startsAt.getTime() + brasiliaOffsetMs).toISOString().slice(0, 'yyyy-mm-ddThh:mm:ss.sss'.length);
+  return text.replace(/\.000$/, '').replace(/:00$/, '');
 }

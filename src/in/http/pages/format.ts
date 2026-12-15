@@ -16,7 +16,12 @@ export function formatDateTime(instant: Date): string {
 
 /** "R$ 10,50", with a common space: the one of the currency format is special, and a search would not find the text. */
 export function formatMoney(cents: number): string {
-  return `R$ ${centsFormat.format(cents / 100)}`;
+  return `R$ ${formatAmount(cents)}`;
+}
+
+/** "1.234,50": reais without the currency, as the price field takes them. */
+export function formatAmount(cents: number): string {
+  return centsFormat.format(cents / 100);
 }
 
 /** "1.000" */

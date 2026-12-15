@@ -43,3 +43,14 @@ export function createDraft(data: Omit<Event, 'id' | 'status'>, now: Date): Even
   }
   return { ...data, id: `evt_${randomBytes(12).toString('base64url')}`, status: 'draft' };
 }
+
+/** What the organizer types: everything but who owns the event and where it is in its life. */
+export type EventFields = Omit<Event, 'id' | 'organizerId' | 'status'>;
+
+/** A draft whose start has passed is still edited, by moving the start to the future. */
+export function editEvent(event: Event, fields: EventFields, now: Date): Event {
+  if (!startsInFuture(fields.startsAt, now)) {
+    throw new StartInPastError();
+  }
+  return { ...event, ...fields };
+}

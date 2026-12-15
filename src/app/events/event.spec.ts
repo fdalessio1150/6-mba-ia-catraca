@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import { StartInPastError } from '@/app/events/errors.js';
-import { capacity, createDraft, eventId, eventName, priceCents, startsInFuture, venue } from '@/app/events/event.js';
+import { capacity, createDraft, editEvent, eventId, eventName, priceCents, startsInFuture, venue } from '@/app/events/event.js';
 
 describe('nome e local', () => {
   test.each([
@@ -62,3 +62,28 @@ test.each(['', 'evt_', 'evt_naoexiste000000', 'evt_naoexiste00000000', 'evt_naoe
     expect(eventId.safeParse(id).success).toBe(false);
   },
 );
+
+describe('editar', () => {
+  const event = createDraft(data, now);
+  const fields = {
+    name: 'Jazz no Cais',
+    startsAt: new Date('2099-02-01T20:30:00-03:00'),
+    venue: 'Casa Nova',
+    capacity: 80,
+    priceCents: 15_000,
+  };
+
+  test('troca os campos, e o id, o dono e o status continuam', () => {
+    expect(editEvent(event, fields, now)).toEqual({ ...event, ...fields });
+  });
+
+  test('a data nova também precisa estar no futuro', () => {
+    expect(() => editEvent(event, { ...fields, startsAt: now }, now)).toThrow(StartInPastError);
+  });
+
+  test('o rascunho cuja data já passou se edita, trocando a data', () => {
+    const later = new Date(data.startsAt.getTime() + 1);
+
+    expect(editEvent(event, fields, later)).toEqual({ ...event, ...fields });
+  });
+});

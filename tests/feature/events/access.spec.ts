@@ -1,13 +1,17 @@
 import { describe, expect, test } from 'vitest';
 import { logInOrganizer, signUpParticipant } from '../../_shared/accounts.js';
 import { Browser, type Page } from '../../_shared/browser.js';
-import { createEvent } from '../../_shared/events.js';
+import { createEvent, eventFields } from '../../_shared/events.js';
 
 type Address = Readonly<{ method: 'GET' | 'POST'; path: string; fields?: Readonly<Record<string, string>> }>;
 
 /** Every address of one event. A new one goes here, and all the tests below cover it. */
 function addressesOf(event: string): readonly Address[] {
-  return [{ method: 'GET', path: event }];
+  return [
+    { method: 'GET', path: event },
+    { method: 'POST', path: event, fields: { ...eventFields, name: 'Invadido' } },
+    { method: 'POST', path: event, fields: { name: '' } },
+  ];
 }
 
 const generalAddresses: readonly Address[] = [

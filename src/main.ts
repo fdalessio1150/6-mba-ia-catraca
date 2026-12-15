@@ -5,6 +5,7 @@ import { SignUpUseCase } from '@/app/accounts/sign-up.usecase.js';
 import { CreateEventUseCase } from '@/app/events/create-event.usecase.js';
 import { GetEventUseCase } from '@/app/events/get-event.usecase.js';
 import { ListEventsUseCase } from '@/app/events/list-events.usecase.js';
+import { UpdateEventUseCase } from '@/app/events/update-event.usecase.js';
 import { CheckHealthUseCase } from '@/app/health/check-health.usecase.js';
 import { describeError } from '@/describe-error.js';
 import { readEnv } from '@/env.js';
@@ -66,9 +67,10 @@ const events = new EventPgRepository(db);
 const listEvents = new ListEventsUseCase(events);
 const createEvent = new CreateEventUseCase(events);
 const getEvent = new GetEventUseCase(events);
+const updateEvent = new UpdateEventUseCase(events, unitOfWork);
 const myEventsHandler = new MyEventsHandler(listEvents);
 const createEventHandler = new CreateEventHandler(createEvent);
-const manageEventHandler = new ManageEventHandler(getEvent);
+const manageEventHandler = new ManageEventHandler(getEvent, updateEvent);
 
 // Sales
 const myTicketsHandler = new MyTicketsHandler();
@@ -92,6 +94,7 @@ registerPages(server, authenticateSession, {
     { method: 'GET', url: '/events/new', handler: createEventHandler.show },
     { method: 'POST', url: '/events', handler: createEventHandler.submit },
     { method: 'GET', url: '/events/:id', handler: manageEventHandler.show },
+    { method: 'POST', url: '/events/:id', handler: manageEventHandler.submit },
   ],
   participant: [{ method: 'GET', url: '/my-tickets', handler: myTicketsHandler.show }],
 });

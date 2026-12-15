@@ -6,7 +6,10 @@ import { formatDateTime, formatMoney, formatWholeNumber } from '@/in/http/pages/
 const statusLabels: Readonly<Record<EventStatus, string>> = { draft: 'Rascunho', published: 'Publicado' };
 
 /** What each `?notice=` says at the top of the page. */
-const notices = new Map([['created', 'Evento criado em rascunho.']]);
+const notices = new Map([
+  ['created', 'Evento criado em rascunho.'],
+  ['saved', 'Alterações salvas.'],
+]);
 
 const withNotice = z.object({ notice: z.string() });
 

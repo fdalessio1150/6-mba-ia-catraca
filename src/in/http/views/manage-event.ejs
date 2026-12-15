@@ -12,3 +12,8 @@
   <dt>Preço do ingresso</dt>
   <dd><%= event.price %></dd>
 </dl>
+<h2>Editar evento</h2>
+<form method="post" action="<%= event.path %>">
+<%- include('event-fields.ejs') %>
+  <button class="primary" type="submit">Salvar alterações</button>
+</form>
