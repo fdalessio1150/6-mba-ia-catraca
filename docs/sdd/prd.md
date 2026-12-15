@@ -56,12 +56,12 @@ O problema, o porquê e o resultado esperado estão no briefing. Este PRD corta 
 ## Jornadas
 
 ### J1 — Visitante: ver a vitrine
-1. Abre a vitrine sem entrar e vê os eventos à venda (publicados e não cancelados), com nome, data e hora, local e preço, do mais próximo para o mais distante (R02, A17).
+1. Abre a vitrine sem entrar e vê os eventos à venda (publicados, não cancelados e que ainda não começaram, RN-05), com nome, data e hora, local e preço, do mais próximo para o mais distante (R02, A17).
    1a. Nenhum evento à venda: aviso de vitrine vazia.
    1b. Evento sem vaga: "Ingressos esgotados" no lugar da compra (R07).
    1c. Evento cancelado depois de a página abrir: some ao recarregar; não há atualização automática (fora de escopo).
 2. Abre a página do evento, com os detalhes e a compra (A17).
-   2a. Endereço de evento inexistente, em rascunho ou cancelado: aviso de que o evento não está à venda.
+   2a. Endereço de evento inexistente, em rascunho, cancelado ou que já começou: aviso de que o evento não está à venda.
 3. Escolhe comprar, é levado a entrar ou criar conta e, depois disso, volta ao evento (A5, A18).
 4. Abre um endereço da área de organizador ou de "Meus ingressos": pede para entrar, sem exibir nada da área (R13, A19).
 
@@ -124,12 +124,12 @@ Cruza com: J1, J2 e J4 (vendas dos dois canais entram no painel, no check-in e n
 
 ### J4 — Parceiro: vender pela API
 O parceiro é o sistema de outra empresa (ex.: um site de ingressos) que revende os eventos da Catraca aos clientes dele. Usa uma única chave, a do README, e fala com a Catraca só pelas três rotas do contrato fixo (rascunho, "API de parceiros"). Ninguém avisa o parceiro quando o pagamento é respondido: ele consulta o ingresso até ver o status final.
-1. Lista os eventos à venda (publicados e não cancelados), com o preço atual e as vagas disponíveis (R02, R05).
+1. Lista os eventos à venda (publicados, não cancelados e que ainda não começaram, RN-05), com o preço atual e as vagas disponíveis (R02, R05).
    1a. Sem chave ou com chave inválida: 401 com unauthorized, nesta e nas outras duas rotas.
    1b. Nenhum evento à venda: lista vazia (A9).
    1c. Evento esgotado continua na lista, com 0 vagas (rascunho, passo 6); ingressos pendentes contam como vagas ocupadas (R05).
 2. Compra um ingresso para um cliente, informando o e-mail dele e o cartão (R06). Recebe na hora o ingresso pendente, com id e código, sem esperar o gateway; vale o preço do momento da compra (R03, R09).
-   2a. Erros, nesta ordem (rascunho, "API de parceiros"): pedido inválido (campo faltando, e-mail mal formado, cartão sem 16 dígitos, corpo que não é JSON, A10), com 422 e sem criar ingresso; evento inexistente, em rascunho ou cancelado, inclusive se isso aconteceu entre a listagem e a compra, com 404 event_not_available; sem vaga, com 409 sold_out (R07).
+   2a. Erros, nesta ordem (rascunho, "API de parceiros"): pedido inválido (campo faltando, e-mail mal formado, cartão sem 16 dígitos, corpo que não é JSON, A10), com 422 e sem criar ingresso; evento inexistente, em rascunho, cancelado ou que já começou, inclusive se isso aconteceu entre a listagem e a compra, com 404 event_not_available; sem vaga, com 409 sold_out (R07).
    2b. Compras simultâneas pela API e pela vitrine disputam as mesmas vagas e nunca passam da lotação (R07).
    2c. Sem vaga agora, mas um pendente é recusado depois: a vaga volta, e uma nova tentativa pode dar certo (R08; rascunho, passo 8).
 3. Entrega o código ao cliente, que o apresenta no check-in do evento (R09, R10).
@@ -191,7 +191,7 @@ Cruza com: J2, J5 (resposta do pagamento), J3.8 (cancelamento muda o status).
 | publicado | cancelado | Organizador cancela (irreversível) | F07 |
 | rascunho | — (excluído) | Organizador exclui (irreversível, RN-04) | F03 |
 
-Rascunho e publicado aceitam edição (F03), sempre com data de início no futuro (R01), e no publicado data e local não mudam (RN-03); cancelado não aceita (F07).
+Rascunho e publicado aceitam edição (F03), sempre com data de início no futuro (R01), e no publicado data e local não mudam (RN-03); cancelado não aceita (F07). O publicado sai da venda quando começa, sem mudar de status (RN-05).
 
 ### Ingresso
 
@@ -333,6 +333,7 @@ graph LR
 | RN-01 | O e-mail não se repete entre contas | Criar uma segunda conta com o e-mail do participante dos dados iniciais é recusado |
 | RN-03 | Data e local não mudam depois que o evento é publicado; para mudar, o organizador cancela, o que estorna todos, e cria outro | Evento publicado para 20 de dezembro não passa para o dia 21 |
 | RN-04 | O organizador pode excluir um evento em rascunho; publicado não se exclui, só se cancela | Rascunho criado em dobro sai da lista |
+| RN-05 | A venda de um evento publicado acaba quando ele começa: ele sai da vitrine e da listagem da API, e a compra é recusada como a de evento que não está à venda | Evento publicado para 10/12 às 21h aparece até as 20h59; a partir das 21h, sai da vitrine e da listagem, e a compra pela API responde 404 com event_not_available |
 
 ## Requisitos não funcionais
 
