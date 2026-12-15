@@ -24,9 +24,9 @@ async function expectNoEvent(browser: Browser): Promise<void> {
 
 describe('campo inválido: 422, só com a mensagem dele, e nada é gravado', () => {
   test.each<[keyof EventFields, string[]]>([
-    ['name', ['', '  ', 'n'.repeat(101), '😀'.repeat(101), 'Ja\0zz', 'Jazz\nno Porto']],
+    ['name', ['', '  ', 'n'.repeat(101), '😀'.repeat(101), 'Ja\0zz', 'Jazz\nno Porto', '\u200b', '\u200b\u2060']],
     ['startsAt', ['', 'amanhã', '2099-02-31T21:00', '2099-01-31']],
-    ['venue', ['', '  ', 'v'.repeat(201), '😀'.repeat(201), 'Ba\0r']],
+    ['venue', ['', '  ', 'v'.repeat(201), '😀'.repeat(201), 'Ba\0r', '\u200b', '\u200b\u2060']],
     ['capacity', ['', '0', '-1', '10,5', '10.5', '1e3', 'abc', '1.000.001']],
     ['price', ['', '0', '0,00', '-5', '10,999', '10.50', 'abc', '1.000.000,01']],
   ])('%s', async (field, refused) => {

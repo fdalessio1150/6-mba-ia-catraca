@@ -20,12 +20,16 @@ export type Event = Readonly<{
   status: EventStatus;
 }>;
 
-/** Without control characters: PostgreSQL refuses the null one, and the request would fail. */
+/**
+ * Without control characters: PostgreSQL refuses the null one, and the request would fail.
+ * With something visible: only invisible characters, such as the zero width space, show as empty.
+ */
 const singleLine = z
   .string()
   .trim()
   .min(1)
-  .regex(/^\P{Cc}*$/u);
+  .regex(/^\P{Cc}*$/u)
+  .regex(/[\p{L}\p{N}\p{P}\p{S}]/u);
 
 /** What `createDraft` creates. Any other text is the id of no event, and may have what PostgreSQL refuses. */
 export const eventId = z.string().regex(/^evt_[\w-]{16}$/);

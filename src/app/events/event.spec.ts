@@ -37,10 +37,18 @@ describe('nome e local', () => {
     expect(rule.safeParse('😀'.repeat(limit + 1)).success).toBe(false);
   });
 
-  test.each(['', '  ', 'Jazz\nno Porto', 'Jazz\0'])('recusados: %j', (text) => {
+  test.each(['', '  ', 'Jazz\nno Porto', 'Jazz\0', '\u200b', ' \u200b\u2060 ', '\u0301'])('recusados: %j', (text) => {
     expect(eventName.safeParse(text).success).toBe(false);
     expect(venue.safeParse(text).success).toBe(false);
   });
+
+  test.each(['\u200bJazz', 'Jazz\u2060no Porto', '🎷', '42', '!', '$'])(
+    'aceitos com algum caractere visível: %j',
+    (text) => {
+      expect(eventName.parse(text)).toBe(text);
+      expect(venue.parse(text)).toBe(text);
+    },
+  );
 });
 
 test.each([
