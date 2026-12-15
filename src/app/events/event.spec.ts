@@ -29,6 +29,14 @@ describe('nome e local', () => {
     expect(rule.safeParse('x'.repeat(limit + 1)).success).toBe(false);
   });
 
+  test.each([
+    ['nome', eventName, 100],
+    ['local', venue, 200],
+  ])('%s: o limite conta caracteres, e não unidades UTF-16 (emojis)', (_field, rule, limit) => {
+    expect(rule.safeParse('😀'.repeat(limit)).success).toBe(true);
+    expect(rule.safeParse('😀'.repeat(limit + 1)).success).toBe(false);
+  });
+
   test.each(['', '  ', 'Jazz\nno Porto', 'Jazz\0'])('recusados: %j', (text) => {
     expect(eventName.safeParse(text).success).toBe(false);
     expect(venue.safeParse(text).success).toBe(false);

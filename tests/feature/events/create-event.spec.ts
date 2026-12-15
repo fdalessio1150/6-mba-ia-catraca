@@ -17,6 +17,21 @@ test('a página de criação traz o formulário, e "Meus eventos" leva a ela', a
   }
 });
 
+test('nome e local sem maxlength, na criação e na gestão: o navegador conta unidades UTF-16, e o limite é do servidor', async () => {
+  const { browser } = await logInOrganizer();
+  const { path } = await createEvent(browser);
+
+  for (const address of ['/organizer/events/new', path]) {
+    const { html } = await browser.open(address);
+    const inputs = html.match(/<input [^>]*id="(?:name|venue)"[^>]*>/g);
+
+    expect(inputs, address).toHaveLength(2);
+    for (const input of inputs ?? []) {
+      expect(input, address).not.toContain('maxlength');
+    }
+  }
+});
+
 test('a página de criação traz a máscara do preço', async () => {
   const { browser } = await logInOrganizer();
 
@@ -62,6 +77,19 @@ test('os valores no limite são aceitos', async () => {
   for (const text of [name, venue, '<dd>1.000.000</dd>', 'R$ 1.000.000,00']) {
     expect(html).toContain(text);
   }
+});
+
+test('nome e local no limite, com emojis: o limite conta caracteres, e o texto fica inteiro', async () => {
+  const { browser } = await logInOrganizer();
+  const name = '😀'.repeat(100);
+  const venue = '😀'.repeat(200);
+
+  const { page, path } = await createEvent(browser, { name, venue });
+
+  expect(page.status).toBe(303);
+  const { html } = await browser.open(path);
+  expect(html).toContain(`<h1>${name}</h1>`);
+  expect(html).toContain(venue);
 });
 
 test('o mesmo formulário enviado duas vezes cria dois rascunhos, cada um com a sua página', async () => {

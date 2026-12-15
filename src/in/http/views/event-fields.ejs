@@ -2,7 +2,7 @@
 <% const firstInvalid = Object.keys(errors)[0]; -%>
   <div class="field">
     <label for="name">Nome</label>
-    <input id="name" name="name" maxlength="100" required value="<%= typed.name %>"<% if (errors.name) { %> aria-invalid="true" aria-describedby="name-error"<% } %><% if (firstInvalid === 'name') { %> autofocus<% } %>>
+    <input id="name" name="name" required value="<%= typed.name %>"<% if (errors.name) { %> aria-invalid="true" aria-describedby="name-error"<% } %><% if (firstInvalid === 'name') { %> autofocus<% } %>>
     <% if (errors.name) { %><p class="error" id="name-error"><%= errors.name %></p><% } %>
   </div>
 <% if (locked) { -%>
@@ -22,7 +22,7 @@
   </div>
   <div class="field">
     <label for="venue">Local</label>
-    <input id="venue" name="venue" maxlength="200" required value="<%= typed.venue %>"<% if (errors.venue) { %> aria-invalid="true" aria-describedby="venue-error"<% } %><% if (firstInvalid === 'venue') { %> autofocus<% } %>>
+    <input id="venue" name="venue" required value="<%= typed.venue %>"<% if (errors.venue) { %> aria-invalid="true" aria-describedby="venue-error"<% } %><% if (firstInvalid === 'venue') { %> autofocus<% } %>>
     <% if (errors.venue) { %><p class="error" id="venue-error"><%= errors.venue %></p><% } %>
   </div>
 <% } -%>

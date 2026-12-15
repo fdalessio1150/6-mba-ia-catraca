@@ -146,11 +146,22 @@ describe('formulário enviado a uma área sem sessão válida: entrada, com a p�
   test.each([
     ['sem Referer', undefined],
     ['com Referer que não é endereço', 'nada'],
-    ['com Referer de outro site', 'https://example.com/organizer/events'],
   ])('%s: sem next', async (_case, referer) => {
     const page = await new Browser().submit('/organizer/events', { name: 'x' }, referer === undefined ? {} : { referer });
 
     expect(page.status).toBe(303);
     expect(page.location).toBe('/login');
+  });
+
+  // F03 spec, A27: the form of another site is refused before the session (tests/feature/origin.spec.ts).
+  test('com Referer de outro site: a recusa da origem, e não a entrada', async () => {
+    const page = await new Browser().submit(
+      '/organizer/events',
+      { name: 'x' },
+      { referer: 'https://example.com/organizer/events' },
+    );
+
+    expect(page.status).toBe(403);
+    expect(page.location).toBeNull();
   });
 });

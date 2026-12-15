@@ -1,6 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import { logInOrganizer, newEmail, signUpParticipant } from '../_shared/accounts.js';
-import { Browser, type Page } from '../_shared/browser.js';
+import { Browser, type FormSignals, type Page } from '../_shared/browser.js';
 import { createTestPool } from '../_shared/database.js';
 import { createEvent } from '../_shared/events.js';
 import { webUrl } from '../_shared/stack.js';
@@ -16,11 +16,16 @@ function otherPort(): string {
   return url.origin;
 }
 
-const foreignOrigins: readonly (readonly [string, () => string])[] = [
-  ['outro site', () => 'http://evil.example'],
-  ['outra porta do mesmo host', otherPort],
-  ['null', () => 'null'],
-  ['mal formada', () => 'nada'],
+const foreignSenders: readonly (readonly [string, () => FormSignals])[] = [
+  ['Origin de outro site', () => ({ origin: 'http://evil.example' })],
+  ['Origin de outra porta do mesmo host', () => ({ origin: otherPort() })],
+  ['Origin null', () => ({ origin: 'null' })],
+  ['Origin mal formada', () => ({ origin: 'nada' })],
+  ['sem Origin, Referer de outro site', () => ({ referer: 'http://evil.example/x' })],
+  ['sem Origin, Referer de outra porta do mesmo host', () => ({ referer: `${otherPort()}/organizer/events/new` })],
+  ['sem Origin, Sec-Fetch-Site cross-site', () => ({ 'sec-fetch-site': 'cross-site' })],
+  ['sem Origin, Sec-Fetch-Site same-site', () => ({ 'sec-fetch-site': 'same-site' })],
+  ['Origin do próprio host, Referer de outra porta', () => ({ origin: webUrl(), referer: `${otherPort()}/x` })],
 ];
 
 function expectRefused(page: Page): void {
@@ -34,19 +39,19 @@ async function statusOf(browser: Browser, path: string): Promise<string> {
   return /Rascunho|Publicado/.exec(html)?.[0] ?? `nenhum, em:\n${html}`;
 }
 
-describe.each(foreignOrigins)('formulário enviado de outra origem (%s): 403, e nada muda', (_case, origin) => {
+describe.each(foreignSenders)('formulário enviado de outra origem (%s): 403, e nada muda', (_case, signals) => {
   test('publicar, com a sessão do dono', async () => {
     const { browser } = await logInOrganizer();
     const { path } = await createEvent(browser);
 
-    const page = await browser.submit(`${path}/publication`, {}, { origin: origin() });
+    const page = await browser.submit(`${path}/publication`, {}, signals());
 
     expectRefused(page);
     expect(await statusOf(browser, path)).toBe('Rascunho');
   });
 
   test('criar evento, sem sessão: a recusa, e não a entrada', async () => {
-    const page = await new Browser().submit('/organizer/events', { name: 'x' }, { origin: origin() });
+    const page = await new Browser().submit('/organizer/events', { name: 'x' }, signals());
 
     expectRefused(page);
   });
@@ -55,7 +60,7 @@ describe.each(foreignOrigins)('formulário enviado de outra origem (%s): 403, e 
     const { email, password } = await signUpParticipant();
     const browser = new Browser();
 
-    const page = await browser.submit('/login', { email, password }, { origin: origin() });
+    const page = await browser.submit('/login', { email, password }, signals());
 
     expectRefused(page);
     expect(browser.cookie(sessionCookie)).toBeUndefined();
@@ -67,7 +72,7 @@ describe.each(foreignOrigins)('formulário enviado de outra origem (%s): 403, e 
     const page = await new Browser().submit(
       '/signup',
       { name: 'Ana', email, password: 'segredo-123' },
-      { origin: origin() },
+      signals(),
     );
 
     expectRefused(page);
@@ -78,7 +83,7 @@ describe.each(foreignOrigins)('formulário enviado de outra origem (%s): 403, e 
   test('sair: a sessão continua valendo', async () => {
     const { browser } = await logInOrganizer();
 
-    const page = await browser.submit('/logout', {}, { origin: origin() });
+    const page = await browser.submit('/logout', {}, signals());
 
     expectRefused(page);
     expect((await browser.open('/organizer/events')).status).toBe(200);
@@ -86,11 +91,17 @@ describe.each(foreignOrigins)('formulário enviado de outra origem (%s): 403, e 
 });
 
 describe('formulário enviado da própria origem: segue como sem o cabeçalho', () => {
-  test('publicar', async () => {
+  test.each<[string, () => FormSignals]>([
+    ['Origin', () => ({ origin: webUrl() })],
+    ['Referer', () => ({ referer: `${webUrl()}/organizer/events` })],
+    ['Sec-Fetch-Site same-origin', () => ({ 'sec-fetch-site': 'same-origin' })],
+    ['Sec-Fetch-Site none', () => ({ 'sec-fetch-site': 'none' })],
+    ['os três', () => ({ origin: webUrl(), referer: `${webUrl()}/organizer/events`, 'sec-fetch-site': 'same-origin' })],
+  ])('publicar, com %s', async (_case, signals) => {
     const { browser } = await logInOrganizer();
     const { path } = await createEvent(browser);
 
-    const page = await browser.submit(`${path}/publication`, {}, { origin: webUrl() });
+    const page = await browser.submit(`${path}/publication`, {}, signals());
 
     expect(page.status).toBe(303);
     expect(page.location).toBe(`${path}?notice=published`);

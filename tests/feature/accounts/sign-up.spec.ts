@@ -18,6 +18,15 @@ test('a página de cadastro traz o formulário e a regra da senha', async () => 
   expect(page.html).toContain('pelo menos 8 caracteres');
 });
 
+test('o nome não tem maxlength: o navegador conta unidades UTF-16, e o limite é do servidor', async () => {
+  const { html } = await new Browser().open('/signup');
+
+  const input = /<input [^>]*id="name"[^>]*>/.exec(html)?.[0];
+
+  expect(input).toBeDefined();
+  expect(input).not.toContain('maxlength');
+});
+
 test('cadastro válido: cria a conta de participante e já entra', async () => {
   const { id, browser, page } = await signUpParticipant({ name: 'Ana' });
 
