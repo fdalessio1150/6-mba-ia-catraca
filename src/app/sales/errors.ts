@@ -17,3 +17,12 @@ export class SoldOutError extends AppError {
     super('The event has no seats left');
   }
 }
+
+/** No ticket has this id, or the id is not even in the format of one. */
+export class TicketNotFoundError extends AppError {
+  readonly category = 'not-found';
+
+  constructor() {
+    super('The ticket does not exist');
+  }
+}

@@ -16,7 +16,12 @@ export type Ticket = Readonly<{
   /** What the event cost when it was bought (R12). */
   priceCents: number;
   buyer: Buyer;
+  /** When the check-in was made (F06); `null` until then. */
+  checkedInAt: Date | null;
 }>;
+
+/** `tkt_` and 16 characters: another text is the id of no ticket, and may have what the database refuses. */
+export const ticketId = z.string().regex(/^tkt_[\w-]{16}$/);
 
 /** R05: the seats that are left, with the ones taken by pending and confirmed tickets already counted. */
 export function availableSeats(capacity: number, occupied: number): number {
@@ -45,5 +50,6 @@ export function createPendingTicket(event: Event, buyer: Buyer): Ticket {
     status: 'pending',
     priceCents: event.priceCents,
     buyer,
+    checkedInAt: null,
   };
 }

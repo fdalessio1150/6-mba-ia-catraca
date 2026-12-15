@@ -5,6 +5,8 @@ export class TicketInMemoryRepository implements TicketRepository {
   /** The `eventIds` of each call to `occupiedSeats`. */
   readonly queries: (readonly string[])[] = [];
   readonly saved: Ticket[] = [];
+  /** The ids asked of `findById`. */
+  readonly lookups: string[] = [];
 
   /** `occupied` is what the test configures: the rule of the seats is SQL, proved by the HTTP tests. */
   constructor(private readonly occupied: ReadonlyMap<string, number>) {}
@@ -16,5 +18,10 @@ export class TicketInMemoryRepository implements TicketRepository {
 
   async save(ticket: Ticket): Promise<void> {
     this.saved.push(ticket);
+  }
+
+  async findById(id: string): Promise<Ticket | undefined> {
+    this.lookups.push(id);
+    return this.saved.find((ticket) => ticket.id === id);
   }
 }

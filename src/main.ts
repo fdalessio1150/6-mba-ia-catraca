@@ -8,6 +8,7 @@ import { GetEventUseCase } from '@/app/events/get-event.usecase.js';
 import { ListEventsUseCase } from '@/app/events/list-events.usecase.js';
 import { PublishEventUseCase } from '@/app/events/publish-event.usecase.js';
 import { UpdateEventUseCase } from '@/app/events/update-event.usecase.js';
+import { GetTicketUseCase } from '@/app/sales/get-ticket.usecase.js';
 import { PurchaseTicketUseCase } from '@/app/sales/purchase-ticket.usecase.js';
 import { ListEventsOnSaleUseCase } from '@/app/sales/list-events-on-sale.usecase.js';
 import { CheckHealthUseCase } from '@/app/health/check-health.usecase.js';
@@ -26,6 +27,7 @@ import { PublishEventHandler } from '@/in/http/pages/events/publish-event.handle
 import { HomeHandler } from '@/in/http/pages/home/home.handler.js';
 import { registerPages } from '@/in/http/pages/pages.routes.js';
 import { MyTicketsHandler } from '@/in/http/pages/sales/my-tickets.handler.js';
+import { GetTicketHandler } from '@/in/http/partner-api/get-ticket.handler.js';
 import { ListEventsHandler } from '@/in/http/partner-api/list-events.handler.js';
 import { PurchaseTicketHandler } from '@/in/http/partner-api/purchase-ticket.handler.js';
 import { registerPartnerApi } from '@/in/http/partner-api/partner-api.routes.js';
@@ -94,8 +96,10 @@ const charges = new ChargePgRepository(db);
 const paymentGateway = new PaymentSimulatedGateway({ delayFactor: env.PAYMENT_DELAY_FACTOR }, Math.random);
 const listEventsOnSale = new ListEventsOnSaleUseCase(events, tickets);
 const purchaseTicket = new PurchaseTicketUseCase(events, tickets, charges, paymentGateway, unitOfWork);
+const getTicket = new GetTicketUseCase(tickets);
 const listEventsHandler = new ListEventsHandler(listEventsOnSale);
 const purchaseTicketHandler = new PurchaseTicketHandler(purchaseTicket);
+const getTicketHandler = new GetTicketHandler(getTicket);
 const myTicketsHandler = new MyTicketsHandler();
 
 // Home
@@ -126,7 +130,7 @@ registerPages(server, authenticateSession, {
   participant: [{ method: 'GET', url: '/my-tickets', handler: myTicketsHandler.show }],
 });
 
-registerPartnerApi(server, { apiKey: env.PARTNER_API_KEY }, { listEvents: listEventsHandler, purchaseTicket: purchaseTicketHandler });
+registerPartnerApi(server, { apiKey: env.PARTNER_API_KEY }, { listEvents: listEventsHandler, purchaseTicket: purchaseTicketHandler, getTicket: getTicketHandler });
 
 // Without this, "down" would cut a request or a transaction in the middle.
 async function shutDown(): Promise<void> {

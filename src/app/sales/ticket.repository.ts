@@ -8,4 +8,6 @@ export interface TicketRepository {
   occupiedSeats(eventIds: readonly string[]): Promise<ReadonlyMap<string, number>>;
   /** A new ticket. The code is unique in the whole system (R09). */
   save(ticket: Ticket): Promise<void>;
+  /** The ticket with this id, whatever its status, event or buyer. */
+  findById(id: string): Promise<Ticket | undefined>;
 }

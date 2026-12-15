@@ -1,5 +1,6 @@
 import type { FastifyInstance } from 'fastify';
 import { isPartnerKey } from '@/in/http/partner-api/api-key.js';
+import type { GetTicketHandler } from '@/in/http/partner-api/get-ticket.handler.js';
 import type { ListEventsHandler } from '@/in/http/partner-api/list-events.handler.js';
 import { translateApiError } from '@/in/http/partner-api/api-errors.js';
 import type { PartnerApiConfig } from '@/in/http/partner-api/partner-api.config.js';
@@ -9,6 +10,7 @@ import type { PurchaseTicketHandler } from '@/in/http/partner-api/purchase-ticke
 export type PartnerApiHandlers = Readonly<{
   listEvents: ListEventsHandler;
   purchaseTicket: PurchaseTicketHandler;
+  getTicket: GetTicketHandler;
 }>;
 
 /** The scope of the API: encapsulated, so that its hooks and its error handler do not reach the pages. */
@@ -39,6 +41,7 @@ export function registerPartnerApi(
 
       api.get('/events', handlers.listEvents.handle);
       api.post('/events/:eventId/purchases', handlers.purchaseTicket.handle);
+      api.get('/tickets/:ticketId', handlers.getTicket.handle);
       done();
     },
     { prefix: '/api/partner' },

@@ -1,4 +1,4 @@
-import type { Ticket } from '@/app/sales/ticket.js';
+import type { Ticket, TicketStatus } from '@/app/sales/ticket.js';
 import type { TicketRepository } from '@/app/sales/ticket.repository.js';
 import type { Db } from '@/out/postgres/transaction-context.js';
 
@@ -32,4 +32,38 @@ export class TicketPgRepository implements TicketRepository {
       ],
     );
   }
+
+  async findById(id: string): Promise<Ticket | undefined> {
+    const { rows } = await this.db.query<TicketRow>(
+      `select id, event_id, code, status, price_cents, buyer_email, account_id, checked_in_at
+         from tickets where id = $1`,
+      [id],
+    );
+    const [row] = rows;
+    return row === undefined ? undefined : toTicket(row);
+  }
+}
+
+type TicketRow = Readonly<{
+  id: string;
+  event_id: string;
+  code: string;
+  status: TicketStatus;
+  price_cents: number;
+  buyer_email: string | null;
+  account_id: string | null;
+  checked_in_at: Date | null;
+}>;
+
+function toTicket(row: TicketRow): Ticket {
+  return {
+    id: row.id,
+    eventId: row.event_id,
+    code: row.code,
+    status: row.status,
+    priceCents: row.price_cents,
+    // The `check` of the table: exactly one of the two is filled.
+    buyer: row.buyer_email === null ? { accountId: row.account_id ?? '' } : { email: row.buyer_email },
+    checkedInAt: row.checked_in_at,
+  };
 }

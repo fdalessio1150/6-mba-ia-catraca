@@ -6,7 +6,7 @@ import {
   StartAndVenueLockedError,
   StartInPastError,
 } from '@/app/events/errors.js';
-import { EventNotAvailableError, SoldOutError } from '@/app/sales/errors.js';
+import { EventNotAvailableError, SoldOutError, TicketNotFoundError } from '@/app/sales/errors.js';
 import { AppError } from '@/app/shared/errors.js';
 import { ZodError } from 'zod';
 
@@ -34,6 +34,7 @@ const bodyErrorCodes: ReadonlySet<unknown> = new Set([
 export const apiErrorTable: ReadonlyMap<unknown, ApiError> = new Map<unknown, ApiError>([
   [EventNotAvailableError, { status: 404, code: 'event_not_available' }],
   [SoldOutError, { status: 409, code: 'sold_out' }],
+  [TicketNotFoundError, { status: 404, code: 'ticket_not_found' }],
   [EmailTakenError, internalError],
   [InvalidCredentialsError, internalError],
   [EventNotFoundError, internalError],
