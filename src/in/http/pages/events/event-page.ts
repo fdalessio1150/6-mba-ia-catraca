@@ -23,7 +23,7 @@ type PageMessages = Readonly<{ notice?: string; refusal?: string; checkIn?: Chec
 /**
  * The page of one event: its saved data at the top, which do not change when the form comes back with errors. A
  * started event has no form. The time is read here, after any decision of the handler, so that once started it stays so.
- * A published event has the check-in, before and after its start (A1 of the spec of F06).
+ * A published event has the check-in, before and after its start (A1 of the spec of F06); a draft, only with a result.
  */
 export function sendManageEventPage(
   reply: FastifyReply,
@@ -38,7 +38,8 @@ export function sendManageEventPage(
     editable,
     notice,
     refusal,
-    checkIn: { open: event.status === 'published', result: checkIn ?? null },
+    // A code sent straight to a draft has its answer too, in the section that only it opens (M11 of F06).
+    checkIn: { open: event.status === 'published' || checkIn !== undefined, result: checkIn ?? null },
     ...form,
   });
 }

@@ -295,3 +295,116 @@ describe('ingresso de outro evento (M7)', () => {
     }
   });
 });
+
+describe('código fora do formato (M8, A7)', () => {
+  test.each([
+    ['vazio', ''],
+    ['só espaços', '   '],
+    ['espaço no meio', 'ABCD EFGH'],
+    ['tamanho 4', 'ABCD'],
+    ['tamanho 9', 'ABCDEFGHJ'],
+    ['letra fora do alfabeto', 'OOOOOOOO'],
+    ['caractere nulo', 'ABCD\u0000EFG'],
+    ['caractere de controle', 'ABCDEFG\u0007'],
+  ])('%s: 422, ingresso inválido', async (_case, typed) => {
+    const { browser } = await logInOrganizer();
+    const event = await publishedEvent(browser);
+
+    const page = await checkIn(browser, event, typed);
+
+    expect(page.status).toBe(422);
+    const section = checkInSection(page);
+    expect(section).toContain(`<p class="error" role="alert">${messages.invalid}</p>`);
+    expect(section).not.toContain(allowed);
+    expect(/<input [^>]*name="code"[^>]*>/.exec(section)?.[0]).toContain('autofocus');
+    if (typed.trim() === '') {
+      expect(section).not.toContain('Código: ');
+    } else {
+      expect(section).toContain(`<p>Código: ${typed}</p>`);
+    }
+  });
+
+  test('com HTML: o que foi digitado aparece como texto, escapado, na linha do código e no campo', async () => {
+    const { browser } = await logInOrganizer();
+    const event = await publishedEvent(browser);
+    const typed = '<b>ZZZZZZZZ</b>"><script>alert(1)</script>';
+
+    const page = await checkIn(browser, event, typed);
+
+    expect(page.status).toBe(422);
+    const section = checkInSection(page);
+    expect(section).toContain(`<p class="error" role="alert">${messages.invalid}</p>`);
+    const escaped = '&lt;B&gt;ZZZZZZZZ&lt;/B&gt;&#34;&gt;&lt;SCRIPT&gt;ALERT(1)&lt;/SCRIPT&gt;';
+    expect(section).toContain(`<p>Código: ${escaped}</p>`);
+    expect(section).toContain('value="&lt;b&gt;ZZZZZZZZ&lt;/b&gt;&#34;&gt;&lt;script&gt;alert(1)&lt;/script&gt;"');
+    expect(page.html).not.toMatch(/<b>ZZZZZZZZ|<script>alert/i);
+  });
+});
+
+describe('minúsculas e espaços nas pontas (M9, A6)', () => {
+  test('confirmado: entrada liberada, com o código em maiúsculas; de novo: já utilizado', async () => {
+    const { browser } = await logInOrganizer();
+    const event = await publishedEvent(browser);
+    const { ticketId, code } = await confirmedTicket(event.id);
+    const typed = `  ${code.toLowerCase()}  `;
+
+    const page = await checkIn(browser, event, typed);
+
+    expect(page.status).toBe(303);
+    expect(page.location).toBe(`${event.path}?checked-in=${ticketId}`);
+    const managed = await browser.open(page.location ?? '');
+    expect(checkInSection(managed)).toContain(allowed);
+    expect(checkInSection(managed)).toContain(`<p>Código: ${code}</p>`);
+    expect(await checkedInOf(ticketId)).toBe(true);
+
+    const again = await checkIn(browser, event, `\t${code.toLowerCase()} `);
+
+    expect(again.status).toBe(422);
+    const section = checkInSection(again);
+    expect(section).toContain(`<p class="error" role="alert">${messages.alreadyUsed}</p>`);
+    expect(section).toContain(`<p>Código: ${code}</p>`);
+  });
+
+  test('pendente e recusado: ingresso não confirmado, com o código em maiúsculas', async () => {
+    const { browser } = await logInOrganizer();
+    const event = await publishedEvent(browser);
+    const since = Date.now();
+    const pending = await purchaseOk(event.id, { card: '4000000000000003' });
+    const declined = await purchaseOk(event.id, { card: '4000000000000002' });
+
+    const pendingPage = await checkIn(browser, event, ` ${pending.code.toLowerCase()} `);
+    expect(await ticketStatusOf(pending.ticketId)).toBe('pending');
+    await waitForStatus(declined.ticketId, 'declined', { since });
+    const declinedPage = await checkIn(browser, event, `${declined.code.toLowerCase()}  `);
+
+    for (const [page, { ticketId, code }] of [
+      [pendingPage, pending],
+      [declinedPage, declined],
+    ] as const) {
+      expect(page.status, code).toBe(422);
+      const section = checkInSection(page);
+      expect(section, code).toContain(`<p class="error" role="alert">${messages.notConfirmed}</p>`);
+      expect(section, code).toContain(`<p>Código: ${code}</p>`);
+      expect(await checkedInOf(ticketId), code).toBe(false);
+    }
+  });
+});
+
+describe('envio direto a um rascunho (M11, A1)', () => {
+  test('qualquer código: 422, ingresso inválido, na seção que só aparece com o resultado; nada muda', async () => {
+    const { browser } = await logInOrganizer();
+    const draft = await createEvent(browser);
+    const published = await publishedEvent(browser);
+    const elsewhere = await confirmedTicket(published.id);
+
+    for (const code of ['ZZZZZZZZ', elsewhere.code]) {
+      const page = await checkIn(browser, draft, code);
+
+      expectRefusal(page, messages.invalid, code);
+      expect(checkInSection(page), code).toContain(`<form method="post" action="${draft.path}/check-ins">`);
+      expect(page.html, code).toContain('<h2>Editar evento</h2>');
+    }
+    expect(await checkedInOf(elsewhere.ticketId)).toBe(false);
+    expect(checkInSection(await browser.open(draft.path))).toBe('');
+  });
+});
