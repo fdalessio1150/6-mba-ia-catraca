@@ -4,13 +4,15 @@ import { openSession } from '@/app/accounts/session.js';
 import { StartInPastError } from '@/app/events/errors.js';
 import { createDraft, publishEvent } from '@/app/events/event.js';
 import { GetEventUseCase } from '@/app/events/get-event.usecase.js';
-import { UpdateEventUseCase } from '@/app/events/update-event.usecase.js';
+import { CapacityBelowOccupiedError } from '@/app/sales/errors.js';
+import { UpdateEventUseCase } from '@/app/sales/update-event.usecase.js';
 import { describeError } from '@/describe-error.js';
 import { ManageEventHandler } from '@/in/http/pages/events/manage-event.handler.js';
 import { registerPages } from '@/in/http/pages/pages.routes.js';
 import { createServer } from '@/in/http/server.js';
 import { SessionInMemoryRepository } from '../../../../../tests/_shared/fakes/accounts/session.in-memory.js';
 import { EventInMemoryRepository } from '../../../../../tests/_shared/fakes/events/event.in-memory.js';
+import { TicketInMemoryRepository } from '../../../../../tests/_shared/fakes/sales/ticket.in-memory.js';
 import { InMemoryUnitOfWork } from '../../../../../tests/_shared/fakes/shared/unit-of-work.in-memory.js';
 
 async function setUp() {
@@ -30,9 +32,9 @@ async function setUp() {
     new Date(),
   );
   await events.save(event);
-  const updateEvent = new UpdateEventUseCase(events, new InMemoryUnitOfWork());
+  const updateEvent = new UpdateEventUseCase(events, new TicketInMemoryRepository(new Map()), new InMemoryUnitOfWork());
   const handler = new ManageEventHandler(new GetEventUseCase(events), updateEvent);
-  const server = createServer({ handlerTimeoutMs: 1000 }, describeError);
+  const server = createServer({ handlerTimeoutMs: 1000 }, describeError, { apiKey: 'chave' });
   server.log.level = 'silent';
   onTestFinished(() => server.close());
   registerPages(server, new AuthenticateSessionUseCase(sessions), {
@@ -80,4 +82,18 @@ test('publicado entre a leitura do formulário e a trava, com outro local: 422 n
   expect(response.body).toContain('Publicado');
   expect(response.body).toContain('value="Trocado"');
   expect(events.saved).toEqual([{ ...event, status: 'published' }]);
+});
+
+test('lotação abaixo das vagas ocupadas volta à página de gestão, com a mensagem no campo da lotação', async () => {
+  const { updateEvent, submit } = await setUp();
+  vi.spyOn(updateEvent, 'execute').mockRejectedValue(new CapacityBelowOccupiedError(2));
+
+  const response = await submit({ name: 'Trocado', startsAt: '2099-01-31T21:00', venue: 'Sala', capacity: '1', price: '10' });
+
+  expect(response.statusCode).toBe(422);
+  expect(response.body).toContain(
+    '<p class="error" id="capacity-error">A lotação não pode ser menor que 2: é o número de ingressos vendidos ou com pagamento em análise.</p>',
+  );
+  expect(response.body).toContain('value="1"');
+  expect(response.body).toContain('<h1>Jazz</h1>');
 });

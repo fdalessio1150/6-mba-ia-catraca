@@ -1,6 +1,7 @@
 import type { FastifyReply, FastifyRequest } from 'fastify';
 import { InvalidCredentialsError } from '@/app/accounts/errors.js';
 import type { LogInUseCase } from '@/app/accounts/log-in.usecase.js';
+import { requestDeadline } from '@/in/http/deadline.js';
 import { invalidCredentials, logInView, readLogInForm } from '@/in/http/pages/accounts/log-in.model.js';
 import { destination, readNext, redirectLoggedIn } from '@/in/http/pages/destination.js';
 import { readSessionToken, sendSessionCookie } from '@/in/http/pages/session-cookie.js';
@@ -17,7 +18,11 @@ export class LogInHandler {
       return refuse(request, reply);
     }
     try {
-      const session = await this.logIn.execute({ ...fields, previousToken: readSessionToken(request) });
+      const session = await this.logIn.execute({
+        ...fields,
+        previousToken: readSessionToken(request),
+        signal: requestDeadline(request),
+      });
       sendSessionCookie(reply, session);
       return reply.redirect(destination(session.role, request.body), 303);
     } catch (error) {

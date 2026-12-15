@@ -2,10 +2,12 @@ import { readFileSync } from 'node:fs';
 import ejs from 'ejs';
 import type { FastifyReply } from 'fastify';
 import type { Role } from '@/app/accounts/account.js';
-import { AppError, type ErrorCategory } from '@/app/shared/errors.js';
+import { AppError, ContentionError, type ErrorCategory } from '@/app/shared/errors.js';
 import type { Viewer } from '@/in/http/pages/viewer.js';
 
 const notFoundMessage = 'Página não encontrada.';
+/** A15 of the spec of F04. */
+export const contentionMessage = 'Muita gente comprando este evento agora. Tente de novo em instantes.';
 const failureMessage = 'Não foi possível concluir. Tente de novo.';
 const foreignOriginMessage = 'Envio recusado: o formulário não veio de uma página da Catraca.';
 const wrongRoleMessages: Readonly<Record<Role, string>> = {
@@ -47,13 +49,22 @@ export function sendForeignOriginPage(reply: FastifyReply): FastifyReply {
   return sendErrorPage(reply, 403, foreignOriginMessage);
 }
 
-/** `status` comes from `errorStatus`. */
-export function sendFailurePage(reply: FastifyReply, status: number): void {
-  sendErrorPage(reply, status, status === 404 ? notFoundMessage : failureMessage);
+/** What the page says of a failure; the status is `errorStatus`. */
+export function errorMessage(error: unknown): string {
+  if (error instanceof ContentionError) {
+    return contentionMessage;
+  }
+  return errorStatus(error) === 404 ? notFoundMessage : failureMessage;
+}
+
+export function sendFailurePage(reply: FastifyReply, error: unknown): void {
+  sendErrorPage(reply, errorStatus(error), errorMessage(error));
 }
 
 const statusByCategory: Readonly<Record<ErrorCategory, number>> = {
   conflict: 422,
+  // Passes by itself, and nothing in the form is wrong: not a 422.
+  contention: 503,
   'not-found': 404,
   'rule-violated': 422,
 };
@@ -62,6 +73,10 @@ const statusByCategory: Readonly<Record<ErrorCategory, number>> = {
 export function errorStatus(error: unknown): number {
   if (error instanceof AppError) {
     return statusByCategory[error.category];
+  }
+  // The deadline of the request, which the Unit of Work enforces (requestDeadline), answers as Fastify's own does.
+  if (error instanceof DOMException && error.name === 'TimeoutError') {
+    return 503;
   }
   if (error instanceof Error && 'code' in error && 'statusCode' in error) {
     const { code, statusCode } = error;

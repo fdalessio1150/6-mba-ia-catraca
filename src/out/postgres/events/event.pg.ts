@@ -5,6 +5,9 @@ import type { Db } from '@/out/postgres/transaction-context.js';
 
 const columns = 'id, organizer_id, name, venue, starts_at, capacity, price_cents, status';
 
+/** R02, once: what lists the events on sale and, with the lock, the one that is bought. */
+const onSale = "status = 'published' and starts_at > now()";
+
 export class EventPgRepository implements EventRepository {
   constructor(private readonly db: Db) {}
 
@@ -62,6 +65,27 @@ export class EventPgRepository implements EventRepository {
     const { rows } = await this.db.query<EventRow>(
       `select ${columns} from events where organizer_id = $1 order by created_at desc, id`,
       [organizerId],
+    );
+    return rows.map(toEvent);
+  }
+
+  async lockOnSale(id: string): Promise<Event | undefined> {
+    const { rows } = await this.db.query<EventRow>(
+      `select ${columns} from events where id = $1 and ${onSale} for update`,
+      [id],
+    );
+    return rows.map(toEvent)[0];
+  }
+
+  async lockForPayment(id: string): Promise<Event | undefined> {
+    const { rows } = await this.db.query<EventRow>(`select ${columns} from events where id = $1 for update`, [id]);
+    return rows.map(toEvent)[0];
+  }
+
+  async listOnSale(): Promise<readonly Event[]> {
+    // "C": the order of the ids is the same in any database, whatever its locale.
+    const { rows } = await this.db.query<EventRow>(
+      `select ${columns} from events where ${onSale} order by starts_at, id collate "C"`,
     );
     return rows.map(toEvent);
   }

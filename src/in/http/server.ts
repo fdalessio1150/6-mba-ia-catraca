@@ -3,11 +3,15 @@ import { maxHeaderSize } from 'node:http';
 import Fastify, { type FastifyInstance, type FastifyReply, type FastifyRequest, LogController } from 'fastify';
 import type { HttpConfig } from '@/in/http/http.config.js';
 import { sendNotFoundPage } from '@/in/http/pages/error-page.js';
+import { isApiAddress } from '@/in/http/partner-api/api-key.js';
+import { sendPartnerApiMalformedAddress } from '@/in/http/partner-api/partner-api.routes.js';
+import type { PartnerApiConfig } from '@/in/http/partner-api/partner-api.config.js';
 
 /** `describeError` reduces every logged error to what may be in a log. */
 export function createServer(
   config: HttpConfig,
   describeError: (error: unknown) => { type: string; message: string; stack: string },
+  partnerApi: PartnerApiConfig,
 ): FastifyInstance {
   const server = Fastify({
     logger: { serializers: { err: describeError } },
@@ -17,9 +21,14 @@ export function createServer(
     handlerTimeout: config.handlerTimeoutMs,
     // Node refuses a longer address, so that no parameter is too long for the hooks of an area to decide first.
     routerOptions: { maxParamLength: maxHeaderSize },
-    // A malformed address, which Fastify refuses before the routes. No hook runs.
+    // A malformed address, which Fastify refuses before the routes. No hook runs, so the API is answered here, with the
+    // same key and the same codes as for any other address under `/api` that has no route (M30, M32).
     frameworkErrors: (_error, request, reply) => {
       returnRequestId(request, reply);
+      if (isApiAddress(request.url)) {
+        sendPartnerApiMalformedAddress(request, reply, partnerApi);
+        return;
+      }
       sendNotFoundPage(reply, 400);
     },
   });

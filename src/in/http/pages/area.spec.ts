@@ -13,7 +13,7 @@ async function openLoggedIn(user: SessionUser, path: string) {
   const sessions = new SessionInMemoryRepository([user]);
   const { token, session } = openSession(user.id, new Date());
   await sessions.save(session);
-  const server = createServer({ handlerTimeoutMs: 1000 }, describeError);
+  const server = createServer({ handlerTimeoutMs: 1000 }, describeError, { apiKey: 'chave' });
   server.log.level = 'silent';
   onTestFinished(() => server.close());
   const handler = (request: FastifyRequest, reply: FastifyReply) => reply.send(requireUser(request));

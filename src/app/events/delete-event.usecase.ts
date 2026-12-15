@@ -14,7 +14,7 @@ export class DeleteEventUseCase {
     private readonly unitOfWork: UnitOfWork,
   ) {}
 
-  async execute({ id, organizerId }: DeleteEventInput): Promise<void> {
+  async execute({ id, organizerId, signal }: DeleteEventInput): Promise<void> {
     await this.unitOfWork.run(async () => {
       const event = await this.events.lockOwned(id, organizerId);
       if (event === undefined) {
@@ -22,6 +22,6 @@ export class DeleteEventUseCase {
       }
       deleteDraft(event);
       await this.events.delete(event.id);
-    });
+    }, { signal });
   }
 }

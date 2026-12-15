@@ -57,3 +57,19 @@ test('o já publicado não muda nada, nem depois do início', async () => {
   expect(update).not.toHaveBeenCalled();
   expect(events.saved).toEqual([published]);
 });
+
+test("repassa o sinal do pedido à Unit of Work, para o prazo desfazer a transação", async () => {
+  const events = new EventInMemoryRepository();
+  const event = createDraft(data, new Date());
+  await events.save(event);
+  const unitOfWork = new InMemoryUnitOfWork();
+  const signal = new AbortController().signal;
+
+  await new PublishEventUseCase(events, unitOfWork).execute({
+    id: event.id,
+    organizerId: "usr_1",
+    signal,
+  });
+
+  expect(unitOfWork.signals).toEqual([signal]);
+});

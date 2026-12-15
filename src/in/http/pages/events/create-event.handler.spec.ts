@@ -16,7 +16,7 @@ test('a data que passa entre a conferência do formulário e a gravação volta 
   await sessions.save(session);
   const createEvent = new CreateEventUseCase(new EventInMemoryRepository());
   vi.spyOn(createEvent, 'execute').mockRejectedValue(new StartInPastError());
-  const server = createServer({ handlerTimeoutMs: 1000 }, describeError);
+  const server = createServer({ handlerTimeoutMs: 1000 }, describeError, { apiKey: 'chave' });
   server.log.level = 'silent';
   onTestFinished(() => server.close());
   registerPages(server, new AuthenticateSessionUseCase(sessions), {

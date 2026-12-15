@@ -64,7 +64,7 @@ export function registerPages(
       } else {
         request.log.info({ err: error }, 'page request refused');
       }
-      sendFailurePage(reply, status);
+      sendFailurePage(reply, error);
     });
 
     for (const route of routes.public) {

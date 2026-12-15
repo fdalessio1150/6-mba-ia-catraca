@@ -3,6 +3,7 @@ import { StartInPastError } from '@/app/events/errors.js';
 import type { GetEventUseCase } from '@/app/events/get-event.usecase.js';
 import { startsInFuture } from '@/app/events/event.js';
 import type { PublishEventUseCase } from '@/app/events/publish-event.usecase.js';
+import { requestDeadline } from '@/in/http/deadline.js';
 import { requireUser } from '@/in/http/pages/area.js';
 import { eventPath, eventView, readEventId } from '@/in/http/pages/events/event.model.js';
 import { savedEventFormView, startInPast } from '@/in/http/pages/events/event-form.model.js';
@@ -30,7 +31,7 @@ export class PublishEventHandler {
   readonly submit = async (request: FastifyRequest, reply: FastifyReply): Promise<FastifyReply> => {
     const input = { id: readEventId(request.params), organizerId: requireUser(request).id };
     try {
-      await this.publishEvent.execute(input);
+      await this.publishEvent.execute({ ...input, signal: requestDeadline(request) });
     } catch (error) {
       if (error instanceof StartInPastError) {
         const { event } = await this.getEvent.execute(input);

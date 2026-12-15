@@ -47,6 +47,12 @@ As contas dos dados iniciais, carregadas na subida:
 
 Organizador só existe nos dados iniciais; conta de participante se cria também em "Criar conta".
 
+Chave de parceiro da API (`X-Api-Key`), a mesma para todo parceiro:
+
+```
+catraca-parceiro-local
+```
+
 ## Mapa dos artefatos
 
 | Artefato | Onde |

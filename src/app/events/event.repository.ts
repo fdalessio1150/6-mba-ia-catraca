@@ -13,4 +13,19 @@ export interface EventRepository {
   delete(id: string): Promise<void>;
   /** From the last created to the first. */
   listOwned(organizerId: string): Promise<readonly Event[]>;
+  /**
+   * The events on sale (R02): published and not started, by the clock of the database, in the same query. The only place
+   * of the rule. From the nearest start to the farthest, then by id.
+   */
+  listOnSale(): Promise<readonly Event[]>;
+  /**
+   * As `listOnSale` for one event, holding it until the open transaction ends: the purchase is the one that decides on
+   * it. An event that is not on sale, or does not exist, is `undefined`.
+   */
+  lockOnSale(id: string): Promise<Event | undefined>;
+  /**
+   * The event by its id alone, whoever owns it and whatever its status, held until the open transaction ends. For the
+   * worker that applies the answer of the gateway, which must run even for an event that already started.
+   */
+  lockForPayment(id: string): Promise<Event | undefined>;
 }

@@ -11,7 +11,7 @@ export class PublishEventUseCase {
     private readonly unitOfWork: UnitOfWork,
   ) {}
 
-  async execute({ id, organizerId }: PublishEventInput): Promise<void> {
+  async execute({ id, organizerId, signal }: PublishEventInput): Promise<void> {
     await this.unitOfWork.run(async () => {
       const event = await this.events.lockOwned(id, organizerId);
       if (event === undefined) {
@@ -22,6 +22,6 @@ export class PublishEventUseCase {
       }
       // After the lock, so that the wait for it does not leave the time old.
       await this.events.update(publishEvent(event, new Date()));
-    });
+    }, { signal });
   }
 }
