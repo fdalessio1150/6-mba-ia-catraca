@@ -14,8 +14,9 @@ import { formatAmount, formatWholeNumber } from '@/in/http/pages/format.js';
 /** A dot only separates thousands: "1.000" and "1000", but neither "10.00" nor "0.100". */
 const wholeNumber = String.raw`(?:[1-9]\d{0,2}(?:\.\d{3})+|\d+)`;
 
-const wholeNumberText = z.string().regex(new RegExp(`^${wholeNumber}$`));
-const moneyText = z.string().regex(new RegExp(String.raw`^${wholeNumber}(?:,\d{1,2})?$`));
+// Without the spaces at the ends, as the name and the venue.
+const wholeNumberText = z.string().trim().regex(new RegExp(`^${wholeNumber}$`));
+const moneyText = z.string().trim().regex(new RegExp(String.raw`^${wholeNumber}(?:,\d{1,2})?$`));
 
 /** The fields of the forms that create and edit an event, from text to the values of event.ts. */
 const form = z.object({

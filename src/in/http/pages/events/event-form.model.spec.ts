@@ -40,6 +40,17 @@ test('converte o texto dos campos', () => {
   });
 });
 
+test('lotação e preço perdem os espaços das pontas, como o nome e o local', () => {
+  expect(read({ ...typed, capacity: ' 1.000 ', price: '\t10,00 ' }).fields).toMatchObject({
+    capacity: 1000,
+    priceCents: 1000,
+  });
+  expect(read({ ...typed, capacity: '   ', price: ' ' }).errors).toEqual({
+    capacity: messages.capacity,
+    price: messages.price,
+  });
+});
+
 test('a data e a hora são de Brasília, com ou sem segundos', () => {
   expect(read({ ...typed, startsAt: '2099-01-31T21:00:07' }).fields?.startsAt).toEqual(
     new Date('2099-01-31T21:00:07-03:00'),

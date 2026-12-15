@@ -92,6 +92,17 @@ test('nome e local no limite, com emojis: o limite conta caracteres, e o texto f
   expect(html).toContain(venue);
 });
 
+test('lotação e preço com espaços nas pontas são aceitos sem eles, como o nome e o local', async () => {
+  const { browser } = await logInOrganizer();
+
+  const { page, path } = await createEvent(browser, { capacity: ' 1.000 ', price: ' 10,00 ' });
+
+  expect(page.status).toBe(303);
+  const { html } = await browser.open(path);
+  expect(html).toContain('1.000');
+  expect(html).toContain('R$ 10,00');
+});
+
 test('o mesmo formulário enviado duas vezes cria dois rascunhos, cada um com a sua página', async () => {
   const { browser } = await logInOrganizer();
 

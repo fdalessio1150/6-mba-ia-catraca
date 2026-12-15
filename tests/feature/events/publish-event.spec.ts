@@ -123,6 +123,13 @@ describe('a confirmação publica', () => {
     const { path } = await createEvent(browser, { startsAt: startingIn(2) });
     await sleep(3000);
 
+    const confirmation = await browser.open(`${path}/publication`);
+    expect(confirmation.status).toBe(422);
+    expect(confirmation.html).toContain(startInPast);
+    expect(confirmation.html).toContain(`<form method="post" action="${path}">`);
+    expect(confirmation.html).not.toContain('Confirmar publicação');
+    expect(savedData(confirmation)).toContain('Rascunho');
+
     const page = await browser.submit(`${path}/publication`);
 
     expect(page.status).toBe(422);
