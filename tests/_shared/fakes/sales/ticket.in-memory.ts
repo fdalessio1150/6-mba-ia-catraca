@@ -1,4 +1,4 @@
-import type { Ticket } from '@/app/sales/ticket.js';
+import type { Ticket, TicketStatus } from '@/app/sales/ticket.js';
 import type { TicketRepository } from '@/app/sales/ticket.repository.js';
 
 export class TicketInMemoryRepository implements TicketRepository {
@@ -23,5 +23,15 @@ export class TicketInMemoryRepository implements TicketRepository {
   async findById(id: string): Promise<Ticket | undefined> {
     this.lookups.push(id);
     return this.saved.find((ticket) => ticket.id === id);
+  }
+
+  async changeStatus(id: string, from: TicketStatus, to: TicketStatus): Promise<boolean> {
+    const index = this.saved.findIndex((ticket) => ticket.id === id && ticket.status === from);
+    const ticket = this.saved[index];
+    if (ticket === undefined) {
+      return false;
+    }
+    this.saved[index] = { ...ticket, status: to };
+    return true;
   }
 }

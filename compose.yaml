@@ -13,6 +13,8 @@ x-app-env: &app-env
   PARTNER_API_KEY: catraca-parceiro-local
   # Multiplica a demora do gateway simulado. 1: as demoras do rascunho; só o compose.gates.yaml o troca.
   PAYMENT_DELAY_FACTOR: 1
+  # De quanto em quanto tempo o worker varre as cobranças vencidas; o fator acima também o encurta, com piso de 50 ms.
+  PAYMENT_WORKER_INTERVAL_MS: 500
   DATABASE_URL: postgres://catraca:catraca@db:5432/catraca
   DB_CONNECTION_TIMEOUT_MS: 5000
   DB_LOCK_TIMEOUT_MS: 5000

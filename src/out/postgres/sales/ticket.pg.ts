@@ -42,6 +42,15 @@ export class TicketPgRepository implements TicketRepository {
     const [row] = rows;
     return row === undefined ? undefined : toTicket(row);
   }
+
+  async changeStatus(id: string, from: TicketStatus, to: TicketStatus): Promise<boolean> {
+    const { rowCount } = await this.db.query('update tickets set status = $3 where id = $1 and status = $2', [
+      id,
+      from,
+      to,
+    ]);
+    return rowCount === 1;
+  }
 }
 
 type TicketRow = Readonly<{

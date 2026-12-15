@@ -8,6 +8,7 @@ import { GetEventUseCase } from '@/app/events/get-event.usecase.js';
 import { ListEventsUseCase } from '@/app/events/list-events.usecase.js';
 import { PublishEventUseCase } from '@/app/events/publish-event.usecase.js';
 import { UpdateEventUseCase } from '@/app/events/update-event.usecase.js';
+import { ApplyDuePaymentUseCase } from '@/app/sales/apply-due-payment.usecase.js';
 import { GetTicketUseCase } from '@/app/sales/get-ticket.usecase.js';
 import { PurchaseTicketUseCase } from '@/app/sales/purchase-ticket.usecase.js';
 import { ListEventsOnSaleUseCase } from '@/app/sales/list-events-on-sale.usecase.js';
@@ -32,6 +33,8 @@ import { ListEventsHandler } from '@/in/http/partner-api/list-events.handler.js'
 import { PurchaseTicketHandler } from '@/in/http/partner-api/purchase-ticket.handler.js';
 import { registerPartnerApi } from '@/in/http/partner-api/partner-api.routes.js';
 import { createServer } from '@/in/http/server.js';
+import { PaymentWorker } from '@/in/worker/payment-worker.js';
+import { workerConfig } from '@/in/worker/worker.config.js';
 import { PaymentSimulatedGateway } from '@/out/gateway/payment.simulated.js';
 import { AccountPgRepository } from '@/out/postgres/accounts/account.pg.js';
 import { SessionPgRepository } from '@/out/postgres/accounts/session.pg.js';
@@ -97,6 +100,12 @@ const paymentGateway = new PaymentSimulatedGateway({ delayFactor: env.PAYMENT_DE
 const listEventsOnSale = new ListEventsOnSaleUseCase(events, tickets);
 const purchaseTicket = new PurchaseTicketUseCase(events, tickets, charges, paymentGateway, unitOfWork);
 const getTicket = new GetTicketUseCase(tickets);
+const applyDuePayment = new ApplyDuePaymentUseCase(events, tickets, charges, unitOfWork);
+const paymentWorker = new PaymentWorker(
+  applyDuePayment,
+  workerConfig(env.PAYMENT_WORKER_INTERVAL_MS, env.PAYMENT_DELAY_FACTOR),
+  server.log,
+);
 const listEventsHandler = new ListEventsHandler(listEventsOnSale);
 const purchaseTicketHandler = new PurchaseTicketHandler(purchaseTicket);
 const getTicketHandler = new GetTicketHandler(getTicket);
@@ -135,9 +144,12 @@ registerPartnerApi(server, { apiKey: env.PARTNER_API_KEY }, { listEvents: listEv
 // Without this, "down" would cut a request or a transaction in the middle.
 async function shutDown(): Promise<void> {
   server.log.info('SIGTERM received, closing');
+  // The sweep that is running ends first: a transaction cut in the middle would leave the answer for the next sweep.
+  await paymentWorker.stop();
   await server.close();
   await pool.end();
 }
 process.once('SIGTERM', () => void shutDown());
 
 await server.listen({ host: '0.0.0.0', port: env.PORT });
+paymentWorker.start();

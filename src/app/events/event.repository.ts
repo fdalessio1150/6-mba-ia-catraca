@@ -23,4 +23,9 @@ export interface EventRepository {
    * it. An event that is not on sale, or does not exist, is `undefined`.
    */
   lockOnSale(id: string): Promise<Event | undefined>;
+  /**
+   * The event by its id alone, whoever owns it and whatever its status, held until the open transaction ends. For the
+   * worker that applies the answer of the gateway, which must run even for an event that already started.
+   */
+  lockForPayment(id: string): Promise<Event | undefined>;
 }

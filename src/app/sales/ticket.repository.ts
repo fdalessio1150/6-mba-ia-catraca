@@ -1,4 +1,4 @@
-import type { Ticket } from '@/app/sales/ticket.js';
+import type { Ticket, TicketStatus } from '@/app/sales/ticket.js';
 
 export interface TicketRepository {
   /**
@@ -10,4 +10,9 @@ export interface TicketRepository {
   save(ticket: Ticket): Promise<void>;
   /** The ticket with this id, whatever its status, event or buyer. */
   findById(id: string): Promise<Ticket | undefined>;
+  /**
+   * Moves the ticket from `from` to `to`, only if it is still in `from`. Tells whether it moved: `false` is a ticket that
+   * had already left `from` (A20 of the architecture).
+   */
+  changeStatus(id: string, from: TicketStatus, to: TicketStatus): Promise<boolean>;
 }

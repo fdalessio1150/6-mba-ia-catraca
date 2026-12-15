@@ -7,6 +7,8 @@ export class EventInMemoryRepository implements EventRepository {
   readonly onSale: Event[] = [];
   /** The ids that `lockOnSale` was asked for. */
   readonly lockedOnSale: string[] = [];
+  /** The ids that `lockForPayment` was asked for. */
+  readonly lockedForPayment: string[] = [];
 
   async save(event: Event): Promise<void> {
     this.saved.push(event);
@@ -49,5 +51,11 @@ export class EventInMemoryRepository implements EventRepository {
   async lockOnSale(id: string): Promise<Event | undefined> {
     this.lockedOnSale.push(id);
     return this.onSale.find((event) => event.id === id);
+  }
+
+  /** Locks nothing: the lock is proved by the HTTP tests. Finds the event whatever its owner or status. */
+  async lockForPayment(id: string): Promise<Event | undefined> {
+    this.lockedForPayment.push(id);
+    return [...this.saved, ...this.onSale].find((event) => event.id === id);
   }
 }

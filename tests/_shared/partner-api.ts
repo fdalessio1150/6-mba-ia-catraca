@@ -88,3 +88,34 @@ export async function purchaseOk(eventId: string, options: Parameters<typeof pur
 export async function availableSeatsOf(eventId: string): Promise<number | undefined> {
   return (await listOnSale()).find(({ id }) => id === eventId)?.availableSeats;
 }
+
+/** The status of a ticket as the API tells it. */
+export async function ticketStatusOf(ticketId: string): Promise<string> {
+  const { status, body } = await callApi('GET', `/api/partner/tickets/${ticketId}`);
+  if (status !== 200) {
+    throw new Error(`The ticket ${ticketId} did not answer 200: ${status} ${JSON.stringify(body)}`);
+  }
+  return (body as { status: string }).status;
+}
+
+/**
+ * Polls the ticket until it has `wanted` and returns the milliseconds since `since`. A status that is neither `pending` nor
+ * `wanted` fails at once: it is the wrong answer, and waiting would only hide it.
+ */
+export async function waitForStatus(
+  ticketId: string,
+  wanted: 'confirmed' | 'declined',
+  { since, timeoutMs = 10_000 }: Readonly<{ since: number; timeoutMs?: number }>,
+): Promise<number> {
+  while (Date.now() - since < timeoutMs) {
+    const status = await ticketStatusOf(ticketId);
+    if (status === wanted) {
+      return Date.now() - since;
+    }
+    if (status !== 'pending') {
+      throw new Error(`The ticket ${ticketId} went to ${status}, and ${wanted} was expected`);
+    }
+    await new Promise((resolve) => setTimeout(resolve, 25));
+  }
+  throw new Error(`The ticket ${ticketId} was still pending after ${timeoutMs} ms`);
+}
