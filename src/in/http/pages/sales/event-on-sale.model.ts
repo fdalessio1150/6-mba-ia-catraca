@@ -1,5 +1,6 @@
 import { z } from 'zod';
 import type { EventOnSale } from '@/app/sales/list-events-on-sale.dto.js';
+import { nextQuery } from '@/in/http/pages/destination.js';
 import { formatDateTime, formatMoney } from '@/in/http/pages/format.js';
 import type { Viewer } from '@/in/http/pages/viewer.js';
 
@@ -34,7 +35,7 @@ export function eventOnSaleView({ event, availableSeats }: EventOnSale) {
 type PurchaseArea = 'sold-out' | 'visitor' | 'organizer' | 'participant';
 
 /** The first that holds, in the order of A3 of the spec of F05. */
-export function purchaseArea(soldOut: boolean, viewer: Viewer | undefined): PurchaseArea {
+function purchaseArea(soldOut: boolean, viewer: Viewer | undefined): PurchaseArea {
   if (soldOut) {
     return 'sold-out';
   }
@@ -42,4 +43,28 @@ export function purchaseArea(soldOut: boolean, viewer: Viewer | undefined): Purc
     return 'visitor';
   }
   return viewer.role;
+}
+
+/**
+ * Why a purchase came back to the page: `soldOut` when the purchase found no seat (A7), even if one was freed since;
+ * `cardError` is the message of the field, which only the participant sees, and never with the event sold out (A6).
+ */
+type PurchaseRefusal = Readonly<{ soldOut?: true; cardError?: string }>;
+
+/** What event.ejs receives. */
+export function eventPageView(eventOnSale: EventOnSale, viewer: Viewer | undefined, refusal: PurchaseRefusal = {}) {
+  const event = eventOnSaleView(eventOnSale);
+  return {
+    title: event.name,
+    event,
+    purchase: purchaseArea(event.soldOut || refusal.soldOut === true, viewer),
+    // The visitor who logs in or signs up comes back to the event (PRD A18).
+    nextQuery: nextQuery(event.path),
+    cardError: refusal.cardError ?? '',
+  };
+}
+
+/** What error.ejs receives for an event that is not on sale: nothing of it, so that no one learns whether it exists (R13). */
+export function notOnSalePageView(message: string) {
+  return { title: message.replace(/\.$/, ''), message };
 }

@@ -18,8 +18,10 @@
 <form method="post" action="<%= event.path %>/purchases">
   <div class="field">
     <label for="cardNumber">Número do cartão</label>
-    <input id="cardNumber" name="cardNumber" type="text" inputmode="numeric" autocomplete="cc-number" pattern="\d{16}" maxlength="16" required aria-describedby="cardNumber-hint">
+<%# The card never comes back filled in (architecture, "Páginas"). -%>
+    <input id="cardNumber" name="cardNumber" type="text" inputmode="numeric" autocomplete="cc-number" pattern="\d{16}" maxlength="16" required aria-describedby="cardNumber-hint<% if (cardError) { %> cardNumber-error<% } %>"<% if (cardError) { %> aria-invalid="true" autofocus<% } %>>
     <p class="hint" id="cardNumber-hint">Os 16 números, sem espaços.</p>
+    <% if (cardError) { %><p class="error" id="cardNumber-error"><%= cardError %></p><% } %>
   </div>
   <button class="primary" type="submit">Comprar</button>
 </form>

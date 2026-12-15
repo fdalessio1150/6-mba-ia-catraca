@@ -30,6 +30,7 @@ import { registerPages } from '@/in/http/pages/pages.routes.js';
 import { MyTicketsHandler } from '@/in/http/pages/sales/my-tickets.handler.js';
 import { ShowcaseHandler } from '@/in/http/pages/sales/showcase.handler.js';
 import { ShowEventHandler } from '@/in/http/pages/sales/show-event.handler.js';
+import { PurchaseTicketPageHandler } from '@/in/http/pages/sales/purchase-ticket.handler.js';
 import { GetTicketHandler } from '@/in/http/partner-api/get-ticket.handler.js';
 import { ListEventsHandler } from '@/in/http/partner-api/list-events.handler.js';
 import { PurchaseTicketHandler } from '@/in/http/partner-api/purchase-ticket.handler.js';
@@ -116,6 +117,7 @@ const myTicketsHandler = new MyTicketsHandler();
 const showcaseHandler = new ShowcaseHandler(listEventsOnSale);
 const getEventOnSale = new GetEventOnSaleUseCase(events, tickets);
 const showEventHandler = new ShowEventHandler(getEventOnSale);
+const purchaseTicketPageHandler = new PurchaseTicketPageHandler(getEventOnSale, purchaseTicket);
 
 registerAssets(server);
 registerPages(server, authenticateSession, {
@@ -140,7 +142,10 @@ registerPages(server, authenticateSession, {
     { method: 'GET', url: '/events/:id/deletion', handler: deleteEventHandler.show },
     { method: 'POST', url: '/events/:id/deletion', handler: deleteEventHandler.submit },
   ],
-  participant: [{ method: 'GET', url: '/my-tickets', handler: myTicketsHandler.show }],
+  participant: [
+    { method: 'GET', url: '/my-tickets', handler: myTicketsHandler.show },
+    { method: 'POST', url: '/events/:id/purchases', handler: purchaseTicketPageHandler.submit },
+  ],
 });
 
 registerPartnerApi(server, { apiKey: env.PARTNER_API_KEY }, { listEvents: listEventsHandler, purchaseTicket: purchaseTicketHandler, getTicket: getTicketHandler });
