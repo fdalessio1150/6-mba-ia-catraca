@@ -11,3 +11,15 @@ function digest(text: string): Buffer {
 export function isPartnerKey(sent: string | undefined, expected: string): boolean {
   return timingSafeEqual(digest(sent ?? ''), digest(expected)) && sent !== undefined && sent !== '';
 }
+
+/** The header `X-Api-Key` of a request is the key: present once, and equal to the configured one (A1 of the spec of F04). */
+export function hasPartnerKey(headers: Readonly<Record<string, unknown>>, expected: string): boolean {
+  const sent = headers['x-api-key'];
+  return isPartnerKey(typeof sent === 'string' ? sent : undefined, expected);
+}
+
+/** `/api/partner` and what is under it, in the raw address, which may be malformed. */
+export function isPartnerApiAddress(url: string): boolean {
+  const path = url.split('?', 1)[0];
+  return path === '/api/partner' || path?.startsWith('/api/partner/') === true;
+}

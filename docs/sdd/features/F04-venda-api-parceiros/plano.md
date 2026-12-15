@@ -31,7 +31,7 @@
 | T06 | O pendente sobrevive: falha ao aplicar volta na varredura seguinte, com a trava presa em `tests/restart/` (A12); teste `CA-35` em `tests/restart/` | M22, M23 | Gates, C20 | T05 | feita |
 | T07 | Edição com vagas ocupadas: `UpdateEventUseCase` em `app/sales/`, `CapacityBelowOccupiedError` no campo da lotação (A14), preço novo só para compras seguintes, disputa lotação × compra em 10 rodadas | M25, M26, M27, M28 | C21, C22, C23, C24 | T02 | feita |
 | T08 | Disputa pela trava e prazo do pedido: `ContentionError` (`55P03`, `40P01`) com 503 e a mensagem de A15 nas páginas e 500 na API; Unit of Work com o sinal do pedido, ligada também aos handlers da F02 e da F03; `FST_ERR_HANDLER_TIMEOUT` → 500 (A5) | M13, M14, M29 | — | T02 | feita |
-| T09 | Endereço fora das três rotas: `setNotFoundHandler` da API, `request.is404` antes do 422 (A21), endereço mal formado no `frameworkErrors` | M30 | C25 | T03 | a fazer |
+| T09 | Endereço fora das três rotas: `setNotFoundHandler` da API, `request.is404` antes do 422 (A21), endereço mal formado no `frameworkErrors` | M30 | C25 | T03 | feita |
 
 ## Notas
 
@@ -55,3 +55,4 @@
 - T08: o `request.signal` do Fastify aborta assim que o corpo é lido, e o timer do `handlerTimeout` é cancelado junto: no POST não há prazo do Fastify. O sinal que os handlers passam à Unit of Work é `requestDeadline(request)` (`in/http/deadline.ts`, `AbortSignal.timeout` com `request.routeOptions.handlerTimeout`); o `TimeoutError` dele é 503 nas páginas e `internal_error` na API. Quem usar a Unit of Work num handler novo passa o mesmo sinal.
 - T08: `ContentionError` guarda o erro do banco em `cause`, e é por isso que o log do M22 ainda diz `lock timeout`. A tradução `55P03`/`40P01` é toda em `Db.query` (`out/postgres/transaction-context.ts`). `sendFailurePage` recebe o erro, e não o status, porque a mensagem da disputa depende da classe; `errorMessage` escolhe a mensagem.
 - T08: `tests/_shared/event-lock.ts` (`holdEventLock`) segura a linha do evento por uma conexão própria; os testes M13 e M29 esperam os 5 s do `lock_timeout` de verdade, e soltam a trava antes de o teste acabar (a limpeza apaga o evento).
+- T09: o `setNotFoundHandler` e o teste de `request.is404` estão no plugin da API (`partner-api.routes.ts`); o endereço mal formado (`/%zz`), que o Fastify recusa antes de qualquer hook, é respondido pelo `frameworkErrors` do `createServer` por `sendPartnerApiMalformedAddress`, e por isso `createServer` recebe agora a chave como terceiro argumento (`{ apiKey }`). Quem criar um `createServer` num teste passa a chave. O prefixo `/api/partner` sozinho também é da API (404 com a chave).

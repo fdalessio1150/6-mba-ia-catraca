@@ -12,7 +12,7 @@ afterEach(async () => {
 
 /** A real server: with `inject`, the request is not read from a socket, and the signal of Fastify behaves in another way. */
 async function listening(handlerTimeoutMs: number, handlerMs: number) {
-  const server = createServer({ handlerTimeoutMs }, describeError);
+  const server = createServer({ handlerTimeoutMs }, describeError, { apiKey: 'chave' });
   servers.push(server);
   const handler = async (request: Parameters<typeof requestDeadline>[0]) => {
     const deadline = requestDeadline(request);

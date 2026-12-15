@@ -48,7 +48,7 @@ import { PgUnitOfWork } from '@/out/postgres/unit-of-work.pg.js';
 
 const env = readEnv();
 
-const server = createServer({ handlerTimeoutMs: env.HTTP_HANDLER_TIMEOUT_MS }, describeError);
+const server = createServer({ handlerTimeoutMs: env.HTTP_HANDLER_TIMEOUT_MS }, describeError, { apiKey: env.PARTNER_API_KEY });
 const pool = createPool(
   {
     url: env.DATABASE_URL,

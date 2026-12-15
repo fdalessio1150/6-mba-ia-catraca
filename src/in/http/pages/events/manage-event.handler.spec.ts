@@ -34,7 +34,7 @@ async function setUp() {
   await events.save(event);
   const updateEvent = new UpdateEventUseCase(events, new TicketInMemoryRepository(new Map()), new InMemoryUnitOfWork());
   const handler = new ManageEventHandler(new GetEventUseCase(events), updateEvent);
-  const server = createServer({ handlerTimeoutMs: 1000 }, describeError);
+  const server = createServer({ handlerTimeoutMs: 1000 }, describeError, { apiKey: 'chave' });
   server.log.level = 'silent';
   onTestFinished(() => server.close());
   registerPages(server, new AuthenticateSessionUseCase(sessions), {
