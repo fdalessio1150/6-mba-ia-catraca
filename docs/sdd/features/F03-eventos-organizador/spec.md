@@ -9,7 +9,7 @@
 
 **Campos**
 - A1: Nome e local perdem os espaços das pontas, não podem ficar vazios nem ter caracteres de controle (quebra de linha, caractere nulo). Limites técnicos: nome até 100 caracteres, local até 200, contados pelo servidor em code points. Os campos não têm `maxlength`, que o navegador conta em unidades UTF-16 e que barraria antes do limite um texto com emojis (M29). Não há outra regra sobre o conteúdo, como no nome da conta (spec da F02, A3).
-- A2: Lotação é um inteiro, com ou sem ponto de milhar (`50`, `1.000`), como no preço; `10,5` e `1e3` são recusados. Limites técnicos: lotação até 1.000.000 e preço até R$ 1.000.000,00. Assim, a receita de um evento cheio ainda cabe exata num número do JavaScript.
+- A2: Lotação é um inteiro, com ou sem ponto de milhar (`50`, `1.000`), como no preço; `10,5` e `1e3` são recusados. Limites técnicos: lotação até 1.000.000 e preço até R$ 1.000.000,00. Assim, a receita de um evento cheio ainda cabe exata num número do JavaScript. Lotação e preço também perdem os espaços das pontas, como nome e local (M30), por causa do achado da contraprova de `avaliacoes/2026-12-14-224914-ceb67a9.md`.
 - A19: Preço no formato brasileiro, com ponto só de milhar e até duas casas depois da vírgula: `1.234,56`, `1234,5` e `100` valem. `10.50` é recusado, porque o ponto não separa milhar. Vazio, vale a mensagem do campo.
 - A20: O campo de preço tem máscara, que só formata o que foi digitado: a cada tecla, põe os pontos de milhar (`1234` vira `1.234`); os centavos vêm depois da vírgula; ao sair do campo, completa as duas casas (`100` vira `100,00`; `1234,5`, `1.234,50`). Ponto que a própria pessoa põe só vale como milhar: se não separa milhar (`100.00`), a máscara não mexe, e o servidor recusa com a mensagem do campo, em vez de adivinhar. Os pontos que a própria máscara pôs são refeitos a cada tecla: apagar um dígito de `1.234` dá `123`, e digitar mais um `5` dá `12.345`. Vale nos formulários de criação e de edição. Sem JavaScript o formulário funciona igual, e quem valida é sempre o servidor.
 - A3: Data e hora num campo só, o seletor do navegador (`datetime-local`), no horário de Brasília, sempre -03:00. O envio aceita segundos (arquitetura A11). Data que não existe (31 de fevereiro) é campo inválido.
@@ -21,7 +21,7 @@
 - A7: O formulário de edição fica na própria página de gestão (R04), e não em outro endereço. No topo ficam os dados salvos (nome, status, data, local, lotação e preço), que não mudam quando o formulário volta com erro. A página nasce com edição, publicação e exclusão; check-in, cancelamento e painel entram com a F06, a F07 e a F08, sem aviso de "em breve".
 - A8: Criar leva à página de gestão do evento novo. Salvar e publicar levam de volta a ela. Um aviso no topo diz o que aconteceu: "Evento criado em rascunho.", "Alterações salvas." ou "Evento publicado.". Ele vem de `?notice=` no endereço (`created`, `saved`, `published`, `deleted`), então o F5 o repete; outro valor não mostra nada.
 - A9: "Meus eventos" mostra nome, data, local e status de cada evento, do criado por último para o mais antigo. Sem nenhum, "Você ainda não criou nenhum evento.". Os rótulos de status são "Rascunho" e "Publicado".
-- A10: "Publicar" salva o que está no formulário e leva a uma página de confirmação, com os dados salvos e o aviso "Depois de publicado, o evento não volta a rascunho, e a data e o local não mudam mais.". Só a confirmação publica. Com algum campo inválido, nem salva nem chega à confirmação; quem desiste nela fica com o rascunho salvo. O botão some depois de publicado, e a tecla Enter no formulário só salva.
+- A10: "Publicar" salva o que está no formulário e leva a uma página de confirmação, com os dados salvos e o aviso "Depois de publicado, o evento não volta a rascunho, e a data e o local não mudam mais.". Só a confirmação publica. Com algum campo inválido, nem salva nem chega à confirmação; quem desiste nela fica com o rascunho salvo. O botão some depois de publicado, e a tecla Enter no formulário só salva. Aberta quando a data salva já passou, a confirmação não aparece: a resposta é a mesma de confirmar (M12, M31), achado da mesma contraprova.
 - A11: Evento publicado que já começou não se edita mais: a data não muda (RN-03), e R01 a exige no futuro. O envio é recusado com "O evento já começou e não pode mais ser editado.". Rascunho com a data passada ainda se edita, trocando a data.
 - A12: No evento publicado, nome, preço e lotação continuam editáveis, com ou sem vendas, e a mudança vale na hora. Data e local aparecem como texto, com "Para mudar a data ou o local, cancele este evento e crie outro.". Se o envio trouxer outra data ou outro local (aba antiga), é recusado inteiro, com essa mensagem; iguais aos salvos, ou ausentes, passam. Igual é depois da conversão do campo: a data com ou sem os segundos zerados, o local sem os espaços das pontas.
 - A26: No evento publicado, a recusa do evento vem antes das mensagens de campo: primeiro A11 (já começou), depois A12 (outra data ou local, mesmo no passado ou mal formado), e só então nome, lotação e preço. Depois do início, a página mostra os dados e a mensagem de A11 no lugar do formulário.
@@ -105,6 +105,7 @@
 | M1 | Campos válidos, inclusive lotação 1, preço 0,01 e os limites de A1 e A2 | — | Grava em rascunho, do organizador logado | 303 para a gestão dele; aparece em "Meus eventos" como "Rascunho" |
 | M2 | Nome, local, data ou lotação vazio, ausente, repetido, mal formado ou fora do limite | — | Nada | 422, o formulário com a mensagem de cada campo e o que foi digitado |
 | M3 | Preço vazio, zero, negativo, com mais de 2 casas, com texto, com ponto fora do milhar (`10.50`) ou acima do limite | — | Nada | 422, como M2 |
+| M30 | Lotação e preço com espaços nas pontas (` 50 `, ` 10,00 `), ou só espaços | — | Grava sem os espaços; só espaços, nada | Como M1; só espaços, 422 como M2 e M3 (A2) |
 | M4 | Data no passado, inclusive hoje, mais cedo | — | Nada | 422, "A data de início precisa estar no futuro.", junto com os outros erros |
 | M5 | O mesmo formulário enviado duas vezes | — | Grava dois rascunhos (A22) | 303 nos dois, cada um para o seu |
 | **Editar** | | | | |
@@ -118,6 +119,7 @@
 | M26 | Confirma a publicação, com a data no futuro | Rascunho | Muda o status | 303 para a gestão, "Publicado", sem o botão e com data e local como texto |
 | M11 | "Publicar" no formulário, com campo inválido, como M2 a M4 | Rascunho | Nada | 422, a página de gestão com as mensagens; continua rascunho, com os dados de antes |
 | M12 | Confirma, mas a data salva já passou | Rascunho | Nada | 422, a página de gestão com a mensagem de M4; continua rascunho |
+| M31 | Abre a confirmação, mas a data salva já passou | Rascunho | Nada | 422, como M12, sem o botão de confirmar (A10) |
 | M13 | Confirma de novo, ou duas vezes ao mesmo tempo; ou abre a confirmação | Publicado | Nada | 303 para a gestão |
 | **Excluir** | | | | |
 | M23 | Confirma a exclusão | Rascunho | Apaga | 303 para a lista, "Rascunho excluído."; a gestão dele passa a dar 404 |
@@ -167,7 +169,7 @@ Cada linha é um caso de teste. Só os gates provam M5 e M9, que aceitam a repet
 | `POST /organizer/events` | M1 a M5 |
 | `GET /organizer/events/{id}` | 200, página de gestão |
 | `POST /organizer/events/{id}` | M6 a M11, M22 |
-| `GET /organizer/events/{id}/publication` | 200, confirmação; publicado, M13 |
+| `GET /organizer/events/{id}/publication` | 200, confirmação; publicado, M13; data vencida, M31 |
 | `POST /organizer/events/{id}/publication`, sem campos | M12, M13, M26 |
 | `GET /organizer/events/{id}/deletion` | 200, confirmação; publicado, M24 |
 | `POST /organizer/events/{id}/deletion` | M23 a M25 |

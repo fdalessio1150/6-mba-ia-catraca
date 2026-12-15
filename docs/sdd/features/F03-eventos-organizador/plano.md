@@ -34,6 +34,7 @@
 | T08 | Excluir o rascunho, com confirmação, inclusive em disputa com a publicação (spec A24) | M23, M24, M25 | C19, C20, C21, C23, C24, C25, C26 | T06 | feita |
 | T09 | Corrigir o achado da contraprova de `avaliacoes/2026-12-14-215950-8049c4d.md`: o POST das páginas recusa a origem alheia, com 403 (arquitetura A6, spec A27), também nos formulários da F02; o teste da recusa falha antes da correção | M27 | C29 | T08 | feita |
 | T10 | Corrigir os achados da contraprova de `avaliacoes/2026-12-14-222032-5c7d024.md`: sem `Origin`, o `Sec-Fetch-Site` e o `Referer` de outro host também recusam (arquitetura A6, spec A27), e o caso "com Referer de outro site" de `tests/feature/accounts/next.spec.ts` passa a esperar 403; nome e local do evento e nome da conta sem `maxlength` (spec A1, A28); os testes novos falham antes da correção | M28, M29 | C30, C31, C32 | T09 | feita |
+| T11 | Corrigir os achados da contraprova de `avaliacoes/2026-12-14-224914-ceb67a9.md`: lotação e preço perdem os espaços das pontas (spec A2); a confirmação aberta com a data salva vencida responde como confirmar (spec A10); os testes novos falham antes da correção | M30, M31 | C33, C34 | T10 | feita |
 
 ## Notas
 - Ler o formulário: `readEventForm(body, new Date())` (`event-form.model.ts`) devolve `fields` ou `errors`, com todas as mensagens juntas; a tela recebe `eventFormView(corpo, errors)`, com o que foi digitado, ou `savedEventFormView(evento)`, com os dados salvos num texto que o formulário lê de volta igual, inclusive os segundos da data.

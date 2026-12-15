@@ -100,6 +100,15 @@ publicado() { local g; g=$(rascunho "$@"); enviar a "$g/publication" >/dev/null;
   - `abrir a /organizer/events` não mostra o nome
 - **matriz:** M3
 
+#### `C33` — lotação e preço com espaços nas pontas
+- **dado:** `N=$(nome Espacos); M=$(nome SoEspacos)`
+- **quando:** `enviar a /organizer/events "name=$N" startsAt=2099-01-31T21:00 venue=Sala "capacity= 50 " "price= 10,00 "; enviar a /organizer/events "name=$M" startsAt=2099-01-31T21:00 venue=Sala "capacity=   " "price= "`
+- **então:**
+  - o primeiro dá 303 para `http://localhost:8081/organizer/events/evt_…?notice=created`, e `abrir a` nesse endereço mostra `$N`, a lotação 50 e "R$ 10,00"
+  - o segundo dá 422, com "A lotação precisa ser um número inteiro, de 1 a 1.000.000." e "O preço precisa ser maior que zero, até R$ 1.000.000,00. Exemplo: 10,50."
+  - `abrir a /organizer/events` mostra `$N` e não mostra `$M`
+- **matriz:** M30
+
 #### `C28` — texto longo demais, data que não existe e campo repetido
 - **dado:** `N=$(nome Forma); X=$(node -p '"x".repeat(201)')`
 - **quando:** `enviar a /organizer/events "name=${X:0:101}" startsAt=2099-01-31T21:00 venue=Sala capacity=10 price=10; enviar a /organizer/events "name=$N" startsAt=2099-01-31T21:00 "venue=$X" capacity=10 price=10; enviar a /organizer/events "name=$N" startsAt=2099-02-31T21:00 venue=Sala capacity=10 price=10; enviar a /organizer/events "name=$N" "name=$N" startsAt=2099-01-31T21:00 venue=Sala capacity=10 price=10`
@@ -195,6 +204,14 @@ publicado() { local g; g=$(rascunho "$@"); enviar a "$g/publication" >/dev/null;
   - 422, com "A data de início precisa estar no futuro."
   - `abrir a "$G"` mostra "Rascunho"
 - **matriz:** M12
+
+#### `C34` — a confirmação não abre para rascunho cuja data já passou
+- **dado:** `G=$(rascunho "$(nome Vencida)" "$(em 8)"); sleep 10`
+- **quando:** `abrir a "$G/publication"`
+- **então:**
+  - 422, com "A data de início precisa estar no futuro.", e sem "Confirmar publicação"
+  - `abrir a "$G"` mostra "Rascunho"
+- **matriz:** M31
 
 #### `C15` — publicar de novo não muda nada
 - **dado:** `G=$(publicado "$(nome Duplo)")`
@@ -337,9 +354,9 @@ publicado() { local g; g=$(rascunho "$@"); enviar a "$g/publication" >/dev/null;
 
 | Critério | Itens |
 |---|---|
-| CA-11 | C01, C02, C03, C07, C08 |
-| CA-12 | C03, C04, C05, C06, C10, C28 |
-| CA-13 | C11, C12, C13, C14, C15 |
+| CA-11 | C01, C02, C03, C07, C08, C33 |
+| CA-12 | C03, C04, C05, C06, C10, C28, C33 |
+| CA-13 | C11, C12, C13, C14, C15, C34 |
 | CA-14 | C16 |
 | CA-15 (endereço próprio, edição e publicação; o check-in é de CA-28, o cancelamento, de CA-29, e o painel, de CA-31) | C01, C09, C11, C12 |
 | CA-16 | C22, C23, C24 |
