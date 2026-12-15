@@ -13,6 +13,9 @@
   <dt>Preço do ingresso</dt>
   <dd><%= event.price %></dd>
 </dl>
+<% if (checkIn.open) { -%>
+<%- include('check-in.ejs', { path: event.path, result: checkIn.result }) %>
+<% } -%>
 <h2>Editar evento</h2>
 <% if (editable) { -%>
 <form method="post" action="<%= event.path %>">

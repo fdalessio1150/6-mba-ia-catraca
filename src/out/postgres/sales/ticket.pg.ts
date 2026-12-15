@@ -51,6 +51,26 @@ export class TicketPgRepository implements TicketRepository {
     ]);
     return rowCount === 1;
   }
+
+  async findInEvent(eventId: string, code: string): Promise<Ticket | undefined> {
+    // By the unique index of the code; the event only tells another event's ticket from this one's.
+    const { rows } = await this.db.query<TicketRow>(
+      `select id, event_id, code, status, price_cents, buyer_email, account_id, checked_in_at
+         from tickets where code = $1 and event_id = $2`,
+      [code, eventId],
+    );
+    const [row] = rows;
+    return row === undefined ? undefined : toTicket(row);
+  }
+
+  async markCheckedIn(id: string, at: Date): Promise<boolean> {
+    const { rowCount } = await this.db.query(
+      `update tickets set checked_in_at = $2
+        where id = $1 and checked_in_at is null and status = 'confirmed'`,
+      [id, at],
+    );
+    return rowCount === 1;
+  }
 }
 
 type TicketRow = Readonly<{

@@ -35,7 +35,7 @@ export const cardNumber = z.string().regex(/^\d{16}$/);
 export const buyerEmail = z.email().max(254);
 
 /** No 0, O, 1 or I (R09). */
-const codeAlphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
+export const codeAlphabet = 'ABCDEFGHJKLMNPQRSTUVWXYZ23456789';
 
 function newCode(): string {
   return Array.from({ length: 8 }, () => codeAlphabet[randomInt(codeAlphabet.length)]).join('');

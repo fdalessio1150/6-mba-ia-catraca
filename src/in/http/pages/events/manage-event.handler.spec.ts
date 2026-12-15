@@ -5,6 +5,7 @@ import { StartInPastError } from '@/app/events/errors.js';
 import { createDraft, publishEvent } from '@/app/events/event.js';
 import { GetEventUseCase } from '@/app/events/get-event.usecase.js';
 import { CapacityBelowOccupiedError } from '@/app/sales/errors.js';
+import { GetTicketUseCase } from '@/app/sales/get-ticket.usecase.js';
 import { UpdateEventUseCase } from '@/app/sales/update-event.usecase.js';
 import { describeError } from '@/describe-error.js';
 import { ManageEventHandler } from '@/in/http/pages/events/manage-event.handler.js';
@@ -32,8 +33,9 @@ async function setUp() {
     new Date(),
   );
   await events.save(event);
-  const updateEvent = new UpdateEventUseCase(events, new TicketInMemoryRepository(new Map()), new InMemoryUnitOfWork());
-  const handler = new ManageEventHandler(new GetEventUseCase(events), updateEvent);
+  const tickets = new TicketInMemoryRepository(new Map());
+  const updateEvent = new UpdateEventUseCase(events, tickets, new InMemoryUnitOfWork());
+  const handler = new ManageEventHandler(new GetEventUseCase(events), updateEvent, new GetTicketUseCase(tickets));
   const server = createServer({ handlerTimeoutMs: 1000 }, describeError, { apiKey: 'chave' });
   server.log.level = 'silent';
   onTestFinished(() => server.close());

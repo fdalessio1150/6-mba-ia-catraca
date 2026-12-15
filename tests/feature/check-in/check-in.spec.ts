@@ -1,0 +1,174 @@
+import { setTimeout as sleep } from 'node:timers/promises';
+import { describe, expect, test } from 'vitest';
+import { logInOrganizer } from '../../_shared/accounts.js';
+import type { Browser, Page } from '../../_shared/browser.js';
+import { createEvent, publishEvent, startingIn, type TestEvent } from '../../_shared/events.js';
+import { callApi, purchaseOk, waitForStatus } from '../../_shared/partner-api.js';
+
+const allowed = 'Entrada liberada';
+const started = 'O evento já começou e não pode mais ser editado.';
+
+/** A new event of the organizer of `browser`, already published. */
+async function publishedEvent(browser: Browser, startsAt?: string): Promise<TestEvent> {
+  const event = await createEvent(browser, startsAt === undefined ? {} : { startsAt });
+  await publishEvent(browser, event);
+  return event;
+}
+
+/** A ticket bought through the API with the card that the gateway approves, already confirmed. */
+async function confirmedTicket(eventId: string): Promise<Readonly<{ ticketId: string; code: string }>> {
+  const since = Date.now();
+  const { ticketId, code } = await purchaseOk(eventId);
+  await waitForStatus(ticketId, 'confirmed', { since });
+  return { ticketId, code };
+}
+
+/** The check-in through the form of the management page, with the address of the page as the browser would send it. */
+function checkIn(browser: Browser, event: TestEvent, code: string): Promise<Page> {
+  return browser.submit(`${event.path}/check-ins`, { code });
+}
+
+async function checkedInOf(ticketId: string): Promise<unknown> {
+  const { status, body } = await callApi('GET', `/api/partner/tickets/${ticketId}`);
+  expect(status).toBe(200);
+  return (body as { checkedIn: unknown }).checkedIn;
+}
+
+/** The section "Check-in" of the management page, or `''` if there is none. */
+function checkInSection({ html }: Page): string {
+  const start = html.indexOf('<section class="check-in"');
+  return start === -1 ? '' : html.slice(start, html.indexOf('</section>', start) + '</section>'.length);
+}
+
+describe('o campo de check-in na página de gestão (A1, A2)', () => {
+  test('no publicado: a seção, antes de "Editar evento", com o formulário que envia o código', async () => {
+    const { browser } = await logInOrganizer();
+    const event = await publishedEvent(browser);
+
+    const page = await browser.open(event.path);
+
+    expect(page.status).toBe(200);
+    const section = checkInSection(page);
+    expect(section).toContain('<h2 id="check-in-title">Check-in</h2>');
+    expect(section).toContain(`<form method="post" action="${event.path}/check-ins">`);
+    expect(section).toContain('<label for="code">Código do ingresso</label>');
+    const input = /<input [^>]*name="code"[^>]*>/.exec(section)?.[0] ?? '';
+    for (const attribute of ['required', 'autocomplete="off"', 'autocapitalize="characters"', 'spellcheck="false"']) {
+      expect(input).toContain(attribute);
+    }
+    for (const attribute of ['maxlength', 'pattern', 'autofocus']) {
+      expect(input).not.toContain(attribute);
+    }
+    expect(section).toContain('Fazer check-in</button>');
+    expect(section).not.toContain(allowed);
+    expect(page.html.indexOf(section)).toBeLessThan(page.html.indexOf('<h2>Editar evento</h2>'));
+  });
+
+  test('no rascunho, a seção não aparece', async () => {
+    const { browser } = await logInOrganizer();
+    const event = await createEvent(browser);
+
+    const page = await browser.open(event.path);
+
+    expect(page.status).toBe(200);
+    expect(checkInSection(page)).toBe('');
+    expect(page.html).not.toContain(`${event.path}/check-ins`);
+  });
+});
+
+describe('entrada liberada (M1)', () => {
+  test('o código exato de um confirmado: 303 para a gestão, que mostra a mensagem e o código; na API, checkedIn', async () => {
+    const { browser } = await logInOrganizer();
+    const event = await publishedEvent(browser);
+    const { ticketId, code } = await confirmedTicket(event.id);
+
+    const page = await checkIn(browser, event, code);
+
+    expect(page.status).toBe(303);
+    expect(page.location).toBe(`${event.path}?checked-in=${ticketId}`);
+    const managed = await browser.open(page.location ?? '');
+    expect(managed.status).toBe(200);
+    const section = checkInSection(managed);
+    expect(section).toContain(`<p class="notice" role="status">${allowed}</p>`);
+    expect(section).toContain(`Código: ${code}`);
+    expect(/<input [^>]*name="code"[^>]*>/.exec(section)?.[0]).toContain('autofocus');
+    expect(await checkedInOf(ticketId)).toBe(true);
+  });
+
+  test('o F5 na página depois da entrada repete a mensagem, sem reenviar o código', async () => {
+    const { browser } = await logInOrganizer();
+    const event = await publishedEvent(browser);
+    const { ticketId, code } = await confirmedTicket(event.id);
+    const { location } = await checkIn(browser, event, code);
+
+    const pages = [await browser.open(location ?? ''), await browser.open(location ?? '')];
+
+    for (const page of pages) {
+      expect(checkInSection(page)).toContain(allowed);
+      expect(checkInSection(page)).toContain(`Código: ${code}`);
+    }
+    expect(await checkedInOf(ticketId)).toBe(true);
+  });
+});
+
+describe('evento que já começou (M10)', () => {
+  test('a página mostra o check-in no lugar da edição, e o código de um confirmado libera a entrada', async () => {
+    const { browser } = await logInOrganizer();
+    const startsAt = Date.now() + 6000;
+    const event = await publishedEvent(browser, startingIn(6));
+    const { ticketId, code } = await confirmedTicket(event.id);
+    await sleep(Math.max(0, startsAt - Date.now()) + 1500);
+    const before = await browser.open(event.path);
+    expect(before.html).toContain(started);
+    expect(checkInSection(before)).toContain(`<form method="post" action="${event.path}/check-ins">`);
+
+    const page = await checkIn(browser, event, code);
+
+    expect(page.status).toBe(303);
+    expect(page.location).toBe(`${event.path}?checked-in=${ticketId}`);
+    const managed = await browser.open(page.location ?? '');
+    expect(checkInSection(managed)).toContain(allowed);
+    expect(managed.html).toContain(started);
+    expect(managed.html).not.toContain(`<form method="post" action="${event.path}">`);
+    expect(await checkedInOf(ticketId)).toBe(true);
+  });
+});
+
+describe('?checked-in= que não é de uma entrada deste evento (M15, A4)', () => {
+  test('id de outro evento, inexistente, mal formado ou de ingresso sem check-in: a página sem resultado', async () => {
+    const { browser } = await logInOrganizer();
+    const event = await publishedEvent(browser);
+    const other = await publishedEvent(browser);
+    const elsewhere = await confirmedTicket(other.id);
+    expect((await checkIn(browser, other, elsewhere.code)).status).toBe(303);
+    const notCheckedIn = await confirmedTicket(event.id);
+
+    for (const id of [
+      elsewhere.ticketId,
+      'tkt_naoexiste0000000',
+      'abc',
+      '%00',
+      notCheckedIn.ticketId,
+      `${notCheckedIn.ticketId}&checked-in=${elsewhere.ticketId}`,
+    ]) {
+      const page = await browser.open(`${event.path}?checked-in=${id}`);
+
+      expect(page.status, id).toBe(200);
+      expect(page.html, id).not.toContain(allowed);
+      expect(page.html, id).not.toContain('Código: ');
+      expect(page.html, id).not.toContain(elsewhere.code);
+      expect(checkInSection(page), id).toContain(`<form method="post" action="${event.path}/check-ins">`);
+    }
+    expect(await checkedInOf(notCheckedIn.ticketId)).toBe(false);
+  });
+});
+
+test('GET no endereço do envio leva à página de gestão (M16, A5)', async () => {
+  const { browser } = await logInOrganizer();
+  const event = await publishedEvent(browser);
+
+  const page = await browser.open(`${event.path}/check-ins`);
+
+  expect(page.status).toBe(303);
+  expect(page.location).toBe(event.path);
+});
