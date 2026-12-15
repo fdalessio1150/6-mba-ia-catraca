@@ -1,4 +1,4 @@
-<%# result: what the last check-in answered, or null. The field takes the focus for the next code when there is one. -%>
+<%# result: what the last check-in answered, or null. The field brings back what was typed, and takes the focus for the next code when there is a result. -%>
 <section class="check-in" aria-labelledby="check-in-title">
   <h2 id="check-in-title">Check-in</h2>
 <% if (result) { -%>
@@ -8,7 +8,7 @@
   <form method="post" action="<%= path %>/check-ins">
     <div class="field">
       <label for="code">Código do ingresso</label>
-      <input id="code" name="code" required autocomplete="off" autocapitalize="characters" spellcheck="false"<% if (result) { %> autofocus<% } %>>
+      <input id="code" name="code" required autocomplete="off" autocapitalize="characters" spellcheck="false"<% if (result && result.value) { %> value="<%= result.value %>"<% } %><% if (result) { %> autofocus<% } %>>
     </div>
     <button class="primary" type="submit">Fazer check-in</button>
   </form>

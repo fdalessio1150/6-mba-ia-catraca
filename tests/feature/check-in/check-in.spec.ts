@@ -2,8 +2,9 @@ import { setTimeout as sleep } from 'node:timers/promises';
 import { describe, expect, test } from 'vitest';
 import { logInOrganizer } from '../../_shared/accounts.js';
 import type { Browser, Page } from '../../_shared/browser.js';
+import { createTestPool } from '../../_shared/database.js';
 import { createEvent, publishEvent, startingIn, type TestEvent } from '../../_shared/events.js';
-import { callApi, purchaseOk, waitForStatus } from '../../_shared/partner-api.js';
+import { callApi, purchaseOk, ticketStatusOf, waitForStatus } from '../../_shared/partner-api.js';
 
 const allowed = 'Entrada liberada';
 const started = 'O evento já começou e não pode mais ser editado.';
@@ -171,4 +172,126 @@ test('GET no endereço do envio leva à página de gestão (M16, A5)', async () 
 
   expect(page.status).toBe(303);
   expect(page.location).toBe(event.path);
+});
+
+const database = createTestPool();
+
+const messages = {
+  invalid: 'Ingresso inválido para este evento',
+  notConfirmed: 'Ingresso não confirmado',
+  alreadyUsed: 'Ingresso já utilizado',
+};
+
+async function checkedInAtOf(ticketId: string): Promise<Date | null> {
+  const { rows } = await database.query<{ checked_in_at: Date | null }>(
+    'select checked_in_at from tickets where id = $1',
+    [ticketId],
+  );
+  return rows[0]?.checked_in_at ?? null;
+}
+
+/**
+ * A refusal: 422 with the management page of the event, the message as an error, the code below it, and the field with
+ * what was typed, focused for the next code (A3, A4 of the spec).
+ */
+function expectRefusal(page: Page, message: string, code: string): void {
+  expect(page.status).toBe(422);
+  expect(page.html).toContain('<h1>Jazz no Porto</h1>');
+  const section = checkInSection(page);
+  expect(section).toContain(`<p class="error" role="alert">${message}</p>`);
+  expect(section).toContain(`<p>Código: ${code}</p>`);
+  expect(section).not.toContain(allowed);
+  const input = /<input [^>]*name="code"[^>]*>/.exec(section)?.[0] ?? '';
+  expect(input).toContain(`value="${code}"`);
+  expect(input).toContain('autofocus');
+  for (const other of Object.values(messages).filter((text) => text !== message)) {
+    expect(section).not.toContain(other);
+  }
+}
+
+describe('ingresso já utilizado (M2)', () => {
+  test('o mesmo código de novo: 422, a mensagem e o código; a hora do check-in não muda', async () => {
+    const { browser } = await logInOrganizer();
+    const event = await publishedEvent(browser);
+    const { ticketId, code } = await confirmedTicket(event.id);
+    expect((await checkIn(browser, event, code)).status).toBe(303);
+    const checkedInAt = await checkedInAtOf(ticketId);
+    expect(checkedInAt).not.toBeNull();
+
+    const page = await checkIn(browser, event, code);
+
+    expectRefusal(page, messages.alreadyUsed, code);
+    expect(await checkedInAtOf(ticketId)).toEqual(checkedInAt);
+    expect(await checkedInOf(ticketId)).toBe(true);
+  });
+});
+
+describe('ingresso não confirmado (M4, M5)', () => {
+  test('pendente, pelo final lento: 422, e o ingresso continua pendente e sem check-in', async () => {
+    const { browser } = await logInOrganizer();
+    const event = await publishedEvent(browser);
+    const { ticketId, code } = await purchaseOk(event.id, { card: '4000000000000003' });
+
+    const page = await checkIn(browser, event, code);
+
+    expect(await ticketStatusOf(ticketId)).toBe('pending');
+    expectRefusal(page, messages.notConfirmed, code);
+    expect(await checkedInOf(ticketId)).toBe(false);
+  });
+
+  test('recusado: 422, e o ingresso continua sem check-in', async () => {
+    const { browser } = await logInOrganizer();
+    const event = await publishedEvent(browser);
+    const since = Date.now();
+    const { ticketId, code } = await purchaseOk(event.id, { card: '4000000000000002' });
+    await waitForStatus(ticketId, 'declined', { since });
+
+    const page = await checkIn(browser, event, code);
+
+    expectRefusal(page, messages.notConfirmed, code);
+    expect(await checkedInOf(ticketId)).toBe(false);
+  });
+});
+
+test('código bem formado que não existe: 422, ingresso inválido (M6)', async () => {
+  const { browser } = await logInOrganizer();
+  const event = await publishedEvent(browser);
+
+  const page = await checkIn(browser, event, 'ZZZZZZZZ');
+
+  expectRefusal(page, messages.invalid, 'ZZZZZZZZ');
+});
+
+describe('ingresso de outro evento (M7)', () => {
+  test('do mesmo organizador ou de outro, em qualquer situação: 422, ingresso inválido, e o ingresso não muda', async () => {
+    const { browser } = await logInOrganizer();
+    const event = await publishedEvent(browser);
+    const sameOrganizer = await publishedEvent(browser);
+    const used = await confirmedTicket(sameOrganizer.id);
+    expect((await checkIn(browser, sameOrganizer, used.code)).status).toBe(303);
+    const unused = await confirmedTicket(sameOrganizer.id);
+    const other = await logInOrganizer();
+    const otherEvent = await publishedEvent(other.browser);
+    const since = Date.now();
+    const declined = await purchaseOk(otherEvent.id, { card: '4000000000000002' });
+    const pending = await purchaseOk(otherEvent.id, { card: '4000000000000003' });
+    await waitForStatus(declined.ticketId, 'declined', { since });
+    const tickets = [
+      { ...used, checkedIn: true },
+      { ...unused, checkedIn: false },
+      { ...pending, checkedIn: false },
+      { ...declined, checkedIn: false },
+    ];
+
+    const pages = [];
+    for (const { code } of tickets) {
+      pages.push(await checkIn(browser, event, code));
+    }
+
+    expect(await ticketStatusOf(pending.ticketId)).toBe('pending');
+    for (const [index, { ticketId, code, checkedIn }] of tickets.entries()) {
+      expectRefusal(pages[index] as Page, messages.invalid, code);
+      expect(await checkedInOf(ticketId), code).toBe(checkedIn);
+    }
+  });
 });

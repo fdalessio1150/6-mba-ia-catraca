@@ -1,12 +1,21 @@
 import { z } from 'zod';
+import { type CheckInOutcome, convertTypedCode } from '@/app/sales/check-in.js';
 import type { GetTicketOutput } from '@/app/sales/get-ticket.dto.js';
 import { eventPath } from '@/in/http/pages/events/event.model.js';
 
-/** What the check-in section shows above the field: the message of R10 and the code, already converted (A3). */
-export type CheckInResult = Readonly<{ message: string; allowed: boolean; code: string }>;
+/**
+ * What the check-in section shows above the field: the message of R10 and the code, already converted, `''` for none
+ * (A3); and `value`, what the field brings back, as it was typed (A4).
+ */
+export type CheckInResult = Readonly<{ message: string; allowed: boolean; code: string; value: string }>;
 
 /** Exactly as in R10. */
-const allowedMessage = 'Entrada liberada';
+const messages: Readonly<Record<CheckInOutcome, string>> = {
+  allowed: 'Entrada liberada',
+  invalid: 'Ingresso inválido para este evento',
+  not_confirmed: 'Ingresso não confirmado',
+  already_used: 'Ingresso já utilizado',
+};
 
 const withCode = z.object({ code: z.string() });
 
@@ -33,6 +42,11 @@ export function readCheckedIn(query: unknown): string | undefined {
  */
 export function allowedResult(ticket: GetTicketOutput, eventId: string): CheckInResult | undefined {
   return ticket.eventId === eventId && ticket.checkedIn
-    ? { message: allowedMessage, allowed: true, code: ticket.code }
+    ? { message: messages.allowed, allowed: true, code: ticket.code, value: '' }
     : undefined;
+}
+
+/** What the page answers to a code sent and not let in: the message, the code as a code is written, and the field as typed. */
+export function submittedResult(outcome: CheckInOutcome, typed: string): CheckInResult {
+  return { message: messages[outcome], allowed: outcome === 'allowed', code: convertTypedCode(typed), value: typed };
 }

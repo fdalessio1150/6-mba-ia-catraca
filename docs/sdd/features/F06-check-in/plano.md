@@ -24,7 +24,7 @@
 | ID | Entrega | Matriz | Contrato | Depende de | Status |
 |---|---|---|---|---|---|
 | T01 | Entrada liberada: `app/sales/check-in.ts` e `CheckInTicketUseCase`, com o `check-in-ticket.dto.ts` irmão e unitários (A3 deste plano); `findInEvent` e `markCheckedIn` no `TicketRepository`, no `ticket.pg.ts` e no falso; `check-in.handler.ts` com `POST …/check-ins` (303 para `?checked-in=`), `GET …/check-ins` (303) e o log de A12; a parte `check-in.ejs` em `manage-event.ejs` no publicado, antes e depois do início (A1, A2); `?checked-in=` no `show` com `GetTicketUseCase` (A4); primeiros testes em `tests/feature/check-in/` | M1, M10, M15, M16, M18 | Gates, C01, C02, C10 | — | feita |
-| T02 | Recusas na página: `check-in.model.ts` com as mensagens de R10; o 422 com a página de gestão, a mensagem, a linha "Código:" e o campo com o que foi digitado (A3, A4 da spec); testes de já utilizado, pendente pelo final lento, recusado, inexistente e de outro evento, do mesmo organizador e de outro | M2, M4, M5, M6, M7 | C03, C04, C05, C06, C11, C12 | T01 | a fazer |
+| T02 | Recusas na página: `check-in.model.ts` com as mensagens de R10; o 422 com a página de gestão, a mensagem, a linha "Código:" e o campo com o que foi digitado (A3, A4 da spec); testes de já utilizado, pendente pelo final lento, recusado, inexistente e de outro evento, do mesmo organizador e de outro | M2, M4, M5, M6, M7 | C03, C04, C05, C06, C11, C12 | T01 | feita |
 | T03 | Código como digitado: minúsculas e espaços nas pontas, formato recusado sem consultar o ingresso, HTML escapado, caractere de controle sem 500 (A6, A7 da spec); envio direto a um rascunho com a seção só com o resultado (M11) | M8, M9, M11 | C07, C08 | T02 | a fazer |
 | T04 | Acesso: outro organizador 404 sem dado do evento, participante 403, visitante para a entrada, origem alheia 403, ingresso sem check-in em todos (A8 da spec) | M12, M13, M14 | C13, C14, C15, C16 | T01 | a fazer |
 | T05 | Disputa: 10 rodadas de 5 envios simultâneos, exatamente um "Entrada liberada" por rodada; a trava do evento presa por `holdEventLock` dando 503 sem check-in (A9, A10 da spec) | M3, M17 | C09 | T02 | a fazer |
@@ -32,7 +32,8 @@
 ## Notas
 
 - O formato do código vem de `codeAlphabet`, exportado de `app/sales/ticket.ts`; `check-in.ts` só o usa.
-- Recusa na T01: `sendManageEventPage(reply.code(422), event, savedEventFormView(event))`, sem resultado. A T02 passa `checkIn` (`CheckInResult` de `pages/sales/check-in.model.ts`, com `allowed: false`) e põe em `check-in.ejs` o `value` do digitado, que ainda não existe.
+- A recusa passa `checkIn: submittedResult(outcome, code)` a `sendManageEventPage`: a mensagem de R10, o código por `convertTypedCode` (`app/sales/check-in.ts`, a mesma conversão do `ticketCode`) e o `value` do campo como foi digitado; `check-in.ejs` só põe o `value` quando não é vazio.
 - A seção aparece só com `checkIn.open`, que hoje é "publicado" (`event-page.ts`); a M11 (T03) a abre também quando há resultado.
 - `tests/feature/check-in/check-in.spec.ts` tem os utilitários `confirmedTicket`, `checkIn`, `checkInSection` e `checkedInOf`; `checkInSection` recorta `<section class="check-in">` da página.
+- Nos testes HTTP, `expectRefusal` confere o 422 inteiro (mensagem, "Código:", `value`, `autofocus` e nenhuma outra mensagem de R10); o pendente usa o final 0003 e confere `pending` logo depois do check-in.
 - Para rodar só os testes HTTP sem os gates inteiros: um script fora do repositório chama `startStack(gatesStack({ port, dbPort }))` de `scripts/lib.mjs`, e o Vitest roda com `GATES_PORT` e `GATES_DB_PORT`; `stopStack(gatesStack(), { wipeData: true })` derruba.
