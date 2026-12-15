@@ -1,11 +1,11 @@
 # Estado
 
 - **Fluxo:** completo
-- **Fase:** spec
-- **Feature atual:** F06 (wave 5, paralela com a F05)
-- **Feito:** briefing ✔, PRD ✔, arquitetura ✔, F01 ✔, F02 ✔, F03 ✔ (PR #3 mesclado), F04 ✔ (PR #4 mesclado); spec e contrato da F05 aprovados
+- **Fase:** plano
+- **Feature atual:** F05 e F06 (wave 5, paralelas)
+- **Feito:** briefing ✔, PRD ✔, arquitetura ✔, F01 ✔, F02 ✔, F03 ✔ (PR #3 mesclado), F04 ✔ (PR #4 mesclado); spec e contrato da F05 e da F06 aprovados
 - **Arquitetura:** criada (D1–D5), `docs/sdd/arquitetura.md`
-- **Próximo:** `/sdd spec F06`. Planejamento da wave 5 na `main`, em série: spec da F06, depois os planos da F05 e da F06; implementação em paralelo, em worktrees (`fases/implementar.md`, "Wave em paralelo")
+- **Próximo:** `/sdd plano F05`, depois `/sdd plano F06`. Planejamento da wave 5 na `main`, em série; implementação em paralelo, em worktrees (`fases/implementar.md`, "Wave em paralelo")
 - **Pendências:**
   - organização das skills: guardar as de terceiros também em `docs/referencias/` com link em `.claude/skills/`; genéricas × específicas fica para depois da entrega
   - specs da F02 em diante: a pasta de cada feature usa o nome que já está no mapa do `README.md`
@@ -19,6 +19,6 @@
 | F03 Eventos do organizador | 3 | concluída | `feat/F03-eventos-organizador`, PR #3 | `docs/sdd/features/F03-eventos-organizador/avaliacoes/2026-12-15-084043-161fc08.md` |
 | F04 Venda pela API de parceiros | 4 | concluída | `feat/F04-venda-api-parceiros`, PR #4 | `docs/sdd/features/F04-venda-api-parceiros/avaliacoes/2026-12-15-142202-5d1b544.md` |
 | F05 Vitrine e Meus ingressos | 5 (paralela) | plano | — | — |
-| F06 Check-in | 5 (paralela) | a planejar | — | — |
+| F06 Check-in | 5 (paralela) | plano | — | — |
 | F07 Cancelamento de evento | 6 | a planejar | — | — |
 | F08 Painel do evento | 7 | a planejar | — | — |
