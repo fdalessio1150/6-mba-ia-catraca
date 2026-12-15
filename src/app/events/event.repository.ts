@@ -13,4 +13,9 @@ export interface EventRepository {
   delete(id: string): Promise<void>;
   /** From the last created to the first. */
   listOwned(organizerId: string): Promise<readonly Event[]>;
+  /**
+   * The events on sale (R02): published and not started, by the clock of the database, in the same query. The only place
+   * of the rule. From the nearest start to the farthest, then by id.
+   */
+  listOnSale(): Promise<readonly Event[]>;
 }

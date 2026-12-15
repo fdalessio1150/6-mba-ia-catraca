@@ -5,6 +5,7 @@ const positiveInteger = z.coerce.number().int().positive();
 const envSchema = z.object({
   PORT: positiveInteger,
   HTTP_HANDLER_TIMEOUT_MS: positiveInteger,
+  PARTNER_API_KEY: z.string().min(1),
   DATABASE_URL: z.url({ protocol: /^postgres(ql)?$/ }),
   DB_CONNECTION_TIMEOUT_MS: positiveInteger,
   DB_LOCK_TIMEOUT_MS: positiveInteger,

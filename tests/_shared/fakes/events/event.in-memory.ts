@@ -3,6 +3,8 @@ import type { EventRepository } from '@/app/events/event.repository.js';
 
 export class EventInMemoryRepository implements EventRepository {
   readonly saved: Event[] = [];
+  /** What `listOnSale` returns: the rule is SQL, proved by the HTTP tests. */
+  readonly onSale: Event[] = [];
 
   async save(event: Event): Promise<void> {
     this.saved.push(event);
@@ -35,5 +37,9 @@ export class EventInMemoryRepository implements EventRepository {
 
   async listOwned(organizerId: string): Promise<readonly Event[]> {
     return this.saved.filter((event) => event.organizerId === organizerId).reverse();
+  }
+
+  async listOnSale(): Promise<readonly Event[]> {
+    return this.onSale;
   }
 }

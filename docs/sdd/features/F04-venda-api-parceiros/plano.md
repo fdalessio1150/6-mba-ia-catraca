@@ -23,7 +23,7 @@
 
 | ID | Entrega | Matriz | Contrato | Depende de | Status |
 |---|---|---|---|---|---|
-| T01 | Listar com a chave: hook da chave antes do corpo (spec A1, A2), `PARTNER_API_KEY` fixa no `compose.yaml` e no README (A19), migração de `tickets` e `charges` (A2 deste plano), regra "à venda" em `listOnSale` (RN-05), `occupiedSeats`, `availableSeats` e `ListEventsOnSaleUseCase`, resposta e ordem de A7 e A8; tratador de erros da API só com o 500 (A4 deste plano) | M1 (listagem), M2, M3, M4, M31 | C03, C04, C26 | — | a fazer |
+| T01 | Listar com a chave: hook da chave antes do corpo (spec A1, A2), `PARTNER_API_KEY` fixa no `compose.yaml` e no README (A19), migração de `tickets` e `charges` (A2 deste plano), regra "à venda" em `listOnSale` (RN-05), `occupiedSeats`, `availableSeats` e `ListEventsOnSaleUseCase`, resposta e ordem de A7 e A8; tratador de erros da API só com o 500 (A4 deste plano) | M1 (listagem), M2, M3, M4, M31 | C03, C04, C26 | — | feita |
 | T02 | Comprar: `PurchaseTicketUseCase` com `lockOnSale` e o comprador como e-mail ou conta (spec, "Comprador"; a API só usa o e-mail), vagas contadas com a trava, ingresso `pending` com id, código (A9) e preço atual (A16), cobrança decidida pelo gateway simulado (com teste unitário da tabela e do fator, A10, A11), log (A13); id de evento fora do formato (A6); tradução dos erros da API por classe e a tabela do teste da arquitetura (A4 deste plano); em `tests/_shared/`, compra pela API e limpeza na ordem cobranças, ingressos, eventos; rajada de 5 rodadas | M1 (compra), M2 (com ingressos), M5, M6, M8, M9, M10, M12 | C02, C05, C06, C07, C10, C11, C12 | T01 | a fazer |
 | T03 | Corpo inválido: 422 para tudo de A3 (zod, `FST_ERR_CTP_*`, `Content-Type`, tamanho, JSON que não é objeto), conferido antes do evento; e-mail como veio (A4) | M7 | C08, C09 | T02 | a fazer |
 | T04 | Consultar o ingresso: `GetTicketUseCase`, id fora do formato (A6), `checkedIn` de `checked_in_at` | M15, M16 | C01, C13, C14, C19 | T02 | a fazer |
@@ -34,3 +34,9 @@
 | T09 | Endereço fora das três rotas: `setNotFoundHandler` da API, `request.is404` antes do 422 (A21), endereço mal formado no `frameworkErrors` | M30 | C25 | T03 | a fazer |
 
 ## Notas
+
+- T01: `deleteAccountWhenPassed` (`tests/_shared/accounts.ts`) já apaga cobranças, ingressos e eventos, nessa ordem, inclusive os ingressos da conta como compradora; a T02 só acrescenta a compra pela API.
+- T01: a chamada à API nos testes é `callApi` (`tests/_shared/partner-api.ts`), com `key: undefined` para "sem chave"; `partnerKey` é o valor fixo do `compose.yaml`. O `fetch` apara os espaços das pontas do valor do cabeçalho, então o teste da chave errada usa um caractere a mais, e não um espaço.
+- T01: `occupiedSeats` devolve um mapa só com os eventos que têm ocupadas; quem lê usa `?? 0`. A listagem ordena com `id collate "C"`, para o desempate ser o mesmo em qualquer banco e igual à ordem de texto do JavaScript.
+- T01: a regra "à venda" é a constante `onSale` em `out/postgres/events/event.pg.ts`; a T02 a reaproveita em `lockOnSale`.
+- T01: o plugin `partner-api.routes.ts` guarda hook da chave, tratador de erros (só o 500) e as rotas; as da T02 a T04 entram no mesmo `register`, com os handlers recebidos em `PartnerApiHandlers`.

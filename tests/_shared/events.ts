@@ -35,3 +35,11 @@ export async function createEvent(browser: Browser, chosen: Partial<EventFields>
   }
   return { id, path, page };
 }
+
+/** Publishes a draft of the organizer of `browser`, which must be the owner. */
+export async function publishEvent(browser: Browser, event: TestEvent): Promise<void> {
+  const page = await browser.submit(`${event.path}/publication`);
+  if (page.status !== 303) {
+    throw new Error(`The event was not published: ${page.status}\n${page.html}`);
+  }
+}

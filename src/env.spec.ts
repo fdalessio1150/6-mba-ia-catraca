@@ -4,6 +4,7 @@ import { readEnv } from '@/env.js';
 const valid = {
   PORT: '3000',
   HTTP_HANDLER_TIMEOUT_MS: '15000',
+  PARTNER_API_KEY: 'chave-de-teste',
   DATABASE_URL: 'postgres://catraca:segredo@db:5432/catraca',
   DB_CONNECTION_TIMEOUT_MS: '5000',
   DB_LOCK_TIMEOUT_MS: '5000',

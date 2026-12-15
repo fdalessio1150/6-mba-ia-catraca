@@ -8,6 +8,7 @@ import { GetEventUseCase } from '@/app/events/get-event.usecase.js';
 import { ListEventsUseCase } from '@/app/events/list-events.usecase.js';
 import { PublishEventUseCase } from '@/app/events/publish-event.usecase.js';
 import { UpdateEventUseCase } from '@/app/events/update-event.usecase.js';
+import { ListEventsOnSaleUseCase } from '@/app/sales/list-events-on-sale.usecase.js';
 import { CheckHealthUseCase } from '@/app/health/check-health.usecase.js';
 import { describeError } from '@/describe-error.js';
 import { readEnv } from '@/env.js';
@@ -24,11 +25,14 @@ import { PublishEventHandler } from '@/in/http/pages/events/publish-event.handle
 import { HomeHandler } from '@/in/http/pages/home/home.handler.js';
 import { registerPages } from '@/in/http/pages/pages.routes.js';
 import { MyTicketsHandler } from '@/in/http/pages/sales/my-tickets.handler.js';
+import { ListEventsHandler } from '@/in/http/partner-api/list-events.handler.js';
+import { registerPartnerApi } from '@/in/http/partner-api/partner-api.routes.js';
 import { createServer } from '@/in/http/server.js';
 import { AccountPgRepository } from '@/out/postgres/accounts/account.pg.js';
 import { SessionPgRepository } from '@/out/postgres/accounts/session.pg.js';
 import { EventPgRepository } from '@/out/postgres/events/event.pg.js';
 import { DatabaseHealthPgGateway } from '@/out/postgres/health/database-health.pg.js';
+import { TicketPgRepository } from '@/out/postgres/sales/ticket.pg.js';
 import { createPool } from '@/out/postgres/pool.js';
 import { Db } from '@/out/postgres/transaction-context.js';
 import { PgUnitOfWork } from '@/out/postgres/unit-of-work.pg.js';
@@ -81,6 +85,9 @@ const publishEventHandler = new PublishEventHandler(getEvent, publishEvent);
 const deleteEventHandler = new DeleteEventHandler(getEvent, deleteEvent);
 
 // Sales
+const tickets = new TicketPgRepository(db);
+const listEventsOnSale = new ListEventsOnSaleUseCase(events, tickets);
+const listEventsHandler = new ListEventsHandler(listEventsOnSale);
 const myTicketsHandler = new MyTicketsHandler();
 
 // Home
@@ -110,6 +117,8 @@ registerPages(server, authenticateSession, {
   ],
   participant: [{ method: 'GET', url: '/my-tickets', handler: myTicketsHandler.show }],
 });
+
+registerPartnerApi(server, { apiKey: env.PARTNER_API_KEY }, { listEvents: listEventsHandler });
 
 // Without this, "down" would cut a request or a transaction in the middle.
 async function shutDown(): Promise<void> {

@@ -57,10 +57,16 @@ export async function logInOrganizer(): Promise<TestAccount> {
   return { ...fields, id, browser, page };
 }
 
-/** Its events go first, because they hold the account; the sessions go with it. What a failed test created stays, to be investigated. */
+/**
+ * In the order in which the worker locks (A14 of the architecture): the charges, the tickets, the events, which hold the
+ * account; the sessions go with it. What a failed test created stays, to be investigated.
+ */
 function deleteAccountWhenPassed(id: string): void {
   onTestFinished(async ({ task }) => {
     if (task.result?.state === 'pass') {
+      const tickets = 'select id from tickets where account_id = $1 or event_id in (select id from events where organizer_id = $1)';
+      await database.query(`delete from charges where ticket_id in (${tickets})`, [id]);
+      await database.query(`delete from tickets where id in (${tickets})`, [id]);
       await database.query('delete from events where organizer_id = $1', [id]);
       await database.query('delete from accounts where id = $1', [id]);
     }
