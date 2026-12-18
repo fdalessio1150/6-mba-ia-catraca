@@ -1,12 +1,11 @@
 import { randomInt, randomUUID } from 'node:crypto';
 import { setTimeout as sleep } from 'node:timers/promises';
 import { describe, expect, test } from 'vitest';
-import { readLogs } from '../../../scripts/lib.mjs';
 import { logInOrganizer } from '../../_shared/accounts.js';
 import { createTestPool } from '../../_shared/database.js';
 import { createEvent, publishEvent } from '../../_shared/events.js';
 import { availableSeatsOf, purchaseOk, ticketStatusOf, waitForStatus } from '../../_shared/partner-api.js';
-import { runningStack } from '../../_shared/stack.js';
+import { waitForProcessed, workerLogs } from '../../_shared/worker.js';
 
 const database = createTestPool();
 
@@ -81,27 +80,6 @@ describe('o worker responde pelo final do cartão', () => {
   });
 });
 
-/** The lines of the worker about a ticket, as the JSON of the log: the requests that mention the ticket are not of the worker. */
-async function workerLogsNow(ticketId: string): Promise<Record<string, unknown>[]> {
-  return (await readLogs(runningStack(), ['app']))
-    .split('\n')
-    .filter((line) => line.includes(ticketId) && line.includes('"msg":"payment '))
-    .map((line) => ({ ...(JSON.parse(line.slice(line.indexOf('{'))) as object), raw: line }));
-}
-
-/**
- * The same, once they show up: the worker writes the line after the transaction that the test waits for, and the log
- * of the container comes a little later still. Gives up after 5 s, with what there is.
- */
-async function workerLogs(ticketId: string): Promise<Record<string, unknown>[]> {
-  let lines = await workerLogsNow(ticketId);
-  for (let attempt = 0; attempt < 50 && lines.length === 0; attempt++) {
-    await sleep(100);
-    lines = await workerLogsNow(ticketId);
-  }
-  return lines;
-}
-
 /** An event that already started: nothing sells it any more, which the answer of the gateway does not care about (A20). */
 async function insertStartedEvent(organizerId: string): Promise<string> {
   const id = `evt_${randomUUID().replaceAll('-', '').slice(0, 16)}`;
@@ -135,19 +113,6 @@ async function insertDueCharge(
     [ticketId, approved],
   );
   return ticketId;
-}
-
-async function waitForProcessed(ticketId: string): Promise<void> {
-  for (let attempt = 0; attempt < 200; attempt++) {
-    const { rows } = await database.query('select 1 from charges where ticket_id = $1 and processed_at is not null', [
-      ticketId,
-    ]);
-    if (rows.length === 1) {
-      return;
-    }
-    await sleep(25);
-  }
-  throw new Error(`The charge of ${ticketId} was not processed`);
 }
 
 describe('o que o worker aplica e o que ele ignora', () => {

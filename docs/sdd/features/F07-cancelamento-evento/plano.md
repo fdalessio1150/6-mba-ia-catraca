@@ -32,7 +32,7 @@
 | T04 | Efeitos na venda e em Meus ingressos: `availableSeats(event)` com zero no cancelado (A9 da spec, A5 deste plano); `my-tickets.ejs` com "O evento foi cancelado." no estornado e no cancelado (A8); os rótulos, que já vêm da T01; testes de listagem, vitrine e compras recusadas | M8, M9, M10, M11 | C10, C11, C12, C13 | T01 | feita |
 | T05 | Check-in no cancelado: `checkInOutcome(ticket, event)` com `event_cancelled` na segunda posição, unitários existentes com a chamada nova; "Evento cancelado" em `check-in.model.ts`; o log `event_cancelled`; a seção de check-in também no cancelado; `?checked-in=` só de ingresso confirmado (A10, A17 da spec) | M15 (o check-in), M19, M20 | C19, C20 | T01 | feita |
 | T06 | Acesso: outro organizador, id inexistente ou mal formado 404 sem dado; participante 403; visitante para a entrada; origem alheia 403; o evento continua publicado e os ingressos, confirmados; os dois endereços novos em `addressesOf` de `tests/feature/events/access.spec.ts` | M21, M22, M23 | C21, C22, C23, C24, C25 | T01 | feita |
-| T07 | Disputa e resposta tardia: final 0003 cancelado antes do piso, esperando `processed_at` pelo banco dos gates (A6); 10 rodadas de compras × cancelamento, nenhum `confirmed` depois da resposta; 10 rodadas de edição × cancelamento; a trava presa por `holdEventLock` dando 503 sem mudar nada | M13, M14, M17, M24 | C05, C14 | T03 | a fazer |
+| T07 | Disputa e resposta tardia: final 0003 cancelado antes do piso, esperando `processed_at` pelo banco dos gates (A6); 10 rodadas de compras × cancelamento, nenhum `confirmed` depois da resposta; 10 rodadas de edição × cancelamento; a trava presa por `holdEventLock` dando 503 sem mudar nada | M13, M14, M17, M24 | C05, C14 | T03 | feita |
 
 ## Notas
 
@@ -41,3 +41,4 @@
 - `publishedEvent` e `cancelledEvent`, em `tests/_shared/events.ts`, criam o evento já nesse estado.
 - No 422 do cancelado, a mensagem de A7 aparece duas vezes: no topo, como recusa, e no lugar do formulário.
 - Para provar que algo não foi para o log, o teste espera a linha de uma ação posterior e só então conta: o log do container mantém a ordem (`cancellationLogs`, em `cancel-event.spec.ts`).
+- `waitForProcessed` e `workerLogs`, em `tests/_shared/worker.ts`, esperam a cobrança processada e leem o log do worker sobre um ingresso.
