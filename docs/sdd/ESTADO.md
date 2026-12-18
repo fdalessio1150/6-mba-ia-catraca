@@ -1,11 +1,11 @@
 # Estado
 
 - **Fluxo:** completo
-- **Fase:** implementação
-- **Feature atual:** F07
+- **Fase:** plano da F08; F07 concluída na branch dela, aguardando o PR
+- **Feature atual:** F08
 - **Feito:** briefing ✔, PRD ✔, arquitetura ✔, F01 ✔, F02 ✔, F03 ✔ (PR #3 mesclado), F04 ✔ (PR #4 mesclado), F05 ✔ (PR #6 mesclado), F06 ✔ (PR #7 mesclado)
 - **Arquitetura:** criada (D1–D5), `docs/sdd/arquitetura.md`
-- **Próximo:** `/sdd implementar F07` (T01)
+- **Próximo:** PR da F07 para a `main` (o merge é do usuário), antes de implementar a F08; `/sdd plano F08`
 - **Pendências:**
   - organização das skills: guardar as de terceiros também em `docs/referencias/` com link em `.claude/skills/`; genéricas × específicas fica para depois da entrega
   - specs da F02 em diante: a pasta de cada feature usa o nome que já está no mapa do `README.md`
@@ -21,4 +21,4 @@
 | F05 Vitrine e Meus ingressos | 5 (paralela) | concluída | `feat/F05-vitrine-meus-ingressos`, PR #6 | `docs/sdd/features/F05-vitrine-meus-ingressos/avaliacoes/2026-12-15-194616-3d7d5e8.md` |
 | F06 Check-in | 5 (paralela) | concluída | `feat/F06-check-in`, PR #7 | `docs/sdd/features/F06-check-in/avaliacoes/2026-12-15-194002-61adf03.md` |
 | F07 Cancelamento de evento | 6 | implementando | `feat/F07-cancelamento-evento` | — |
-| F08 Painel do evento | 7 | a planejar | — | — |
+| F08 Painel do evento | 7 | plano | — | — |
