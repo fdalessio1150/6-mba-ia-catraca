@@ -26,9 +26,12 @@ export type Ticket = Readonly<{
 /** `tkt_` and 16 characters: another text is the id of no ticket, and may have what the database refuses. */
 export const ticketId = z.string().regex(/^tkt_[\w-]{16}$/);
 
-/** R05: the seats that are left, with the ones taken by pending and confirmed tickets already counted. */
-export function availableSeats(capacity: number, occupied: number): number {
-  return Math.max(0, capacity - occupied);
+/**
+ * R05: the seats that are left, with the ones taken by pending and confirmed tickets already counted. A cancelled event has
+ * none, whatever its capacity.
+ */
+export function availableSeats(event: Pick<Event, 'capacity' | 'status'>, occupied: number): number {
+  return event.status === 'cancelled' ? 0 : Math.max(0, event.capacity - occupied);
 }
 
 /** R06: 16 digits in a row, which is all the gateway needs. No check digit: 4000000000000002 must be valid. */

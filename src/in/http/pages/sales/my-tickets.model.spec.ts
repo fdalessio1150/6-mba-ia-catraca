@@ -23,6 +23,7 @@ describe('a página "Meus ingressos"', () => {
         status: 'Pendente',
         code: 'ABCDEFGH',
         pending: true,
+        eventCancelled: false,
         highlighted: false,
       },
       {
@@ -32,6 +33,7 @@ describe('a página "Meus ingressos"', () => {
         status: 'Confirmado',
         code: 'ABCDEFGH',
         pending: false,
+        eventCancelled: false,
         highlighted: false,
       },
     ]);
@@ -45,6 +47,18 @@ describe('a página "Meus ingressos"', () => {
     const [ticket] = myTicketsView({ tickets: [ofAccount('tkt_a', status)] }, '').tickets;
 
     expect(ticket).toMatchObject({ status: label, pending });
+  });
+
+  test.each([
+    ['pending', 'Pendente', false],
+    ['confirmed', 'Confirmado', false],
+    ['declined', 'Recusado', false],
+    ['cancelled', 'Cancelado', true],
+    ['refunded', 'Estornado', true],
+  ] as const)('%s: "%s", com a linha do evento cancelado só no cancelado e no estornado (F07-M11)', (status, label, eventCancelled) => {
+    const [ticket] = myTicketsView({ tickets: [ofAccount('tkt_a', status)] }, '').tickets;
+
+    expect(ticket).toMatchObject({ status: label, eventCancelled });
   });
 
   test('sem ingressos: a lista vazia (M22)', () => {

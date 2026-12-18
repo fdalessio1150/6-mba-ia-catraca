@@ -24,6 +24,9 @@ export function myTicketsView({ tickets }: ListMyTicketsOutput, highlighted: str
       code: ticket.code,
       // The notice depends on the status, and not on the highlight (A10).
       pending: ticket.status === 'pending',
+      // Only the cancellation of the event gives these two: alone, "Cancelado" could seem an act of the participant (A8 of
+      // the spec of F07).
+      eventCancelled: ticket.status === 'cancelled' || ticket.status === 'refunded',
       highlighted: ticket.id === highlighted,
     })),
   };

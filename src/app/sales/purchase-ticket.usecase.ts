@@ -30,7 +30,7 @@ export class PurchaseTicketUseCase {
       }
       // After the lock: whoever was in the line counts the purchase that came before.
       const occupied = (await this.tickets.occupiedSeats([event.id])).get(event.id) ?? 0;
-      if (availableSeats(event.capacity, occupied) === 0) {
+      if (availableSeats(event, occupied) === 0) {
         throw new SoldOutError();
       }
       const ticket = createPendingTicket(event, buyer);
