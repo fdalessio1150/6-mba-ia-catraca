@@ -76,6 +76,13 @@ Cada feature tem uma pasta com `spec.md`, `contrato.md`, `plano.md` e os relató
 | F07 Cancelamento de evento | `docs/sdd/features/F07-cancelamento-evento/` |
 | F08 Painel do evento | `docs/sdd/features/F08-painel-evento/` |
 
+A F05 e a F06 foram feitas em paralelo, uma worktree por feature, e cada uma entrou na `main` por um PR:
+
+| Feature | PR |
+|---|---|
+| F05 Vitrine e Meus ingressos | https://github.com/fdalessio1150/6-mba-ia-catraca/pull/6 |
+| F06 Check-in | https://github.com/fdalessio1150/6-mba-ia-catraca/pull/7 |
+
 ## Decisões
 
 O resumo de cada uma; o raciocínio completo e as alternativas descartadas estão em `docs/sdd/arquitetura.md`, "Decisões" (D1 a D5).

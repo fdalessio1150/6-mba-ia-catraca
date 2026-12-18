@@ -29,7 +29,7 @@ export class CheckInTicketUseCase {
         return { outcome: 'invalid' };
       }
       const ticket = await this.tickets.findInEvent(event.id, parsed.data);
-      const outcome = checkInOutcome(ticket);
+      const outcome = checkInOutcome(ticket, event);
       if (ticket === undefined) {
         return { outcome };
       }

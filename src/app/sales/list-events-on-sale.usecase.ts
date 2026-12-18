@@ -19,7 +19,7 @@ export class ListEventsOnSaleUseCase {
     return {
       events: events.map((event) => ({
         event,
-        availableSeats: availableSeats(event.capacity, occupied.get(event.id) ?? 0),
+        availableSeats: availableSeats(event, occupied.get(event.id) ?? 0),
       })),
     };
   }

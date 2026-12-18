@@ -4,7 +4,7 @@ import { logInOrganizer, signUpParticipant } from '../../_shared/accounts.js';
 import { Browser, type Page } from '../../_shared/browser.js';
 import { createTestPool } from '../../_shared/database.js';
 import { createEvent, publishEvent, startingIn, type TestEvent } from '../../_shared/events.js';
-import { callApi, purchaseOk, ticketStatusOf, waitForStatus } from '../../_shared/partner-api.js';
+import { callApi, confirmedTicket, purchaseOk, ticketStatusOf, waitForStatus } from '../../_shared/partner-api.js';
 import { webUrl } from '../../_shared/stack.js';
 
 const allowed = 'Entrada liberada';
@@ -15,14 +15,6 @@ async function publishedEvent(browser: Browser, startsAt?: string): Promise<Test
   const event = await createEvent(browser, startsAt === undefined ? {} : { startsAt });
   await publishEvent(browser, event);
   return event;
-}
-
-/** A ticket bought through the API with the card that the gateway approves, already confirmed. */
-async function confirmedTicket(eventId: string): Promise<Readonly<{ ticketId: string; code: string }>> {
-  const since = Date.now();
-  const { ticketId, code } = await purchaseOk(eventId);
-  await waitForStatus(ticketId, 'confirmed', { since });
-  return { ticketId, code };
 }
 
 /** The check-in through the form of the management page, with the address of the page as the browser would send it. */

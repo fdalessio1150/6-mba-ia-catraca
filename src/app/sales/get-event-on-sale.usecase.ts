@@ -22,6 +22,6 @@ export class GetEventOnSaleUseCase {
       throw new EventNotAvailableError();
     }
     const occupied = (await this.tickets.occupiedSeats([event.id])).get(event.id) ?? 0;
-    return { event, availableSeats: availableSeats(event.capacity, occupied) };
+    return { event, availableSeats: availableSeats(event, occupied) };
   }
 }

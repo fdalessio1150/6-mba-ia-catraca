@@ -86,6 +86,24 @@ test('publicado entre a leitura do formulário e a trava, com outro local: 422 n
   expect(events.saved).toEqual([{ ...event, status: 'published' }]);
 });
 
+test('cancelado entre a leitura do formulário e a trava: 422 na gestão do cancelado, com a recusa e sem o formulário', async () => {
+  const { events, event, submit } = await setUp();
+  const cancelled = { ...event, status: 'cancelled' } as const;
+  const lockOwned = events.lockOwned.bind(events);
+  vi.spyOn(events, 'lockOwned').mockImplementation(async (id, organizerId) => {
+    await events.update(cancelled);
+    return lockOwned(id, organizerId);
+  });
+
+  const response = await submit({ name: 'Trocado', startsAt: '2099-01-31T21:00', venue: 'Sala', capacity: '50', price: '10' });
+
+  expect(response.statusCode).toBe(422);
+  expect(response.body).toContain('<p class="error" role="alert">O evento foi cancelado e não pode mais ser alterado.</p>');
+  expect(response.body).toContain('Cancelado');
+  expect(response.body).not.toContain('Trocado');
+  expect(events.saved).toEqual([cancelled]);
+});
+
 test('lotação abaixo das vagas ocupadas volta à página de gestão, com a mensagem no campo da lotação', async () => {
   const { updateEvent, submit } = await setUp();
   vi.spyOn(updateEvent, 'execute').mockRejectedValue(new CapacityBelowOccupiedError(2));

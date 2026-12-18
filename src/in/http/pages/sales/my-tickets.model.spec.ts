@@ -1,12 +1,13 @@
 import { describe, expect, test } from 'vitest';
+import type { EventStatus } from '@/app/events/event.js';
 import type { TicketStatus } from '@/app/sales/ticket.js';
 import type { TicketOfAccount } from '@/app/sales/ticket.repository.js';
 import { myTicketsView, readHighlightedTicket } from '@/in/http/pages/sales/my-tickets.model.js';
 
-function ofAccount(id: string, status: TicketStatus): TicketOfAccount {
+function ofAccount(id: string, status: TicketStatus, eventStatus: EventStatus = 'published'): TicketOfAccount {
   return {
     ticket: { id, eventId: 'evt_1', code: 'ABCDEFGH', status, priceCents: 10000, buyer: { accountId: 'usr_1' }, checkedInAt: null },
-    event: { id: 'evt_1', name: 'Jazz', startsAt: new Date('2099-01-31T21:00:00-03:00') },
+    event: { id: 'evt_1', name: 'Jazz', startsAt: new Date('2099-01-31T21:00:00-03:00'), status: eventStatus },
   };
 }
 
@@ -23,6 +24,8 @@ describe('a página "Meus ingressos"', () => {
         status: 'Pendente',
         code: 'ABCDEFGH',
         pending: true,
+        declined: false,
+        eventCancelled: false,
         highlighted: false,
       },
       {
@@ -32,6 +35,8 @@ describe('a página "Meus ingressos"', () => {
         status: 'Confirmado',
         code: 'ABCDEFGH',
         pending: false,
+        declined: false,
+        eventCancelled: false,
         highlighted: false,
       },
     ]);
@@ -46,6 +51,22 @@ describe('a página "Meus ingressos"', () => {
 
     expect(ticket).toMatchObject({ status: label, pending });
   });
+
+  test.each([
+    ['pending', 'published', 'Pendente', false, false],
+    ['confirmed', 'published', 'Confirmado', false, false],
+    ['declined', 'published', 'Recusado', true, false],
+    ['declined', 'cancelled', 'Recusado', true, true],
+    ['cancelled', 'cancelled', 'Cancelado', false, true],
+    ['refunded', 'cancelled', 'Estornado', false, true],
+  ] as const)(
+    '%s, com o evento %s: "%s", o motivo só no recusado e a linha do evento cancelado em todo ingresso dele (F07-M11, F07-M27, F07-M28)',
+    (status, eventStatus, label, declined, eventCancelled) => {
+      const [ticket] = myTicketsView({ tickets: [ofAccount('tkt_a', status, eventStatus)] }, '').tickets;
+
+      expect(ticket).toMatchObject({ status: label, declined, eventCancelled });
+    },
+  );
 
   test('sem ingressos: a lista vazia (M22)', () => {
     expect(myTicketsView({ tickets: [] }, 'tkt_a').tickets).toEqual([]);

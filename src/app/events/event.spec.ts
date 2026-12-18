@@ -1,11 +1,14 @@
 import { describe, expect, test } from 'vitest';
 import {
+  DraftCancellationError,
+  EventCancelledError,
   EventStartedError,
   PublishedEventDeletionError,
   StartAndVenueLockedError,
   StartInPastError,
 } from '@/app/events/errors.js';
 import {
+  cancelEvent,
   capacity,
   createDraft,
   closedForEditing,
@@ -170,5 +173,53 @@ describe('excluir', () => {
 
   test('o publicado é recusado', () => {
     expect(() => deleteDraft(publishEvent(createDraft(data, now), now))).toThrow(PublishedEventDeletionError);
+  });
+});
+
+describe('o cancelado não se altera (A7 da spec da F07)', () => {
+  const event = { ...createDraft(data, now), status: 'cancelled' } as const;
+  const { startsAt } = data;
+  const fields = { name: 'Jazz no Cais', startsAt, venue: data.venue, capacity: 80, priceCents: 15_000 };
+
+  test('fica fechado para edição antes e depois do início', () => {
+    expect(closedForEditing(event, now)).toBe(true);
+    expect(closedForEditing(event, startsAt)).toBe(true);
+  });
+
+  test.each([
+    ['campos válidos', fields, now],
+    ['outro local', { ...fields, venue: 'Casa Nova' }, now],
+    ['data no passado', { ...fields, startsAt: new Date(now.getTime() - 1) }, now],
+    ['depois do início', fields, startsAt],
+  ])('editar, com %s: a recusa do cancelado vem antes das outras', (_case, sent, at) => {
+    expect(() => editEvent(event, sent, at)).toThrow(EventCancelledError);
+  });
+
+  test.each([
+    ['antes do início', now],
+    ['depois do início', startsAt],
+  ])('publicar, %s: recusa', (_case, at) => {
+    expect(() => publishEvent(event, at)).toThrow(EventCancelledError);
+  });
+
+  test('excluir: a recusa é a do cancelado, e não a do publicado', () => {
+    expect(() => deleteDraft(event)).toThrow(EventCancelledError);
+  });
+});
+
+describe('cancelar (R11)', () => {
+  const draft = createDraft(data, now);
+  const published = publishEvent(draft, now);
+
+  test('o publicado vira cancelado, com os mesmos campos', () => {
+    expect(cancelEvent(published)).toEqual({ ...published, status: 'cancelled' });
+  });
+
+  test('o já cancelado não tem nada a fazer', () => {
+    expect(cancelEvent({ ...published, status: 'cancelled' })).toBeUndefined();
+  });
+
+  test('o rascunho é recusado: ele se exclui', () => {
+    expect(() => cancelEvent(draft)).toThrow(DraftCancellationError);
   });
 });

@@ -7,7 +7,7 @@ import { TicketInMemoryRepository } from '../../../tests/_shared/fakes/sales/tic
 function ofAccount(id: string, buyer: Ticket['buyer']): TicketOfAccount {
   return {
     ticket: { id, eventId: 'evt_1', code: 'ABCDEFGH', status: 'pending', priceCents: 10000, buyer, checkedInAt: null },
-    event: { id: 'evt_1', name: 'Jazz', startsAt: new Date('2099-01-31T21:00:00-03:00') },
+    event: { id: 'evt_1', name: 'Jazz', startsAt: new Date('2099-01-31T21:00:00-03:00'), status: 'published' },
   };
 }
 

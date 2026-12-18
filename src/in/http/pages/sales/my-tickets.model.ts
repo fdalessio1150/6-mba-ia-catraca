@@ -24,6 +24,11 @@ export function myTicketsView({ tickets }: ListMyTicketsOutput, highlighted: str
       code: ticket.code,
       // The notice depends on the status, and not on the highlight (A10).
       pending: ticket.status === 'pending',
+      // Why the ticket is declined, with the event on sale or not (A8 of the spec of F07).
+      declined: ticket.status === 'declined',
+      // In every ticket of the cancelled event: alone, "Cancelado" could seem an act of the participant (A8 of the spec of
+      // F07).
+      eventCancelled: event.status === 'cancelled',
       highlighted: ticket.id === highlighted,
     })),
   };

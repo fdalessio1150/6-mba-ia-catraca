@@ -2,8 +2,11 @@ import { randomBytes, randomInt } from 'node:crypto';
 import { z } from 'zod';
 import type { Event } from '@/app/events/event.js';
 
-/** `declined` does not hold a seat (R05, R08). The others that R11 adds come with the cancellation. */
-export type TicketStatus = 'pending' | 'confirmed' | 'declined';
+/**
+ * Only `pending` and `confirmed` hold a seat (R05, R08). `cancelled` and `refunded` are what the two become when the event
+ * is cancelled (R11), and nothing takes a ticket out of them.
+ */
+export type TicketStatus = 'pending' | 'confirmed' | 'declined' | 'cancelled' | 'refunded';
 
 /** Who bought: the e-mail that the partner gave, or the account of the participant, never both. */
 export type Buyer = Readonly<{ email: string }> | Readonly<{ accountId: string }>;
@@ -23,9 +26,12 @@ export type Ticket = Readonly<{
 /** `tkt_` and 16 characters: another text is the id of no ticket, and may have what the database refuses. */
 export const ticketId = z.string().regex(/^tkt_[\w-]{16}$/);
 
-/** R05: the seats that are left, with the ones taken by pending and confirmed tickets already counted. */
-export function availableSeats(capacity: number, occupied: number): number {
-  return Math.max(0, capacity - occupied);
+/**
+ * R05: the seats that are left, with the ones taken by pending and confirmed tickets already counted. A cancelled event has
+ * none, whatever its capacity.
+ */
+export function availableSeats(event: Pick<Event, 'capacity' | 'status'>, occupied: number): number {
+  return event.status === 'cancelled' ? 0 : Math.max(0, event.capacity - occupied);
 }
 
 /** R06: 16 digits in a row, which is all the gateway needs. No check digit: 4000000000000002 must be valid. */

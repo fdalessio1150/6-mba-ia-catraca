@@ -1,3 +1,4 @@
+import type { Event } from '@/app/events/event.js';
 import type { Ticket, TicketStatus } from '@/app/sales/ticket.js';
 
 export interface TicketRepository {
@@ -26,6 +27,11 @@ export interface TicketRepository {
    */
   markCheckedIn(id: string, at: Date): Promise<boolean>;
   /**
+   * The effect of cancelling the event on its tickets (R11): the confirmed ones become refunded and the pending ones,
+   * cancelled; the declined ones stay. Tells how many of each changed.
+   */
+  settleCancelledEvent(eventId: string): Promise<Readonly<{ refunded: number; cancelled: number }>>;
+  /**
    * The tickets bought by the account, whatever their status: the most recent first, and then by id (A12 of the spec of
    * F05). Not the ones of the API with the same e-mail, which belong to no account (A14).
    */
@@ -35,5 +41,5 @@ export interface TicketRepository {
 /** A ticket with what "Meus ingressos" shows of its event, read together with it. */
 export type TicketOfAccount = Readonly<{
   ticket: Ticket;
-  event: Readonly<{ id: string; name: string; startsAt: Date }>;
+  event: Pick<Event, 'id' | 'name' | 'startsAt' | 'status'>;
 }>;

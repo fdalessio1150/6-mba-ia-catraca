@@ -1,3 +1,4 @@
+import type { EventStatus } from '@/app/events/event.js';
 import type { Ticket, TicketStatus } from '@/app/sales/ticket.js';
 import type { TicketOfAccount, TicketRepository } from '@/app/sales/ticket.repository.js';
 import type { Db } from '@/out/postgres/transaction-context.js';
@@ -72,11 +73,25 @@ export class TicketPgRepository implements TicketRepository {
     return rowCount === 1;
   }
 
+  async settleCancelledEvent(eventId: string): Promise<Readonly<{ refunded: number; cancelled: number }>> {
+    const refunded = await this.db.query(
+      "update tickets set status = 'refunded' where event_id = $1 and status = 'confirmed'",
+      [eventId],
+    );
+    const cancelled = await this.db.query(
+      "update tickets set status = 'cancelled' where event_id = $1 and status = 'pending'",
+      [eventId],
+    );
+    return { refunded: refunded.rowCount ?? 0, cancelled: cancelled.rowCount ?? 0 };
+  }
+
   /** The index on `(account_id, created_at)` finds them; the join only reads the fields of the event (A12 of the spec of F05). */
   async listByAccount(accountId: string): Promise<readonly TicketOfAccount[]> {
-    const { rows } = await this.db.query<TicketRow & Readonly<{ event_name: string; event_starts_at: Date }>>(
+    const { rows } = await this.db.query<
+      TicketRow & Readonly<{ event_name: string; event_starts_at: Date; event_status: EventStatus }>
+    >(
       `select t.id, t.event_id, t.code, t.status, t.price_cents, t.buyer_email, t.account_id, t.checked_in_at,
-              e.name as event_name, e.starts_at as event_starts_at
+              e.name as event_name, e.starts_at as event_starts_at, e.status as event_status
          from tickets t
          join events e on e.id = t.event_id
         where t.account_id = $1
@@ -85,7 +100,7 @@ export class TicketPgRepository implements TicketRepository {
     );
     return rows.map((row) => ({
       ticket: toTicket(row),
-      event: { id: row.event_id, name: row.event_name, startsAt: row.event_starts_at },
+      event: { id: row.event_id, name: row.event_name, startsAt: row.event_starts_at, status: row.event_status },
     }));
   }
 }
