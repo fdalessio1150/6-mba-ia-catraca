@@ -82,11 +82,24 @@ describe('o worker responde pelo final do cartão', () => {
 });
 
 /** The lines of the worker about a ticket, as the JSON of the log: the requests that mention the ticket are not of the worker. */
-async function workerLogs(ticketId: string): Promise<Record<string, unknown>[]> {
+async function workerLogsNow(ticketId: string): Promise<Record<string, unknown>[]> {
   return (await readLogs(runningStack(), ['app']))
     .split('\n')
     .filter((line) => line.includes(ticketId) && line.includes('"msg":"payment '))
     .map((line) => ({ ...(JSON.parse(line.slice(line.indexOf('{'))) as object), raw: line }));
+}
+
+/**
+ * The same, once they show up: the worker writes the line after the transaction that the test waits for, and the log
+ * of the container comes a little later still. Gives up after 5 s, with what there is.
+ */
+async function workerLogs(ticketId: string): Promise<Record<string, unknown>[]> {
+  let lines = await workerLogsNow(ticketId);
+  for (let attempt = 0; attempt < 50 && lines.length === 0; attempt++) {
+    await sleep(100);
+    lines = await workerLogsNow(ticketId);
+  }
+  return lines;
 }
 
 /** An event that already started: nothing sells it any more, which the answer of the gateway does not care about (A20). */
