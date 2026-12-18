@@ -3,9 +3,9 @@
 - **Fluxo:** completo
 - **Fase:** implementação
 - **Feature atual:** F05 e F06 (wave 5, paralelas)
-- **Feito:** briefing ✔, PRD ✔, arquitetura ✔, F01 ✔, F02 ✔, F03 ✔ (PR #3 mesclado), F04 ✔ (PR #4 mesclado); spec, contrato e plano da F05 e da F06 aprovados
+- **Feito:** briefing ✔, PRD ✔, arquitetura ✔, F01 ✔, F02 ✔, F03 ✔ (PR #3 mesclado), F04 ✔ (PR #4 mesclado); F05 e F06 aprovadas na avaliação, nas branches
 - **Arquitetura:** criada (D1–D5), `docs/sdd/arquitetura.md`
-- **Próximo:** publicar a `main` no remoto; depois, em worktrees próprias, `/sdd implementar F05` (`../6-mba-ia-catraca-F05`) e `/sdd implementar F06` (`../6-mba-ia-catraca-F06`), em paralelo, alternando as etapas (`fases/implementar.md`, "Wave em paralelo")
+- **Próximo:** push da `fix/F04-teste-log-worker` e PR dela, mesclado primeiro; depois, push e PR da F05 e da F06, e o segundo PR recebe a `origin/main` e roda os gates antes do merge; com os dois mesclados, `/sdd spec F07`
 - **Pendências:**
   - organização das skills: guardar as de terceiros também em `docs/referencias/` com link em `.claude/skills/`; genéricas × específicas fica para depois da entrega
   - specs da F02 em diante: a pasta de cada feature usa o nome que já está no mapa do `README.md`
@@ -18,7 +18,7 @@
 | F02 Contas e acesso | 2 | concluída | `feat/F02-contas-acesso`, PR #2 | `docs/sdd/features/F02-contas-acesso/avaliacoes/2026-12-14-164825-b4117d7.md` |
 | F03 Eventos do organizador | 3 | concluída | `feat/F03-eventos-organizador`, PR #3 | `docs/sdd/features/F03-eventos-organizador/avaliacoes/2026-12-15-084043-161fc08.md` |
 | F04 Venda pela API de parceiros | 4 | concluída | `feat/F04-venda-api-parceiros`, PR #4 | `docs/sdd/features/F04-venda-api-parceiros/avaliacoes/2026-12-15-142202-5d1b544.md` |
-| F05 Vitrine e Meus ingressos | 5 (paralela) | implementando | `feat/F05-vitrine-meus-ingressos` | — |
-| F06 Check-in | 5 (paralela) | implementando | `feat/F06-check-in` | — |
+| F05 Vitrine e Meus ingressos | 5 (paralela) | pronta para o PR | `feat/F05-vitrine-meus-ingressos` | `docs/sdd/features/F05-vitrine-meus-ingressos/avaliacoes/2026-12-15-194616-3d7d5e8.md` |
+| F06 Check-in | 5 (paralela) | pronta para o PR | `feat/F06-check-in` | `docs/sdd/features/F06-check-in/avaliacoes/2026-12-15-194002-61adf03.md` |
 | F07 Cancelamento de evento | 6 | a planejar | — | — |
 | F08 Painel do evento | 7 | a planejar | — | — |
