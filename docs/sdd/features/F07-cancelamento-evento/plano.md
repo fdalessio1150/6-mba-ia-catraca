@@ -33,6 +33,7 @@
 | T05 | Check-in no cancelado: `checkInOutcome(ticket, event)` com `event_cancelled` na segunda posição, unitários existentes com a chamada nova; "Evento cancelado" em `check-in.model.ts`; o log `event_cancelled`; a seção de check-in também no cancelado; `?checked-in=` só de ingresso confirmado (A10, A17 da spec) | M15 (o check-in), M19, M20 | C19, C20 | T01 | feita |
 | T06 | Acesso: outro organizador, id inexistente ou mal formado 404 sem dado; participante 403; visitante para a entrada; origem alheia 403; o evento continua publicado e os ingressos, confirmados; os dois endereços novos em `addressesOf` de `tests/feature/events/access.spec.ts` | M21, M22, M23 | C21, C22, C23, C24, C25 | T01 | feita |
 | T07 | Disputa e resposta tardia: final 0003 cancelado antes do piso, esperando `processed_at` pelo banco dos gates (A6); 10 rodadas de compras × cancelamento, nenhum `confirmed` depois da resposta; 10 rodadas de edição × cancelamento; a trava presa por `holdEventLock` dando 503 sem mudar nada | M13, M14, M17, M24 | C05, C14 | T03 | feita |
+| T08 | Corrigir o achado 2 de `avaliacoes/2026-12-18-160717-924e2b2.md`: em "Meus ingressos", o recusado mostra "O pagamento foi recusado." sempre e, no evento cancelado, também "O evento foi cancelado.", nessa ordem (`my-tickets.model.ts`, `my-tickets.ejs`), com teste que falha antes; os asserts de `my-tickets.model.spec.ts` e `cancelled-event-sales.spec.ts` que exigem o recusado sem a linha do cancelamento mudam com A8 da spec | M27, M28 | C27 | T04 | a fazer |
 
 ## Notas
 

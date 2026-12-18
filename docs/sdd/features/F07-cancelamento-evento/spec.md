@@ -17,7 +17,7 @@
 
 **Depois do cancelamento**
 - A7: Evento cancelado não aceita edição, publicação nem exclusão. A recusa usa uma mensagem só, "O evento foi cancelado e não pode mais ser alterado.", e vem antes de todas as outras, inclusive a de evento que já começou (spec da F03, A26): é o estado mais forte. O envio direto dá 422, com a página de gestão e a mensagem no topo. A página de gestão mostra a mesma mensagem no lugar do formulário de edição, sem os botões "Publicar", "Excluir rascunho" e "Cancelar evento". Abrir a confirmação de publicar ou de excluir leva à gestão, como no publicado (spec da F03, A10, A24).
-- A8: Rótulos: o evento cancelado aparece como "Cancelado" em "Meus eventos" e na página de gestão (PRD J3.2b); os ingressos, como "Cancelado" e "Estornado" (rascunho, "Status do ingresso"). "Meus eventos" continua mostrando o cancelado, na mesma ordem. Em "Meus ingressos", o ingresso estornado ou cancelado traz também a linha "O evento foi cancelado.", como o aviso do pendente (spec da F05, A4): "Cancelado" sozinho pode parecer cancelamento pelo próprio participante, que não existe (PRD, "Fora de escopo").
+- A8: Rótulos: o evento cancelado aparece como "Cancelado" em "Meus eventos" e na página de gestão (PRD J3.2b); os ingressos, como "Cancelado" e "Estornado" (rascunho, "Status do ingresso"). "Meus eventos" continua mostrando o cancelado, na mesma ordem. Em "Meus ingressos", o ingresso estornado ou cancelado traz também a linha "O evento foi cancelado.", como o aviso do pendente (spec da F05, A4): "Cancelado" sozinho pode parecer cancelamento pelo próprio participante, que não existe (PRD, "Fora de escopo"). O ingresso recusado sempre diz o motivo, "O pagamento foi recusado.", com o evento à venda ou não; se o evento foi cancelado, traz também "O evento foi cancelado.", depois do motivo, para o cancelamento não parecer a causa da recusa. Isso muda a tela da F05, que mostrava só "Recusado" (spec da F05, A13 e M20).
 - A9: R05 "em evento cancelado, as vagas disponíveis são zero" entra nesta feature, na regra de `app/sales/` que já calcula as disponíveis, porque é a F07 que cria o status: a regra fica completa num lugar só. Nenhuma tela desta feature mostra as vagas de um cancelado (ele sai da vitrine e da listagem); quem as mostra é o painel da F08 (CX-18), e aqui ela tem teste unitário.
 - A10: No evento cancelado, a seção de check-in continua com o campo, e vale a lista de R10 (rascunho, R10: "se o campo continuar disponível, vale a lista"). "Evento cancelado" entra na segunda posição (spec da F06, `checkInOutcome`): o código que não existe ou é de outro evento continua "Ingresso inválido para este evento"; qualquer ingresso do evento cancelado, em qualquer status e com ou sem check-in, dá "Evento cancelado", com 422. O log do check-in ganha o resultado `event_cancelled` (spec da F06, A12).
 - A16: Ingresso que passou pelo check-in e foi estornado continua com `checkedIn` `true` na API: o check-in aconteceu, e o rascunho o trata como informação à parte do status. O painel já deixa de contá-lo, porque Check-ins conta só confirmados (R12, PRD J3.8c). Estornado e cancelado são finais: nenhuma operação tira o ingresso deles, e o evento cancelado não vende nem volta a ser publicado. Ir a outro evento é outra compra, com outro ingresso e outro código.
@@ -44,7 +44,7 @@
   - ingresso com código e status → `TicketRepository` (spec da F04), com um método novo para os ingressos do evento cancelado; a consulta `GET /api/partner/tickets/{ticketId}`, que mostra o status novo sem mudança
   - resposta do gateway → `ApplyDuePaymentUseCase` e o `UPDATE … WHERE status = 'pending'` (spec da F04), sem mudança (A13)
   - vitrine de eventos à venda → `GET /` e `GET /events/{id}` (spec da F05), sem mudança (A11)
-  - Meus ingressos → `GET /my-tickets` e `ticket-status.ts` (spec da F05), com os rótulos novos e a linha de A8
+  - Meus ingressos → `GET /my-tickets` e `ticket-status.ts` (spec da F05), com os rótulos novos e as linhas de A8
   - check-in de ingresso → `checkInOutcome`, `CheckInTicketUseCase` e o `?checked-in=` da página de gestão (spec da F06), com o resultado novo (A10) e a condição de A17
 - **Jornadas:** J3.8, J7.2d, J5.2a
 - **Contrato:** `contrato.md` nesta pasta
@@ -97,6 +97,8 @@
 | M9 | Compra pela API | Parceiro | Cancelado | — | Nada | 404 `{"error":"event_not_available"}` (A11) |
 | M10 | Abre a página do evento; compra pela vitrine | Qualquer um; participante | Cancelado | — | Nada | Abrir: 404, "Este evento não está à venda.", sem nenhum dado; comprar: 404, "Este evento não está mais à venda." (A11) |
 | M11 | Abre "Meus ingressos" | Participante que comprou | Cancelado | Um confirmado e um pendente, comprados pela vitrine | — | "Estornado" e "Cancelado", com os códigos, e nos dois "O evento foi cancelado." (A8) |
+| M27 | Abre "Meus ingressos" | Participante que comprou | Cancelado | Um recusado, comprado pela vitrine | — | "Recusado", com o código, "O pagamento foi recusado." e, depois, "O evento foi cancelado." (A8) |
+| M28 | Abre "Meus ingressos" | Participante que comprou | Publicado | Um recusado, comprado pela vitrine | — | "Recusado", com o código, e "O pagamento foi recusado.", sem "O evento foi cancelado." (A8) |
 | M12 | Consulta pela API | Parceiro | Cancelado | Estornado que passou pelo check-in | — | `refunded`, `checkedIn` `true` (A16) |
 | M13 | A resposta do gateway vence depois do cancelamento (final 0003) | Worker | Cancelado | Cancelado | Nada; cobrança processada | Continua `cancelled`; log `payment ignored` |
 | M14 | Compras ao mesmo tempo que o cancelamento | Parceiro, participante; dono | Publicado, com vagas | — | Vale a ordem da trava (A12) | Cada compra dá 202 ou 303, ou 404; nenhum ingresso termina `confirmed`: cada um aceito fica `cancelled` ou `refunded`, também depois da resposta do gateway |
@@ -153,7 +155,7 @@ Cada linha é um caso de teste. A matriz passa das ~15 linhas porque o cancelame
 | `POST /organizer/events/{id}`, `…/publication`, `…/deletion` (F03) | Organizador dono | Mais M16 no cancelado |
 | `POST /organizer/events/{id}/check-ins` (F06) | Organizador dono | Mais M19 e M20 no cancelado |
 | `GET /api/partner/tickets/{ticketId}` (F04) | Parceiro com a chave | `status` também `cancelled` e `refunded` (M12) |
-| `GET /my-tickets` (F05) | Participante | Os rótulos novos (M11) |
+| `GET /my-tickets` (F05) | Participante | Os rótulos novos (M11) e o motivo do recusado (M27, M28) |
 
 - O caso de uso para a F08: nenhum novo. O painel lê o status do evento e conta os ingressos por status; `availableSeats` já dá zero no cancelado (A9).
 

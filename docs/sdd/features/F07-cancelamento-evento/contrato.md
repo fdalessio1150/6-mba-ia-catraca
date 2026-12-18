@@ -196,6 +196,15 @@ situacao() { local t; for t in $TS; do ingresso "$t" | campo .status; done | sor
   - nos dois, "O evento foi cancelado."
 - **matriz:** M11
 
+#### `C27` — Meus ingressos diz por que o ingresso foi recusado
+- **dado:** `participante q >/dev/null`; `G=$(publicado "$(nome Recusa)")`, `E=$(id "$G")`; `T=$(vitrine q "$E" 4000000000000002 | tkt); esperar "$T" declined 10` mostra `declined`; `K=$(ingresso "$T" | campo .code)`
+- **quando:** `abrir q /my-tickets`, e de novo depois de `enviar a "$G/cancellation"`, com 303
+- **então:**
+  - nas duas, 200, com `$K`, "Recusado" e "O pagamento foi recusado." no mesmo ingresso
+  - na primeira, sem "O evento foi cancelado."
+  - na segunda, com "O evento foi cancelado." no mesmo ingresso, depois de "O pagamento foi recusado."
+- **matriz:** M27, M28
+
 #### `C14` — compra ao mesmo tempo que o cancelamento nunca termina confirmada
 - **dado:** em cada rodada, um evento novo: `G=$(publicado "$(nome Corrida)" 10)`, `E=$(id "$G")`
 - **quando:** em 3 rodadas: `corrida "$E" "$G"`
@@ -325,3 +334,4 @@ situacao() { local t; for t in $TS; do ingresso "$t" | campo .status; done | sor
 | CX-16 | C19, C20 |
 | PRD A22 (cancelar de novo) | C08 |
 | PRD J3.2b (cancelado na lista) | C18 |
+| Spec A8 (o recusado diz o motivo) | C27 |
