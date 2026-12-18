@@ -1,3 +1,4 @@
+import type { Event } from '@/app/events/event.js';
 import type { Ticket, TicketStatus } from '@/app/sales/ticket.js';
 
 export interface TicketRepository {
@@ -40,5 +41,5 @@ export interface TicketRepository {
 /** A ticket with what "Meus ingressos" shows of its event, read together with it. */
 export type TicketOfAccount = Readonly<{
   ticket: Ticket;
-  event: Readonly<{ id: string; name: string; startsAt: Date }>;
+  event: Pick<Event, 'id' | 'name' | 'startsAt' | 'status'>;
 }>;

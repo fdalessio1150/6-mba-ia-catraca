@@ -7,6 +7,7 @@ import { availableSeatsOf, callApi, purchase, ticketStatusOf, waitForStatus } fr
 import { purchaseOnShowcase, purchaseOnShowcaseOk } from '../../_shared/showcase.js';
 
 const eventCancelled = 'O evento foi cancelado.';
+const paymentDeclined = 'O pagamento foi recusado.';
 const noTickets = 'Você ainda não comprou nenhum ingresso.';
 // The slow final stays pending for at least 3 s in the gates, and the cancellation comes before that.
 const slowCard = '4000000000000003';
@@ -88,7 +89,7 @@ describe('a página do evento e a compra pela vitrine (M10)', () => {
   });
 });
 
-test('"Meus ingressos" mostra "Estornado" e "Cancelado", com os códigos e o motivo; o recusado fica sem ele (M11)', async () => {
+test('"Meus ingressos" mostra "Estornado" e "Cancelado", com os códigos e o motivo; o recusado, sempre o do pagamento, antes do cancelamento (M11, M27, M28)', async () => {
   const { browser: organizer } = await logInOrganizer();
   const event = await publishedEvent(organizer);
   const { browser } = await signUpParticipant();
@@ -98,7 +99,13 @@ test('"Meus ingressos" mostra "Estornado" e "Cancelado", com os códigos e o mot
   await waitForStatus(confirmed, 'confirmed', { since });
   await waitForStatus(declined, 'declined', { since });
   const pending = await purchaseOnShowcaseOk(browser, event.id, slowCard);
-  expect((await browser.open('/my-tickets')).html).not.toContain(eventCancelled);
+  const onSale = (await browser.open('/my-tickets')).html;
+  expect(onSale).not.toContain(eventCancelled);
+  const declinedOnSale = cardOf(onSale, await codeOf(declined));
+  expect(declinedOnSale).toContain('<span class="status">Recusado</span>');
+  expect(declinedOnSale).toContain(paymentDeclined);
+  // Only the declined one: the confirmed and the pending do not say it.
+  expect(onSale.split(paymentDeclined)).toHaveLength(2);
 
   expect((await organizer.submit(`${event.path}/cancellation`)).status).toBe(303);
 
@@ -115,5 +122,8 @@ test('"Meus ingressos" mostra "Estornado" e "Cancelado", com os códigos e o mot
   expect(cancelledCard).not.toContain('Pagamento em análise.');
   const declinedCard = cardOf(html, await codeOf(declined));
   expect(declinedCard).toContain('<span class="status">Recusado</span>');
-  expect(declinedCard).not.toContain(eventCancelled);
+  expect(declinedCard).toContain(paymentDeclined);
+  expect(declinedCard).toContain(eventCancelled);
+  expect(declinedCard.indexOf(paymentDeclined)).toBeLessThan(declinedCard.indexOf(eventCancelled));
+  expect(html.split(paymentDeclined)).toHaveLength(2);
 });

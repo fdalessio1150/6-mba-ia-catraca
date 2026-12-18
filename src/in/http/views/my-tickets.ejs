@@ -11,6 +11,7 @@
     <p><%= ticket.startsAt %></p>
     <p><span class="status"><%= ticket.status %></span> · Código <strong class="code"><%= ticket.code %></strong></p>
     <% if (ticket.pending) { %><p class="hint">Pagamento em análise. Recarregue a página para ver o resultado.</p><% } %>
+    <% if (ticket.declined) { %><p class="hint">O pagamento foi recusado.</p><% } %>
     <% if (ticket.eventCancelled) { %><p class="hint">O evento foi cancelado.</p><% } %>
   </li>
   <% } %>
