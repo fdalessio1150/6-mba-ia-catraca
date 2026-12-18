@@ -1,0 +1,14 @@
+<h1>Eventos à venda</h1>
+<% if (events.length === 0) { %>
+<p>Nenhum evento à venda no momento.</p>
+<% } else { %>
+<ul class="cards">
+  <% for (const event of events) { %>
+  <li>
+    <h2><a href="<%= event.path %>"><%= event.name %></a></h2>
+    <p><%= event.startsAt %> · <%= event.venue %></p>
+    <p><strong><%= event.price %></strong><% if (event.soldOut) { %> <span class="status">Ingressos esgotados</span><% } %></p>
+  </li>
+  <% } %>
+</ul>
+<% } %>

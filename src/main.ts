@@ -12,6 +12,8 @@ import { ApplyDuePaymentUseCase } from '@/app/sales/apply-due-payment.usecase.js
 import { GetTicketUseCase } from '@/app/sales/get-ticket.usecase.js';
 import { PurchaseTicketUseCase } from '@/app/sales/purchase-ticket.usecase.js';
 import { ListEventsOnSaleUseCase } from '@/app/sales/list-events-on-sale.usecase.js';
+import { GetEventOnSaleUseCase } from '@/app/sales/get-event-on-sale.usecase.js';
+import { ListMyTicketsUseCase } from '@/app/sales/list-my-tickets.usecase.js';
 import { CheckHealthUseCase } from '@/app/health/check-health.usecase.js';
 import { describeError } from '@/describe-error.js';
 import { readEnv } from '@/env.js';
@@ -25,9 +27,11 @@ import { DeleteEventHandler } from '@/in/http/pages/events/delete-event.handler.
 import { ManageEventHandler } from '@/in/http/pages/events/manage-event.handler.js';
 import { MyEventsHandler } from '@/in/http/pages/events/my-events.handler.js';
 import { PublishEventHandler } from '@/in/http/pages/events/publish-event.handler.js';
-import { HomeHandler } from '@/in/http/pages/home/home.handler.js';
 import { registerPages } from '@/in/http/pages/pages.routes.js';
 import { MyTicketsHandler } from '@/in/http/pages/sales/my-tickets.handler.js';
+import { ShowcaseHandler } from '@/in/http/pages/sales/showcase.handler.js';
+import { ShowEventHandler } from '@/in/http/pages/sales/show-event.handler.js';
+import { PurchaseTicketPageHandler } from '@/in/http/pages/sales/purchase-ticket.handler.js';
 import { GetTicketHandler } from '@/in/http/partner-api/get-ticket.handler.js';
 import { ListEventsHandler } from '@/in/http/partner-api/list-events.handler.js';
 import { PurchaseTicketHandler } from '@/in/http/partner-api/purchase-ticket.handler.js';
@@ -110,15 +114,18 @@ const paymentWorker = new PaymentWorker(
 const listEventsHandler = new ListEventsHandler(listEventsOnSale);
 const purchaseTicketHandler = new PurchaseTicketHandler(purchaseTicket);
 const getTicketHandler = new GetTicketHandler(getTicket);
-const myTicketsHandler = new MyTicketsHandler();
-
-// Home
-const homeHandler = new HomeHandler();
+const listMyTickets = new ListMyTicketsUseCase(tickets);
+const myTicketsHandler = new MyTicketsHandler(listMyTickets);
+const showcaseHandler = new ShowcaseHandler(listEventsOnSale);
+const getEventOnSale = new GetEventOnSaleUseCase(events, tickets);
+const showEventHandler = new ShowEventHandler(getEventOnSale);
+const purchaseTicketPageHandler = new PurchaseTicketPageHandler(getEventOnSale, purchaseTicket);
 
 registerAssets(server);
 registerPages(server, authenticateSession, {
   public: [
-    { method: 'GET', url: '/', handler: homeHandler.handle },
+    { method: 'GET', url: '/', handler: showcaseHandler.show },
+    { method: 'GET', url: '/events/:id', handler: showEventHandler.show },
     { method: 'GET', url: '/signup', handler: signUpHandler.show },
     { method: 'POST', url: '/signup', handler: signUpHandler.submit },
     { method: 'GET', url: '/login', handler: logInHandler.show },
@@ -137,7 +144,10 @@ registerPages(server, authenticateSession, {
     { method: 'GET', url: '/events/:id/deletion', handler: deleteEventHandler.show },
     { method: 'POST', url: '/events/:id/deletion', handler: deleteEventHandler.submit },
   ],
-  participant: [{ method: 'GET', url: '/my-tickets', handler: myTicketsHandler.show }],
+  participant: [
+    { method: 'GET', url: '/my-tickets', handler: myTicketsHandler.show },
+    { method: 'POST', url: '/events/:id/purchases', handler: purchaseTicketPageHandler.submit },
+  ],
 });
 
 registerPartnerApi(server, { apiKey: env.PARTNER_API_KEY }, { listEvents: listEventsHandler, purchaseTicket: purchaseTicketHandler, getTicket: getTicketHandler });

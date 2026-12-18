@@ -1,2 +1,17 @@
 <h1>Meus ingressos</h1>
-<p>Em breve, os seus ingressos aparecem aqui.</p>
+<% if (tickets.length === 0) { %>
+<p>Você ainda não comprou nenhum ingresso.</p>
+<p><a href="/">Ver os eventos à venda</a></p>
+<% } else { %>
+<ul class="cards">
+  <% for (const ticket of tickets) { %>
+  <li<% if (ticket.highlighted) { %> class="highlight"<% } %>>
+    <% if (ticket.highlighted) { %><p class="notice" role="status">Compra recebida.</p><% } %>
+    <h2><a href="<%= ticket.eventPath %>"><%= ticket.eventName %></a></h2>
+    <p><%= ticket.startsAt %></p>
+    <p><span class="status"><%= ticket.status %></span> · Código <strong class="code"><%= ticket.code %></strong></p>
+    <% if (ticket.pending) { %><p class="hint">Pagamento em análise. Recarregue a página para ver o resultado.</p><% } %>
+  </li>
+  <% } %>
+</ul>
+<% } %>

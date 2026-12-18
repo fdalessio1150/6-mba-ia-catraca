@@ -58,4 +58,12 @@ export class EventInMemoryRepository implements EventRepository {
     this.lockedForPayment.push(id);
     return [...this.saved, ...this.onSale].find((event) => event.id === id);
   }
+
+  /** The ids that `findOnSale` was asked for. */
+  readonly foundOnSale: string[] = [];
+
+  async findOnSale(id: string): Promise<Event | undefined> {
+    this.foundOnSale.push(id);
+    return this.onSale.find((event) => event.id === id);
+  }
 }

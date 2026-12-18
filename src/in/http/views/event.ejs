@@ -1,0 +1,29 @@
+<h1><%= event.name %></h1>
+<dl>
+  <dt>Data e hora</dt>
+  <dd><%= event.startsAt %></dd>
+  <dt>Local</dt>
+  <dd><%= event.venue %></dd>
+  <dt>Preço</dt>
+  <dd><%= event.price %></dd>
+</dl>
+<% if (purchase === 'sold-out') { %>
+<p class="notice">Ingressos esgotados</p>
+<% } else if (purchase === 'visitor') { %>
+<p>Para comprar, entre ou crie uma conta.</p>
+<p><a class="button primary" href="/login<%= nextQuery %>">Entrar</a> <a class="button" href="/signup<%= nextQuery %>">Criar conta</a></p>
+<% } else if (purchase === 'organizer') { %>
+<p class="notice">Só participantes compram ingressos.</p>
+<% } else { %>
+<form method="post" action="<%= event.path %>/purchases">
+  <div class="field">
+    <label for="cardNumber">Número do cartão</label>
+<%# The card never comes back filled in (architecture, "Páginas"). -%>
+    <input id="cardNumber" name="cardNumber" type="text" inputmode="numeric" autocomplete="cc-number" pattern="\d{16}" maxlength="16" required aria-describedby="cardNumber-hint<% if (cardError) { %> cardNumber-error<% } %>"<% if (cardError) { %> aria-invalid="true" autofocus<% } %>>
+    <p class="hint" id="cardNumber-hint">Os 16 números, sem espaços.</p>
+    <% if (cardError) { %><p class="error" id="cardNumber-error"><%= cardError %></p><% } %>
+  </div>
+  <button class="primary" type="submit">Comprar</button>
+</form>
+<script type="module" src="/assets/purchase-form.js"></script>
+<% } %>

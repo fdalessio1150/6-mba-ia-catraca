@@ -1,5 +1,5 @@
 import type { Ticket, TicketStatus } from '@/app/sales/ticket.js';
-import type { TicketRepository } from '@/app/sales/ticket.repository.js';
+import type { TicketOfAccount, TicketRepository } from '@/app/sales/ticket.repository.js';
 
 export class TicketInMemoryRepository implements TicketRepository {
   /** The `eventIds` of each call to `occupiedSeats`. */
@@ -33,5 +33,15 @@ export class TicketInMemoryRepository implements TicketRepository {
     }
     this.saved[index] = { ...ticket, status: to };
     return true;
+  }
+
+  /** What `listByAccount` finds, in the order of the test: the order and the join are SQL, proved by the HTTP tests. */
+  readonly ofAccounts: TicketOfAccount[] = [];
+  /** The accounts asked of `listByAccount`. */
+  readonly listedAccounts: string[] = [];
+
+  async listByAccount(accountId: string): Promise<readonly TicketOfAccount[]> {
+    this.listedAccounts.push(accountId);
+    return this.ofAccounts.filter(({ ticket }) => 'accountId' in ticket.buyer && ticket.buyer.accountId === accountId);
   }
 }

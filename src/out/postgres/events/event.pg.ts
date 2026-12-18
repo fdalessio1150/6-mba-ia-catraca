@@ -89,6 +89,11 @@ export class EventPgRepository implements EventRepository {
     );
     return rows.map(toEvent);
   }
+
+  async findOnSale(id: string): Promise<Event | undefined> {
+    const { rows } = await this.db.query<EventRow>(`select ${columns} from events where id = $1 and ${onSale}`, [id]);
+    return rows.map(toEvent)[0];
+  }
 }
 
 /** Without the rules of event.ts: an event whose date has passed must still load. */
