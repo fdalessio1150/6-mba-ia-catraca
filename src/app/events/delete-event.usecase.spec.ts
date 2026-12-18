@@ -1,5 +1,5 @@
 import { expect, test, vi } from 'vitest';
-import { EventNotFoundError, PublishedEventDeletionError } from '@/app/events/errors.js';
+import { EventCancelledError, EventNotFoundError, PublishedEventDeletionError } from '@/app/events/errors.js';
 import { createDraft, publishEvent } from '@/app/events/event.js';
 import { DeleteEventUseCase } from '@/app/events/delete-event.usecase.js';
 import { EventInMemoryRepository } from '../../../tests/_shared/fakes/events/event.in-memory.js';
@@ -59,6 +59,15 @@ test('o publicado é recusado, e nada muda', async () => {
 
   expect(remove).not.toHaveBeenCalled();
   expect(events.saved).toEqual([published, other]);
+});
+
+test('o cancelado é recusado, e nada muda', async () => {
+  const cancelled = { ...createDraft(data, new Date()), status: 'cancelled' } as const;
+  const { other, events, deleteEvent } = await setUp(cancelled);
+
+  await expect(deleteEvent.execute({ id: cancelled.id, organizerId: 'usr_1' })).rejects.toThrow(EventCancelledError);
+
+  expect(events.saved).toEqual([cancelled, other]);
 });
 
 test("repassa o sinal do pedido à Unit of Work, para o prazo desfazer a transação", async () => {

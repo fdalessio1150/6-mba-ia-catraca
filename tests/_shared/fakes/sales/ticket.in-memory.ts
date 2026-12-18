@@ -56,6 +56,20 @@ export class TicketInMemoryRepository implements TicketRepository {
     return true;
   }
 
+  /** The same conditions as the SQL: only the tickets of the event, each by the status it is in. */
+  async settleCancelledEvent(eventId: string): Promise<Readonly<{ refunded: number; cancelled: number }>> {
+    const move = (from: TicketStatus, to: TicketStatus): number => {
+      const moved = [...this.saved.entries()].filter(
+        ([, ticket]) => ticket.eventId === eventId && ticket.status === from,
+      );
+      for (const [index, ticket] of moved) {
+        this.saved[index] = { ...ticket, status: to };
+      }
+      return moved.length;
+    };
+    return { refunded: move('confirmed', 'refunded'), cancelled: move('pending', 'cancelled') };
+  }
+
   /** What `listByAccount` finds, in the order of the test: the order and the join are SQL, proved by the HTTP tests. */
   readonly ofAccounts: TicketOfAccount[] = [];
   /** The accounts asked of `listByAccount`. */

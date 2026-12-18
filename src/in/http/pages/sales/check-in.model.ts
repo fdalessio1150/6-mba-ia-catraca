@@ -13,6 +13,7 @@ export type CheckInResult = Readonly<{ message: string; allowed: boolean; code: 
 const messages: Readonly<Record<CheckInOutcome, string>> = {
   allowed: 'Entrada liberada',
   invalid: 'Ingresso inválido para este evento',
+  event_cancelled: 'Evento cancelado',
   not_confirmed: 'Ingresso não confirmado',
   already_used: 'Ingresso já utilizado',
 };
@@ -37,11 +38,12 @@ export function readCheckedIn(query: unknown): string | undefined {
 }
 
 /**
- * "Entrada liberada" only for a ticket of this event that has passed the check-in, with the code of the ticket and not of
- * the address: an address made by hand does not tell of an entry that did not happen (A4).
+ * "Entrada liberada" only for a confirmed ticket of this event that has passed the check-in, with the code of the ticket
+ * and not of the address: an address made by hand does not tell of an entry that did not happen (A4), nor an old one of an
+ * entry to an event since cancelled, whose ticket was refunded (A17 of the spec of F07).
  */
 export function allowedResult(ticket: GetTicketOutput, eventId: string): CheckInResult | undefined {
-  return ticket.eventId === eventId && ticket.checkedIn
+  return ticket.eventId === eventId && ticket.status === 'confirmed' && ticket.checkedIn
     ? { message: messages.allowed, allowed: true, code: ticket.code, value: '' }
     : undefined;
 }

@@ -1,12 +1,17 @@
 import type { FastifyReply, FastifyRequest } from 'fastify';
-import { EventStartedError, StartAndVenueLockedError, StartInPastError } from '@/app/events/errors.js';
+import {
+  EventCancelledError,
+  EventStartedError,
+  StartAndVenueLockedError,
+  StartInPastError,
+} from '@/app/events/errors.js';
 import { closedForEditing, type Event } from '@/app/events/event.js';
 import type { GetEventUseCase } from '@/app/events/get-event.usecase.js';
 import { CapacityBelowOccupiedError, TicketNotFoundError } from '@/app/sales/errors.js';
 import type { GetTicketUseCase } from '@/app/sales/get-ticket.usecase.js';
 import type { UpdateEventUseCase } from '@/app/sales/update-event.usecase.js';
 import { requestDeadline } from '@/in/http/deadline.js';
-import { eventPath, readNotice } from '@/in/http/pages/events/event.model.js';
+import { eventPath, readEventNotice } from '@/in/http/pages/events/event.model.js';
 import {
   capacityBelowOccupied,
   eventFormView,
@@ -16,7 +21,7 @@ import {
   startInPast,
   wantsToPublish,
 } from '@/in/http/pages/events/event-form.model.js';
-import { ownedEvent, sendManageEventPage } from '@/in/http/pages/events/event-page.js';
+import { ownedEvent, sendCancelledRefusal, sendManageEventPage } from '@/in/http/pages/events/event-page.js';
 import { allowedResult, type CheckInResult, readCheckedIn } from '@/in/http/pages/sales/check-in.model.js';
 
 /** The page of one event, and the form that edits it. */
@@ -30,7 +35,7 @@ export class ManageEventHandler {
   readonly show = async (request: FastifyRequest, reply: FastifyReply): Promise<FastifyReply> => {
     const event = await ownedEvent(this.getEvent, request);
     return sendManageEventPage(reply, event, savedEventFormView(event), {
-      notice: readNotice(request.query, 'event'),
+      notice: readEventNotice(request.query, event),
       checkIn: await this.checkedIn(event, request.query),
     });
   };
@@ -55,6 +60,9 @@ export class ManageEventHandler {
     // Before the fields: the event of another organizer is not found, whatever was sent (R13).
     const event = await ownedEvent(this.getEvent, request);
     const now = new Date();
+    if (event.status === 'cancelled') {
+      return sendCancelledRefusal(reply, event);
+    }
     // The page shows the refusal of a started event in place of the form, and no message of a field.
     if (closedForEditing(event, now)) {
       return sendManageEventPage(reply.code(422), event, eventFormView(request.body));
@@ -71,6 +79,11 @@ export class ManageEventHandler {
         signal: requestDeadline(request),
       });
     } catch (error) {
+      // Cancelled since it was read: the page shows it as it is now.
+      if (error instanceof EventCancelledError) {
+        const { event: current } = await this.getEvent.execute(input);
+        return sendCancelledRefusal(reply, current);
+      }
       if (
         error instanceof StartInPastError ||
         error instanceof EventStartedError ||

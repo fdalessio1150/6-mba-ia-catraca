@@ -1,0 +1,19 @@
+<p><a href="<%= event.path %>">Voltar ao evento</a></p>
+<h1>Cancelar evento</h1>
+<p class="notice" role="note">Cancelar é irreversível: o evento sai da vitrine e da API de parceiros, não vende mais e não pode ser editado nem publicado de novo. Os ingressos confirmados serão estornados e os pendentes, cancelados.</p>
+<dl>
+  <dt>Nome</dt>
+  <dd><%= event.name %></dd>
+  <dt>Início</dt>
+  <dd><%= event.startsAt %></dd>
+  <dt>Local</dt>
+  <dd><%= event.venue %></dd>
+  <dt>Lotação</dt>
+  <dd><%= event.capacity %></dd>
+  <dt>Preço do ingresso</dt>
+  <dd><%= event.price %></dd>
+</dl>
+<form method="post" action="<%= event.path %>/cancellation">
+  <button class="primary" type="submit">Sim, cancelar o evento</button>
+  <a class="button" href="<%= event.path %>">Voltar sem cancelar</a>
+</form>

@@ -122,6 +122,38 @@ describe('recusas, sem mudar o ingresso', () => {
   );
 });
 
+describe('evento cancelado (F07, M19, M20)', () => {
+  const checkedInAt = new Date('2099-01-31T21:05:00-03:00');
+
+  async function setUpCancelled(...stored: Ticket[]) {
+    const context = await setUp(...stored);
+    await context.events.update({ ...event, status: 'cancelled' });
+    return context;
+  }
+
+  test.each([
+    ['estornado', { status: 'refunded', checkedInAt: null }],
+    ['estornado, com check-in', { status: 'refunded', checkedInAt }],
+    ['cancelado', { status: 'cancelled', checkedInAt: null }],
+    ['recusado', { status: 'declined', checkedInAt: null }],
+  ] as const)('%s: evento cancelado, com o id, sem mudar o ingresso', async (_case, change) => {
+    const ticket = { ...confirmed, ...change };
+    const { tickets, checkIn } = await setUpCancelled(ticket);
+
+    expect(await checkIn.execute({ ...owner, code: 'K7Q2M9XA' })).toStrictEqual({
+      outcome: 'event_cancelled',
+      ticketId: ticket.id,
+    });
+    expect(tickets.saved).toEqual([ticket]);
+  });
+
+  test.each(['ZZZZZZZZ', 'ABCD'])('%s, que não é de ingresso do evento: inválido, sem id', async (code) => {
+    const { checkIn } = await setUpCancelled({ ...confirmed, status: 'refunded' });
+
+    expect(await checkIn.execute({ ...owner, code })).toStrictEqual({ outcome: 'invalid' });
+  });
+});
+
 describe('o evento do dono, travado (A8, A9)', () => {
   test('de outro organizador, ou que não existe: não encontrado, sem consultar o ingresso', async () => {
     const { tickets, checkIn } = await setUp(confirmed);

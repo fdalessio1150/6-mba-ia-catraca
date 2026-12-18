@@ -1,5 +1,7 @@
 import { EmailTakenError, InvalidCredentialsError } from '@/app/accounts/errors.js';
 import {
+  DraftCancellationError,
+  EventCancelledError,
   EventNotFoundError,
   EventStartedError,
   PublishedEventDeletionError,
@@ -39,6 +41,8 @@ export const apiErrorTable: ReadonlyMap<unknown, ApiError> = new Map<unknown, Ap
   [CapacityBelowOccupiedError, internalError],
   [EmailTakenError, internalError],
   [InvalidCredentialsError, internalError],
+  [DraftCancellationError, internalError],
+  [EventCancelledError, internalError],
   [EventNotFoundError, internalError],
   [EventStartedError, internalError],
   [PublishedEventDeletionError, internalError],
