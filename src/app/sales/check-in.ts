@@ -1,8 +1,9 @@
 import { z } from 'zod';
+import type { Event } from '@/app/events/event.js';
 import { codeAlphabet, type Ticket } from '@/app/sales/ticket.js';
 
-/** What a check-in answers, one for each message of R10. F07 adds the cancelled event. */
-export type CheckInOutcome = 'allowed' | 'invalid' | 'not_confirmed' | 'already_used';
+/** What a check-in answers, one for each message of R10. */
+export type CheckInOutcome = 'allowed' | 'invalid' | 'event_cancelled' | 'not_confirmed' | 'already_used';
 
 const codeFormat = new RegExp(`^[${codeAlphabet}]{8}$`);
 
@@ -24,11 +25,15 @@ export const ticketCode = z.string().transform(convertTypedCode).pipe(z.string()
 
 /**
  * R10, in its order: the first true situation decides. `ticket` is the one with the code in this event; `undefined`
- * when the code does not exist or belongs to another event, which come first.
+ * when the code does not exist or belongs to another event, which come first. Then the cancelled event, whatever the
+ * status of the ticket and its check-in (A10 of the spec of F07).
  */
-export function checkInOutcome(ticket: Ticket | undefined): CheckInOutcome {
+export function checkInOutcome(ticket: Ticket | undefined, event: Pick<Event, 'status'>): CheckInOutcome {
   if (ticket === undefined) {
     return 'invalid';
+  }
+  if (event.status === 'cancelled') {
+    return 'event_cancelled';
   }
   if (ticket.status !== 'confirmed') {
     return 'not_confirmed';

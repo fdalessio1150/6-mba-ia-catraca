@@ -68,24 +68,38 @@ describe('checkInOutcome: a primeira situação verdadeira de R10, na ordem', ()
     checkedInAt: null,
   };
   const checkedInAt = new Date('2099-01-31T21:05:00-03:00');
+  const published = { status: 'published' } as const;
+  const cancelled = { status: 'cancelled' } as const;
 
   test('sem ingresso no evento (não existe ou é de outro evento): inválido', () => {
-    expect(checkInOutcome(undefined)).toBe('invalid');
+    expect(checkInOutcome(undefined, published)).toBe('invalid');
   });
 
+  test('sem ingresso no evento cancelado: continua inválido, que vem antes (F07, M20)', () => {
+    expect(checkInOutcome(undefined, cancelled)).toBe('invalid');
+  });
+
+  test.each(['pending', 'confirmed', 'declined', 'cancelled', 'refunded'] as const)(
+    '%s, com ou sem check-in, no evento cancelado: evento cancelado, antes das outras (F07, M19)',
+    (status) => {
+      expect(checkInOutcome({ ...confirmed, status }, cancelled)).toBe('event_cancelled');
+      expect(checkInOutcome({ ...confirmed, status, checkedInAt }, cancelled)).toBe('event_cancelled');
+    },
+  );
+
   test.each(['pending', 'declined'] as const)('%s: não confirmado', (status) => {
-    expect(checkInOutcome({ ...confirmed, status })).toBe('not_confirmed');
+    expect(checkInOutcome({ ...confirmed, status }, published)).toBe('not_confirmed');
   });
 
   test('não confirmado vem antes de já utilizado', () => {
-    expect(checkInOutcome({ ...confirmed, status: 'pending', checkedInAt })).toBe('not_confirmed');
+    expect(checkInOutcome({ ...confirmed, status: 'pending', checkedInAt }, published)).toBe('not_confirmed');
   });
 
   test('confirmado, com check-in: já utilizado', () => {
-    expect(checkInOutcome({ ...confirmed, checkedInAt })).toBe('already_used');
+    expect(checkInOutcome({ ...confirmed, checkedInAt }, published)).toBe('already_used');
   });
 
   test('confirmado, sem check-in: liberado', () => {
-    expect(checkInOutcome(confirmed)).toBe('allowed');
+    expect(checkInOutcome(confirmed, published)).toBe('allowed');
   });
 });
