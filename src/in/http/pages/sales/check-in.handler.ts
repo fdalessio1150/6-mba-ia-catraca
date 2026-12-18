@@ -5,7 +5,7 @@ import { requestDeadline } from '@/in/http/deadline.js';
 import { requireUser } from '@/in/http/pages/area.js';
 import { eventPath, readEventId } from '@/in/http/pages/events/event.model.js';
 import { savedEventFormView } from '@/in/http/pages/events/event-form.model.js';
-import { ownedEvent, sendManageEventPage } from '@/in/http/pages/events/event-page.js';
+import { type ManageEventPage, ownedEvent } from '@/in/http/pages/events/event-page.js';
 import { checkedInPath, readTypedCode, submittedResult } from '@/in/http/pages/sales/check-in.model.js';
 
 /** The check-in at the door, from the management page of the event (R10). */
@@ -13,6 +13,7 @@ export class CheckInHandler {
   constructor(
     private readonly getEvent: GetEventUseCase,
     private readonly checkInTicket: CheckInTicketUseCase,
+    private readonly page: ManageEventPage,
   ) {}
 
   /**
@@ -36,7 +37,7 @@ export class CheckInHandler {
       return reply.redirect(checkedInPath(input.eventId, ticketId), 303);
     }
     const { event } = await this.getEvent.execute({ id: input.eventId, organizerId: input.organizerId });
-    return sendManageEventPage(reply.code(422), event, savedEventFormView(event), {
+    return this.page.send(reply.code(422), event, savedEventFormView(event), {
       checkIn: submittedResult(outcome, code),
     });
   };

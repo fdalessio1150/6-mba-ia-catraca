@@ -21,7 +21,7 @@ import {
   startInPast,
   wantsToPublish,
 } from '@/in/http/pages/events/event-form.model.js';
-import { ownedEvent, sendCancelledRefusal, sendManageEventPage } from '@/in/http/pages/events/event-page.js';
+import { type ManageEventPage, ownedEvent } from '@/in/http/pages/events/event-page.js';
 import { allowedResult, type CheckInResult, readCheckedIn } from '@/in/http/pages/sales/check-in.model.js';
 
 /** The page of one event, and the form that edits it. */
@@ -30,11 +30,12 @@ export class ManageEventHandler {
     private readonly getEvent: GetEventUseCase,
     private readonly updateEvent: UpdateEventUseCase,
     private readonly getTicket: GetTicketUseCase,
+    private readonly page: ManageEventPage,
   ) {}
 
   readonly show = async (request: FastifyRequest, reply: FastifyReply): Promise<FastifyReply> => {
     const event = await ownedEvent(this.getEvent, request);
-    return sendManageEventPage(reply, event, savedEventFormView(event), {
+    return this.page.send(reply, event, savedEventFormView(event), {
       notice: readEventNotice(request.query, event),
       checkIn: await this.checkedIn(event, request.query),
     });
@@ -61,15 +62,15 @@ export class ManageEventHandler {
     const event = await ownedEvent(this.getEvent, request);
     const now = new Date();
     if (event.status === 'cancelled') {
-      return sendCancelledRefusal(reply, event);
+      return this.page.sendCancelledRefusal(reply, event);
     }
     // The page shows the refusal of a started event in place of the form, and no message of a field.
     if (closedForEditing(event, now)) {
-      return sendManageEventPage(reply.code(422), event, eventFormView(request.body));
+      return this.page.send(reply.code(422), event, eventFormView(request.body));
     }
     const form = readEditForm(request.body, event, now);
     if (form.fields === undefined) {
-      return sendManageEventPage(reply.code(422), event, eventFormView(request.body, form.errors));
+      return this.page.send(reply.code(422), event, eventFormView(request.body, form.errors));
     }
     const input = { id: event.id, organizerId: event.organizerId };
     try {
@@ -82,7 +83,7 @@ export class ManageEventHandler {
       // Cancelled since it was read: the page shows it as it is now.
       if (error instanceof EventCancelledError) {
         const { event: current } = await this.getEvent.execute(input);
-        return sendCancelledRefusal(reply, current);
+        return this.page.sendCancelledRefusal(reply, current);
       }
       if (
         error instanceof StartInPastError ||
@@ -93,7 +94,7 @@ export class ManageEventHandler {
         // The event may have been published since it was read: the page shows it as it is now.
         const { event: current } = await this.getEvent.execute(input);
         const errors = refusedFields(error);
-        return sendManageEventPage(reply.code(422), current, eventFormView(request.body, errors));
+        return this.page.send(reply.code(422), current, eventFormView(request.body, errors));
       }
       throw error;
     }

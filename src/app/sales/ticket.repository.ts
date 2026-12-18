@@ -36,7 +36,25 @@ export interface TicketRepository {
    * F05). Not the ones of the API with the same e-mail, which belong to no account (A14).
    */
   listByAccount(accountId: string): Promise<readonly TicketOfAccount[]>;
+  /**
+   * The counts of the tickets of the event (R12), all of the same moment as its capacity and status, without locking it;
+   * `undefined` if the event does not exist.
+   */
+  salesOf(eventId: string): Promise<EventSales | undefined>;
 }
+
+export type EventSales = Readonly<{
+  event: Pick<Event, 'capacity' | 'status'>;
+  /** The seats taken, by the same rule as `occupiedSeats`. */
+  occupied: number;
+  confirmed: number;
+  pending: number;
+  /** Only of the confirmed ones: a refunded ticket that went in no longer counts. */
+  checkedIn: number;
+  /** What each confirmed ticket cost when it was bought. */
+  revenueCents: number;
+  refunded: number;
+}>;
 
 /** A ticket with what "Meus ingressos" shows of its event, read together with it. */
 export type TicketOfAccount = Readonly<{

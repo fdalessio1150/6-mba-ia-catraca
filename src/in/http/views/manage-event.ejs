@@ -16,6 +16,7 @@
 <% if (checkIn.open) { -%>
 <%- include('check-in.ejs', { path: event.path, result: checkIn.result }) %>
 <% } -%>
+<%- include('dashboard.ejs', { numbers: dashboard }) %>
 <h2>Editar evento</h2>
 <% if (!closed) { -%>
 <form method="post" action="<%= event.path %>">
