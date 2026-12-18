@@ -1,5 +1,5 @@
 import type { Ticket, TicketStatus } from '@/app/sales/ticket.js';
-import type { TicketRepository } from '@/app/sales/ticket.repository.js';
+import type { TicketOfAccount, TicketRepository } from '@/app/sales/ticket.repository.js';
 import type { Db } from '@/out/postgres/transaction-context.js';
 
 export class TicketPgRepository implements TicketRepository {
@@ -70,6 +70,23 @@ export class TicketPgRepository implements TicketRepository {
       [id, at],
     );
     return rowCount === 1;
+  }
+
+  /** The index on `(account_id, created_at)` finds them; the join only reads the fields of the event (A12 of the spec of F05). */
+  async listByAccount(accountId: string): Promise<readonly TicketOfAccount[]> {
+    const { rows } = await this.db.query<TicketRow & Readonly<{ event_name: string; event_starts_at: Date }>>(
+      `select t.id, t.event_id, t.code, t.status, t.price_cents, t.buyer_email, t.account_id, t.checked_in_at,
+              e.name as event_name, e.starts_at as event_starts_at
+         from tickets t
+         join events e on e.id = t.event_id
+        where t.account_id = $1
+        order by t.created_at desc, t.id`,
+      [accountId],
+    );
+    return rows.map((row) => ({
+      ticket: toTicket(row),
+      event: { id: row.event_id, name: row.event_name, startsAt: row.event_starts_at },
+    }));
   }
 }
 

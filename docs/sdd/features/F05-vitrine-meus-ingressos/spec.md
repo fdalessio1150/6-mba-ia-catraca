@@ -1,6 +1,6 @@
 # F05 — Vitrine e Meus ingressos
 
-**Status:** aprovado
+**Status:** implementado
 > **Pronto quando:** nenhuma célula da matriz tem "?"; CA-24 a CA-27, CX-01, CX-03, CX-06 e CX-10 têm item no contrato, e cada item aponta uma linha da matriz; todo item de "Provê" e "Consome" diz a interface concreta; o contrato da feature está pronto; nenhuma pergunta bloqueante em aberto. O plano da F05 pode começar.
 
 ## Em aberto
@@ -32,6 +32,7 @@
 - A16: A página do evento conta as vagas sem trava, porque só informa; quem decide é a compra, com o evento travado (D4).
 - A17: A vitrine mantém o título "Catraca" e os links do cabeçalho sem `next`, e "Meus ingressos" mantém o título e o `<h1>` da página provisória. Assim, os testes da F02 sobre essas páginas continuam valendo sem mudança; só sai o texto "Em breve…", que nenhum teste confere.
 - A18: Na wave paralela, a avaliação roda numa worktree, com a porta de `CATRACA_PORT` (AGENTS.md); o contrato usa essa porta, e a 8081 quando ela não está definida.
+- A19: Com 30 compras simultâneas, a confirmação levou até 4,5 s, dentro dos 5 s de R08 (contraprova de `avaliacoes/2026-12-15-194616-3d7d5e8.md`). O contrato não pede essa carga; a verificação final da entrega confere o prazo de novo.
 
 ## Contexto
 - **Cobre:** CA-24, CA-25, CA-26, CA-27, CX-01, CX-03, CX-06, CX-10; R02, R05, R06, R07, R08, R09; RN-05; PRD A5, A7, A14, A15, A16, A17, A18; o "Guardado por feature" da F05 (máscara do cartão).
