@@ -28,3 +28,6 @@
 <% } else { -%>
 <p class="error" role="alert">O evento já começou e não pode mais ser editado.</p>
 <% } -%>
+<% if (event.published) { -%>
+<%- include('cancel-event-section.ejs', { path: event.path }) %>
+<% } -%>

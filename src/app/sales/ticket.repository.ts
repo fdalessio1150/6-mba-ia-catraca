@@ -26,6 +26,11 @@ export interface TicketRepository {
    */
   markCheckedIn(id: string, at: Date): Promise<boolean>;
   /**
+   * The effect of cancelling the event on its tickets (R11): the confirmed ones become refunded and the pending ones,
+   * cancelled; the declined ones stay. Tells how many of each changed.
+   */
+  settleCancelledEvent(eventId: string): Promise<Readonly<{ refunded: number; cancelled: number }>>;
+  /**
    * The tickets bought by the account, whatever their status: the most recent first, and then by id (A12 of the spec of
    * F05). Not the ones of the API with the same e-mail, which belong to no account (A14).
    */

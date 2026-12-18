@@ -72,6 +72,18 @@ export class TicketPgRepository implements TicketRepository {
     return rowCount === 1;
   }
 
+  async settleCancelledEvent(eventId: string): Promise<Readonly<{ refunded: number; cancelled: number }>> {
+    const refunded = await this.db.query(
+      "update tickets set status = 'refunded' where event_id = $1 and status = 'confirmed'",
+      [eventId],
+    );
+    const cancelled = await this.db.query(
+      "update tickets set status = 'cancelled' where event_id = $1 and status = 'pending'",
+      [eventId],
+    );
+    return { refunded: refunded.rowCount ?? 0, cancelled: cancelled.rowCount ?? 0 };
+  }
+
   /** The index on `(account_id, created_at)` finds them; the join only reads the fields of the event (A12 of the spec of F05). */
   async listByAccount(accountId: string): Promise<readonly TicketOfAccount[]> {
     const { rows } = await this.db.query<TicketRow & Readonly<{ event_name: string; event_starts_at: Date }>>(

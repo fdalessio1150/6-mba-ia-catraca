@@ -2,8 +2,11 @@ import { randomBytes, randomInt } from 'node:crypto';
 import { z } from 'zod';
 import type { Event } from '@/app/events/event.js';
 
-/** `declined` does not hold a seat (R05, R08). The others that R11 adds come with the cancellation. */
-export type TicketStatus = 'pending' | 'confirmed' | 'declined';
+/**
+ * Only `pending` and `confirmed` hold a seat (R05, R08). `cancelled` and `refunded` are what the two become when the event
+ * is cancelled (R11), and nothing takes a ticket out of them.
+ */
+export type TicketStatus = 'pending' | 'confirmed' | 'declined' | 'cancelled' | 'refunded';
 
 /** Who bought: the e-mail that the partner gave, or the account of the participant, never both. */
 export type Buyer = Readonly<{ email: string }> | Readonly<{ accountId: string }>;

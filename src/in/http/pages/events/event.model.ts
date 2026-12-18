@@ -3,7 +3,11 @@ import { EventNotFoundError } from '@/app/events/errors.js';
 import { type Event, eventId, type EventStatus } from '@/app/events/event.js';
 import { formatDateTime, formatMoney, formatWholeNumber } from '@/in/http/pages/format.js';
 
-const statusLabels: Readonly<Record<EventStatus, string>> = { draft: 'Rascunho', published: 'Publicado' };
+const statusLabels: Readonly<Record<EventStatus, string>> = {
+  draft: 'Rascunho',
+  published: 'Publicado',
+  cancelled: 'Cancelado',
+};
 
 /** What each `?notice=` says at the top of the page, only in the page that the operation leads to. */
 const notices = {
@@ -11,6 +15,7 @@ const notices = {
     ['created', 'Evento criado em rascunho.'],
     ['saved', 'Alterações salvas.'],
     ['published', 'Evento publicado.'],
+    ['cancelled', 'Evento cancelado. Os ingressos confirmados foram estornados e os pendentes, cancelados.'],
   ]),
   list: new Map([['deleted', 'Rascunho excluído.']]),
 } as const;

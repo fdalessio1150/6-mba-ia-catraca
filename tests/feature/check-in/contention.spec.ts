@@ -4,7 +4,7 @@ import type { Browser, Page } from '../../_shared/browser.js';
 import { createTestPool } from '../../_shared/database.js';
 import { holdEventLock } from '../../_shared/event-lock.js';
 import { createEvent, publishEvent, type TestEvent } from '../../_shared/events.js';
-import { callApi, purchaseOk, waitForStatus } from '../../_shared/partner-api.js';
+import { callApi, confirmedTicket } from '../../_shared/partner-api.js';
 
 const allowed = 'Entrada liberada';
 const alreadyUsed = 'Ingresso já utilizado';
@@ -16,14 +16,6 @@ async function publishedEvent(browser: Browser): Promise<TestEvent> {
   const event = await createEvent(browser);
   await publishEvent(browser, event);
   return event;
-}
-
-/** A ticket bought through the API with the card that the gateway approves, already confirmed. */
-async function confirmedTicket(eventId: string): Promise<Readonly<{ ticketId: string; code: string }>> {
-  const since = Date.now();
-  const { ticketId, code } = await purchaseOk(eventId);
-  await waitForStatus(ticketId, 'confirmed', { since });
-  return { ticketId, code };
 }
 
 /** The check-in through the form of the management page. */

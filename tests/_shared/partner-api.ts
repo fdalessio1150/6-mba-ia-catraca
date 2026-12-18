@@ -119,3 +119,11 @@ export async function waitForStatus(
   }
   throw new Error(`The ticket ${ticketId} was still pending after ${timeoutMs} ms`);
 }
+
+/** A ticket bought through the API with the card that the gateway approves, already confirmed. */
+export async function confirmedTicket(eventId: string): Promise<Readonly<{ ticketId: string; code: string }>> {
+  const since = Date.now();
+  const { ticketId, code } = await purchaseOk(eventId);
+  await waitForStatus(ticketId, 'confirmed', { since });
+  return { ticketId, code };
+}

@@ -1,11 +1,13 @@
 import { describe, expect, test } from 'vitest';
 import {
+  DraftCancellationError,
   EventStartedError,
   PublishedEventDeletionError,
   StartAndVenueLockedError,
   StartInPastError,
 } from '@/app/events/errors.js';
 import {
+  cancelEvent,
   capacity,
   createDraft,
   closedForEditing,
@@ -170,5 +172,22 @@ describe('excluir', () => {
 
   test('o publicado é recusado', () => {
     expect(() => deleteDraft(publishEvent(createDraft(data, now), now))).toThrow(PublishedEventDeletionError);
+  });
+});
+
+describe('cancelar (R11)', () => {
+  const draft = createDraft(data, now);
+  const published = publishEvent(draft, now);
+
+  test('o publicado vira cancelado, com os mesmos campos', () => {
+    expect(cancelEvent(published)).toEqual({ ...published, status: 'cancelled' });
+  });
+
+  test('o já cancelado não tem nada a fazer', () => {
+    expect(cancelEvent({ ...published, status: 'cancelled' })).toBeUndefined();
+  });
+
+  test('o rascunho é recusado: ele se exclui', () => {
+    expect(() => cancelEvent(draft)).toThrow(DraftCancellationError);
   });
 });

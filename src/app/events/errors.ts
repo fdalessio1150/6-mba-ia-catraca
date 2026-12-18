@@ -43,3 +43,12 @@ export class PublishedEventDeletionError extends AppError {
     super('A published event cannot be deleted');
   }
 }
+
+/** A draft was never on sale: it is deleted, not cancelled (A1 of the spec of F07). */
+export class DraftCancellationError extends AppError {
+  readonly category = 'rule-violated';
+
+  constructor() {
+    super('A draft cannot be cancelled');
+  }
+}

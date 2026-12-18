@@ -12,6 +12,7 @@ import { ApplyDuePaymentUseCase } from '@/app/sales/apply-due-payment.usecase.js
 import { GetTicketUseCase } from '@/app/sales/get-ticket.usecase.js';
 import { PurchaseTicketUseCase } from '@/app/sales/purchase-ticket.usecase.js';
 import { ListEventsOnSaleUseCase } from '@/app/sales/list-events-on-sale.usecase.js';
+import { CancelEventUseCase } from '@/app/sales/cancel-event.usecase.js';
 import { CheckInTicketUseCase } from '@/app/sales/check-in-ticket.usecase.js';
 import { GetEventOnSaleUseCase } from '@/app/sales/get-event-on-sale.usecase.js';
 import { ListMyTicketsUseCase } from '@/app/sales/list-my-tickets.usecase.js';
@@ -23,6 +24,7 @@ import { HealthHandler } from '@/in/http/health/health.handler.js';
 import { LogInHandler } from '@/in/http/pages/accounts/log-in.handler.js';
 import { LogOutHandler } from '@/in/http/pages/accounts/log-out.handler.js';
 import { SignUpHandler } from '@/in/http/pages/accounts/sign-up.handler.js';
+import { CancelEventHandler } from '@/in/http/pages/events/cancel-event.handler.js';
 import { CreateEventHandler } from '@/in/http/pages/events/create-event.handler.js';
 import { DeleteEventHandler } from '@/in/http/pages/events/delete-event.handler.js';
 import { ManageEventHandler } from '@/in/http/pages/events/manage-event.handler.js';
@@ -124,6 +126,9 @@ const showEventHandler = new ShowEventHandler(getEventOnSale);
 const purchaseTicketPageHandler = new PurchaseTicketPageHandler(getEventOnSale, purchaseTicket);
 const checkInTicket = new CheckInTicketUseCase(events, tickets, unitOfWork);
 const checkInHandler = new CheckInHandler(getEvent, checkInTicket);
+// The cancellation settles the tickets (R11), so it belongs to Sales too.
+const cancelEvent = new CancelEventUseCase(events, tickets, unitOfWork);
+const cancelEventHandler = new CancelEventHandler(getEvent, cancelEvent);
 
 registerAssets(server);
 registerPages(server, authenticateSession, {
@@ -147,6 +152,8 @@ registerPages(server, authenticateSession, {
     { method: 'POST', url: '/events/:id/publication', handler: publishEventHandler.submit },
     { method: 'GET', url: '/events/:id/deletion', handler: deleteEventHandler.show },
     { method: 'POST', url: '/events/:id/deletion', handler: deleteEventHandler.submit },
+    { method: 'GET', url: '/events/:id/cancellation', handler: cancelEventHandler.show },
+    { method: 'POST', url: '/events/:id/cancellation', handler: cancelEventHandler.submit },
     { method: 'GET', url: '/events/:id/check-ins', handler: checkInHandler.redirect },
     { method: 'POST', url: '/events/:id/check-ins', handler: checkInHandler.submit },
   ],

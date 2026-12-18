@@ -1,13 +1,14 @@
 import { randomBytes } from 'node:crypto';
 import { z } from 'zod';
 import {
+  DraftCancellationError,
   EventStartedError,
   PublishedEventDeletionError,
   StartAndVenueLockedError,
   StartInPastError,
 } from '@/app/events/errors.js';
 
-export type EventStatus = 'draft' | 'published';
+export type EventStatus = 'draft' | 'published' | 'cancelled';
 
 export type Event = Readonly<{
   id: string;
@@ -91,6 +92,17 @@ export function publishEvent(event: Event, now: Date): Event {
     throw new StartInPastError();
   }
   return { ...event, status: 'published' };
+}
+
+/**
+ * Only a published event is cancelled, before or after its start, and for good (R11). `undefined` is "nothing to do": it
+ * was already cancelled.
+ */
+export function cancelEvent(event: Event): Event | undefined {
+  if (event.status === 'draft') {
+    throw new DraftCancellationError();
+  }
+  return event.status === 'cancelled' ? undefined : { ...event, status: 'cancelled' };
 }
 
 /** Only a draft is deleted, whatever its start: no one but its owner has seen it. */
