@@ -12,6 +12,7 @@ import { ApplyDuePaymentUseCase } from '@/app/sales/apply-due-payment.usecase.js
 import { GetTicketUseCase } from '@/app/sales/get-ticket.usecase.js';
 import { PurchaseTicketUseCase } from '@/app/sales/purchase-ticket.usecase.js';
 import { ListEventsOnSaleUseCase } from '@/app/sales/list-events-on-sale.usecase.js';
+import { CheckInTicketUseCase } from '@/app/sales/check-in-ticket.usecase.js';
 import { GetEventOnSaleUseCase } from '@/app/sales/get-event-on-sale.usecase.js';
 import { ListMyTicketsUseCase } from '@/app/sales/list-my-tickets.usecase.js';
 import { CheckHealthUseCase } from '@/app/health/check-health.usecase.js';
@@ -29,6 +30,7 @@ import { MyEventsHandler } from '@/in/http/pages/events/my-events.handler.js';
 import { PublishEventHandler } from '@/in/http/pages/events/publish-event.handler.js';
 import { registerPages } from '@/in/http/pages/pages.routes.js';
 import { MyTicketsHandler } from '@/in/http/pages/sales/my-tickets.handler.js';
+import { CheckInHandler } from '@/in/http/pages/sales/check-in.handler.js';
 import { ShowcaseHandler } from '@/in/http/pages/sales/showcase.handler.js';
 import { ShowEventHandler } from '@/in/http/pages/sales/show-event.handler.js';
 import { PurchaseTicketPageHandler } from '@/in/http/pages/sales/purchase-ticket.handler.js';
@@ -104,7 +106,7 @@ const purchaseTicket = new PurchaseTicketUseCase(events, tickets, charges, payme
 const getTicket = new GetTicketUseCase(tickets);
 // The edit of an event counts the seats taken (R03), so it belongs to Sales.
 const updateEvent = new UpdateEventUseCase(events, tickets, unitOfWork);
-const manageEventHandler = new ManageEventHandler(getEvent, updateEvent);
+const manageEventHandler = new ManageEventHandler(getEvent, updateEvent, getTicket);
 const applyDuePayment = new ApplyDuePaymentUseCase(events, tickets, charges, unitOfWork);
 const paymentWorker = new PaymentWorker(
   applyDuePayment,
@@ -120,6 +122,8 @@ const showcaseHandler = new ShowcaseHandler(listEventsOnSale);
 const getEventOnSale = new GetEventOnSaleUseCase(events, tickets);
 const showEventHandler = new ShowEventHandler(getEventOnSale);
 const purchaseTicketPageHandler = new PurchaseTicketPageHandler(getEventOnSale, purchaseTicket);
+const checkInTicket = new CheckInTicketUseCase(events, tickets, unitOfWork);
+const checkInHandler = new CheckInHandler(getEvent, checkInTicket);
 
 registerAssets(server);
 registerPages(server, authenticateSession, {
@@ -143,6 +147,8 @@ registerPages(server, authenticateSession, {
     { method: 'POST', url: '/events/:id/publication', handler: publishEventHandler.submit },
     { method: 'GET', url: '/events/:id/deletion', handler: deleteEventHandler.show },
     { method: 'POST', url: '/events/:id/deletion', handler: deleteEventHandler.submit },
+    { method: 'GET', url: '/events/:id/check-ins', handler: checkInHandler.redirect },
+    { method: 'POST', url: '/events/:id/check-ins', handler: checkInHandler.submit },
   ],
   participant: [
     { method: 'GET', url: '/my-tickets', handler: myTicketsHandler.show },

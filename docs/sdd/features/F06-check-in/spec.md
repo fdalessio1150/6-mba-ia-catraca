@@ -1,6 +1,6 @@
 # F06 — Check-in
 
-**Status:** aprovado
+**Status:** implementado
 > **Pronto quando:** nenhuma célula da matriz tem "?"; CA-28, CX-01, CX-07 e CX-11 têm item no contrato, e cada item aponta uma linha da matriz; todo item de "Provê" e "Consome" diz a interface concreta; o contrato da feature está pronto; nenhuma pergunta bloqueante em aberto. O plano da F06 pode começar.
 
 ## Em aberto
@@ -12,7 +12,7 @@
 - A2: Um campo, `code`, com o rótulo "Código do ingresso", `required`, `autocomplete="off"`, `autocapitalize="characters"` e `spellcheck="false"`, e o botão "Fazer check-in". Sem `maxlength` nem `pattern`, para colar o código com espaços nas pontas; quem confere é o servidor. Quando a página mostra um resultado, o campo vem com `autofocus`, para o próximo código.
 - A3: O resultado aparece na seção, acima do campo: a mensagem exata de R10 e, numa linha à parte, "Código: K7Q2M9XA", já em maiúsculas e sem os espaços; com o código vazio, essa linha não aparece. "Entrada liberada" usa o estilo de aviso (`role="status"`); as outras quatro, o de erro (`role="alert"`). O código digitado sai sempre escapado (arquitetura, "Páginas"). Nenhum outro dado do ingresso aparece (comprador, status, hora).
 - A4: "Entrada liberada" responde 303 para a página de gestão, e as outras quatro respondem 422 com a página de gestão, a mensagem e o código digitado (arquitetura, "Páginas"): o F5 depois de "Entrada liberada" não reenvia o código, o que mostraria "Ingresso já utilizado" para quem acabou de entrar. O 303 vai para `/organizer/events/{id}?checked-in=<ticketId>`. A página mostra a mensagem só se esse ingresso é do evento e já passou pelo check-in, e o código vem do ingresso, e não do endereço: um endereço montado à mão não faz a página dizer "Entrada liberada" de um ingresso que não entrou. Id de outro evento, inexistente, mal formado ou de ingresso sem check-in é ignorado, sem aviso, como o `?ticket=` da F05 (spec da F05, A10). O F5 repete a mensagem, como o `?notice=` da F03. Na recusa, o 422 devolve o campo com o que foi digitado (arquitetura, "Páginas").
-- A5: `GET /organizer/events/{id}/check-ins` redireciona, com 303, para a página de gestão: é o endereço do envio, e quem volta da entrada depois de a sessão vencer chega por ele (spec da F03, A13).
+- A5: `GET /organizer/events/{id}/check-ins` redireciona, com 303, para a página de gestão: é o endereço do envio, e quem volta da entrada depois de a sessão vencer chega por ele (spec da F03, A13). Só o dono recebe o 303: de outro organizador, ou com id inexistente ou mal formado, dá 404, "Página não encontrada.", sem nenhum dado do evento, como os outros endereços do evento (R13; arquitetura, "Páginas"); participante e visitante seguem a área (A8).
 
 **Código**
 - A6: Antes de tudo, o código perde os espaços das pontas (qualquer espaço do Unicode, como `trim`) e as letras de `a` a `z` viram maiúsculas (PRD J3.6a; "Guardado por feature"). Outras letras não são convertidas: `ſ` não vira `S`, nem `ı` vira `I`. Espaço no meio não sai.
@@ -28,6 +28,8 @@
 - A12: Log de cada tentativa que chega ao código, em `info`: `check-in`, com `eventId`, o resultado (`allowed`, `invalid`, `not_confirmed`, `already_used`) e o `ticketId` quando o ingresso foi achado. Nunca o código digitado: um código válido é o que libera a entrada.
 - A13: Na wave paralela, a avaliação roda numa worktree, com a porta de `CATRACA_PORT` (AGENTS.md); o contrato usa essa porta, e a 8081 quando ela não está definida (spec da F05, A18).
 - A14: O ingresso comprado pela vitrine (F05) passa pelo mesmo caminho, porque a busca é pelo código no evento, sem olhar o canal. O contrato da F06 usa só compras pela API, para rodar sem a F05; a F08 confere os dois canais no painel.
+- A15: O código digitado volta inteiro na resposta 422, sem limite próprio de tamanho: o teto é o do corpo do pedido, que dá 413 acima dele, e só o organizador dono chega ao envio (contraprova de `avaliacoes/2026-12-15-194002-61adf03.md`).
+- A16: Caracteres de controle, inclusive o nulo, voltam no eco como foram digitados, com o escape do HTML: o navegador mostra o nulo como "�", não há injeção, e a mensagem continua a de A7 (mesma contraprova).
 
 ## Contexto
 - **Cobre:** CA-28, CX-01, CX-07, CX-11; R04 (o check-in na página de gestão), R09, R10, R13; PRD A23, A24; J3.6a a 6c; o "Guardado por feature" da F06 (minúsculas e espaços nas pontas). "Evento cancelado", o segundo item de R10, entra com a F07 (CX-16).
@@ -86,7 +88,7 @@
 | M13 | O mesmo envio | Participante; visitante | Publicado | — | Nada | Participante: 403, "Esta área é só para organizadores."; visitante: 303 para `/login?next=…`; o ingresso continua sem check-in |
 | M14 | O mesmo envio, com `Origin` de outro site | Qualquer um | Publicado | — | Nada | 403, "Envio recusado: o formulário não veio de uma página da Catraca." |
 | M15 | Abre `?checked-in=` com id de outro evento, inexistente, mal formado ou de ingresso sem check-in | Dono | Publicado | — | — | 200, a página sem resultado (A4) |
-| M16 | Abre `GET …/check-ins` | Dono | Publicado | — | — | 303 para a gestão (A5) |
+| M16 | Abre `GET …/check-ins` | Dono; outro organizador | Publicado; ou id inexistente ou mal formado | — | — | Dono: 303 para a gestão; outro organizador, ou id inexistente ou mal formado: 404, "Página não encontrada.", sem nenhum dado do evento (A5) |
 | **Concorrência** | | | | | | |
 | M17 | A trava do evento presa além de 5 s | Dono | Publicado | Confirmado, sem check-in | Desfaz | 503, a mensagem de disputa; o ingresso continua sem check-in (A10) |
 | **Harness** | | | | | | |
@@ -121,7 +123,7 @@ Cada linha é um caso de teste. A matriz passa das ~15 linhas porque R10 tem cin
 |---|---|---|
 | `GET /organizer/events/{id}` (F03), com `?checked-in=` | Organizador dono | 200, com a seção de check-in no publicado (A1) e o resultado de A4 (M1, M15) |
 | `POST /organizer/events/{id}/check-ins` (`code`) | Organizador dono | 303 (M1, M10); 422 (M2 a M9, M11); 404 (M12); 503 (M17). Participante: 403; visitante: 303 para a entrada (M13); origem alheia: 403 (M14) |
-| `GET /organizer/events/{id}/check-ins` | Organizador dono | 303 para a gestão (M16) |
+| `GET /organizer/events/{id}/check-ins` | Organizador dono | 303 para a gestão; outro organizador, id inexistente ou mal formado: 404 (M16) |
 
 - Casos de uso para as próximas features: `CheckInTicketUseCase.execute({ eventId, organizerId, code, signal })` devolve `{ outcome, ticketId? }`, ou lança `EventNotFoundError`. A F07 acrescenta o resultado de evento cancelado.
 

@@ -35,6 +35,27 @@ export class TicketInMemoryRepository implements TicketRepository {
     return true;
   }
 
+  /** The `[eventId, code]` asked of `findInEvent`. */
+  readonly inEventLookups: (readonly [string, string])[] = [];
+
+  async findInEvent(eventId: string, code: string): Promise<Ticket | undefined> {
+    this.inEventLookups.push([eventId, code]);
+    return this.saved.find((ticket) => ticket.eventId === eventId && ticket.code === code);
+  }
+
+  /** The same condition as the SQL: confirmed and without a check-in. */
+  async markCheckedIn(id: string, at: Date): Promise<boolean> {
+    const index = this.saved.findIndex(
+      (ticket) => ticket.id === id && ticket.status === 'confirmed' && ticket.checkedInAt === null,
+    );
+    const ticket = this.saved[index];
+    if (ticket === undefined) {
+      return false;
+    }
+    this.saved[index] = { ...ticket, checkedInAt: at };
+    return true;
+  }
+
   /** What `listByAccount` finds, in the order of the test: the order and the join are SQL, proved by the HTTP tests. */
   readonly ofAccounts: TicketOfAccount[] = [];
   /** The accounts asked of `listByAccount`. */

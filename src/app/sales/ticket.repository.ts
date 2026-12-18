@@ -16,6 +16,16 @@ export interface TicketRepository {
    */
   changeStatus(id: string, from: TicketStatus, to: TicketStatus): Promise<boolean>;
   /**
+   * The ticket with this code in this event, whatever its status; `undefined` if the code does not exist or belongs to
+   * another event, which the check-in does not tell apart (R10).
+   */
+  findInEvent(eventId: string, code: string): Promise<Ticket | undefined>;
+  /**
+   * Marks the check-in at `at`, only if the ticket is confirmed and has none yet. Tells whether it changed (A20 of the
+   * architecture).
+   */
+  markCheckedIn(id: string, at: Date): Promise<boolean>;
+  /**
    * The tickets bought by the account, whatever their status: the most recent first, and then by id (A12 of the spec of
    * F05). Not the ones of the API with the same e-mail, which belong to no account (A14).
    */

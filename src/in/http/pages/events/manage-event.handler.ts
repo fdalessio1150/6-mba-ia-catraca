@@ -1,8 +1,9 @@
 import type { FastifyReply, FastifyRequest } from 'fastify';
 import { EventStartedError, StartAndVenueLockedError, StartInPastError } from '@/app/events/errors.js';
-import { closedForEditing } from '@/app/events/event.js';
+import { closedForEditing, type Event } from '@/app/events/event.js';
 import type { GetEventUseCase } from '@/app/events/get-event.usecase.js';
-import { CapacityBelowOccupiedError } from '@/app/sales/errors.js';
+import { CapacityBelowOccupiedError, TicketNotFoundError } from '@/app/sales/errors.js';
+import type { GetTicketUseCase } from '@/app/sales/get-ticket.usecase.js';
 import type { UpdateEventUseCase } from '@/app/sales/update-event.usecase.js';
 import { requestDeadline } from '@/in/http/deadline.js';
 import { eventPath, readNotice } from '@/in/http/pages/events/event.model.js';
@@ -16,18 +17,39 @@ import {
   wantsToPublish,
 } from '@/in/http/pages/events/event-form.model.js';
 import { ownedEvent, sendManageEventPage } from '@/in/http/pages/events/event-page.js';
+import { allowedResult, type CheckInResult, readCheckedIn } from '@/in/http/pages/sales/check-in.model.js';
 
 /** The page of one event, and the form that edits it. */
 export class ManageEventHandler {
   constructor(
     private readonly getEvent: GetEventUseCase,
     private readonly updateEvent: UpdateEventUseCase,
+    private readonly getTicket: GetTicketUseCase,
   ) {}
 
   readonly show = async (request: FastifyRequest, reply: FastifyReply): Promise<FastifyReply> => {
     const event = await ownedEvent(this.getEvent, request);
-    return sendManageEventPage(reply, event, savedEventFormView(event), { notice: readNotice(request.query, 'event') });
+    return sendManageEventPage(reply, event, savedEventFormView(event), {
+      notice: readNotice(request.query, 'event'),
+      checkIn: await this.checkedIn(event, request.query),
+    });
   };
+
+  /** The entry of `?checked-in=`, where "Entrada liberada" leads; any other id is ignored, without a word (A4 of F06). */
+  private async checkedIn(event: Event, query: unknown): Promise<CheckInResult | undefined> {
+    const ticketId = readCheckedIn(query);
+    if (ticketId === undefined) {
+      return undefined;
+    }
+    try {
+      return allowedResult(await this.getTicket.execute({ ticketId }), event.id);
+    } catch (error) {
+      if (error instanceof TicketNotFoundError) {
+        return undefined;
+      }
+      throw error;
+    }
+  }
 
   readonly submit = async (request: FastifyRequest, reply: FastifyReply): Promise<FastifyReply> => {
     // Before the fields: the event of another organizer is not found, whatever was sent (R13).
