@@ -51,7 +51,23 @@ export function eventView(event: Event) {
   };
 }
 
-/** `page`: the management page of an event, or the list. Empty if the address asks for none, or for one of another page. */
-export function readNotice(query: unknown, page: keyof typeof notices): string {
-  return notices[page].get(withNotice.safeParse(query).data?.notice ?? '') ?? '';
+function requestedNotice(query: unknown): string {
+  return withNotice.safeParse(query).data?.notice ?? '';
+}
+
+/** The notice of the list. Empty if the address asks for none, or for one of another page. */
+export function readListNotice(query: unknown): string {
+  return notices.list.get(requestedNotice(query)) ?? '';
+}
+
+/**
+ * The notice of the management page of an event, as that of the list. That of the cancellation only shows if the event
+ * is cancelled: an address written by hand does not announce it (A3 of the spec of F07).
+ */
+export function readEventNotice(query: unknown, event: Event): string {
+  const requested = requestedNotice(query);
+  if (requested === 'cancelled' && event.status !== 'cancelled') {
+    return '';
+  }
+  return notices.event.get(requested) ?? '';
 }

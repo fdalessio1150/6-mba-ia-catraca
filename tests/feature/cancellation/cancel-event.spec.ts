@@ -19,6 +19,7 @@ const warning =
 const notice =
   '<p class="notice" role="status">Evento cancelado. Os ingressos confirmados foram estornados e os pendentes, cancelados.</p>';
 const started = 'O evento já começou e não pode mais ser editado.';
+const draftRefused = '<p class="error" role="alert">Rascunho não se cancela: para tirá-lo da lista, exclua-o.</p>';
 // The slow final stays pending for at least 3 s in the gates, and the cancellation comes before that.
 const slowCard = '4000000000000003';
 
@@ -181,4 +182,97 @@ test('o log diz o evento e quantos ingressos foram estornados e cancelados (A14)
   const lines = await cancellationLogs(event.id);
   expect(lines).toHaveLength(1);
   expect(lines[0]).toMatchObject({ level: 30, eventId: event.id, refunded: 1, cancelledTickets: 2 });
+});
+
+describe('cancelar de novo não muda nada (M6, A4)', () => {
+  test('outra confirmação responde como a primeira, sem mudar o ingresso nem registrar outro log', async () => {
+    const { browser } = await logInOrganizer();
+    const event = await publishedEvent(browser);
+    const later = await publishedEvent(browser);
+    const { ticketId } = await confirmedTicket(event.id);
+    await cancel(browser, event);
+
+    const managed = await cancel(browser, event);
+
+    expect(managed.html).toContain(notice);
+    expect(managed.html).toContain('<span class="status">Cancelado</span>');
+    expect(await ticketStatusOf(ticketId)).toBe('refunded');
+    // The log keeps the order: with the line of a later cancellation there, one of the repeated would be too.
+    await cancel(browser, later);
+    expect(await cancellationLogs(later.id)).toHaveLength(1);
+    expect(await cancellationLogs(event.id)).toHaveLength(1);
+  });
+
+  test('dois envios ao mesmo tempo: os dois respondem como o primeiro, com um log só', async () => {
+    const { browser } = await logInOrganizer();
+    const event = await publishedEvent(browser);
+    const later = await publishedEvent(browser);
+    const { ticketId } = await confirmedTicket(event.id);
+
+    const pages = await Promise.all([
+      browser.submit(`${event.path}/cancellation`),
+      browser.submit(`${event.path}/cancellation`),
+    ]);
+
+    expect(pages.map(({ status, location }) => [status, location])).toEqual([
+      [303, `${event.path}?notice=cancelled`],
+      [303, `${event.path}?notice=cancelled`],
+    ]);
+    expect(await ticketStatusOf(ticketId)).toBe('refunded');
+    await cancel(browser, later);
+    expect(await cancellationLogs(later.id)).toHaveLength(1);
+    expect(await cancellationLogs(event.id)).toHaveLength(1);
+  });
+
+  test('abrir a confirmação leva à gestão', async () => {
+    const { browser } = await logInOrganizer();
+    const event = await publishedEvent(browser);
+    await cancel(browser, event);
+
+    const opened = await browser.open(`${event.path}/cancellation`);
+
+    expect(opened.status).toBe(303);
+    expect(opened.location).toBe(event.path);
+  });
+});
+
+describe('rascunho não se cancela (M7, A1)', () => {
+  test('abrir a confirmação leva à gestão', async () => {
+    const { browser } = await logInOrganizer();
+    const event = await createEvent(browser);
+
+    const opened = await browser.open(`${event.path}/cancellation`);
+
+    expect(opened.status).toBe(303);
+    expect(opened.location).toBe(event.path);
+  });
+
+  test('o envio direto é recusado: 422 na gestão, com a mensagem, e o evento continua rascunho', async () => {
+    const { browser } = await logInOrganizer();
+    const event = await createEvent(browser);
+
+    const page = await browser.submit(`${event.path}/cancellation`);
+
+    expect(page.status).toBe(422);
+    expect(page.html).toContain(draftRefused);
+    expect(page.html).toContain('<span class="status">Rascunho</span>');
+    expect(page.html).toContain(`<form method="post" action="${event.path}">`);
+    const managed = await browser.open(event.path);
+    expect(managed.status).toBe(200);
+    expect(managed.html).toContain('<span class="status">Rascunho</span>');
+    expect(managed.html).not.toContain(draftRefused);
+  });
+});
+
+test('o aviso de cancelado só aparece no cancelado: no rascunho e no publicado, o endereço não mostra nada (A3)', async () => {
+  const { browser } = await logInOrganizer();
+  const event = await createEvent(browser);
+  const draft = await browser.open(`${event.path}?notice=cancelled`);
+  await publishEvent(browser, event);
+  const published = await browser.open(`${event.path}?notice=cancelled`);
+
+  for (const page of [draft, published]) {
+    expect(page.status).toBe(200);
+    expect(page.html).not.toContain('role="status"');
+  }
 });

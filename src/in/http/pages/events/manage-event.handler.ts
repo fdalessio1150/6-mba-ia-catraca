@@ -6,7 +6,7 @@ import { CapacityBelowOccupiedError, TicketNotFoundError } from '@/app/sales/err
 import type { GetTicketUseCase } from '@/app/sales/get-ticket.usecase.js';
 import type { UpdateEventUseCase } from '@/app/sales/update-event.usecase.js';
 import { requestDeadline } from '@/in/http/deadline.js';
-import { eventPath, readNotice } from '@/in/http/pages/events/event.model.js';
+import { eventPath, readEventNotice } from '@/in/http/pages/events/event.model.js';
 import {
   capacityBelowOccupied,
   eventFormView,
@@ -30,7 +30,7 @@ export class ManageEventHandler {
   readonly show = async (request: FastifyRequest, reply: FastifyReply): Promise<FastifyReply> => {
     const event = await ownedEvent(this.getEvent, request);
     return sendManageEventPage(reply, event, savedEventFormView(event), {
-      notice: readNotice(request.query, 'event'),
+      notice: readEventNotice(request.query, event),
       checkIn: await this.checkedIn(event, request.query),
     });
   };

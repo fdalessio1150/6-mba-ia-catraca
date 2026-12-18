@@ -90,7 +90,7 @@
 | M3 | Confirma | Dono | Publicado que não começou | Confirmados, com e sem check-in; pendentes; recusados | Grava `cancelled`; confirmados → `refunded`, pendentes → `cancelled`, na mesma transação | 303 para a gestão com o aviso de A3; na API, os novos status já na primeira consulta, bem dentro dos 10 s; recusados continuam `declined` |
 | M4 | Confirma | Dono | Publicado que já começou (PRD J3.8e) | Confirmados | Como M3 | Como M3 |
 | M5 | Confirma, sem ingressos | Dono | Publicado | Nenhum | Grava `cancelled` | Como M3 |
-| M6 | Confirma de novo, ou dois envios ao mesmo tempo; ou abre a confirmação | Dono | Cancelado | Já mudados | Nada | 303 para a gestão, com o aviso; nenhum status muda; um log só (A4) |
+| M6 | Confirma de novo, ou dois envios ao mesmo tempo; ou abre a confirmação | Dono | Cancelado | Já mudados | Nada | Envio: 303 para a gestão, com o aviso; abrir: 303 para a gestão. Nenhum status muda; um log só (A4) |
 | M7 | Envia a confirmação direto; ou abre a confirmação | Dono | Rascunho | — | Nada | Envio: 422, a mensagem de A1; abrir: 303 para a gestão. O rascunho continua rascunho |
 | **Efeitos fora da gestão** | | | | | | |
 | M8 | Lista pela API; abre a vitrine | Parceiro; qualquer um | Cancelado | — | — | Não aparece |
