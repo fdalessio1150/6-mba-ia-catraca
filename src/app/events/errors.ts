@@ -52,3 +52,12 @@ export class DraftCancellationError extends AppError {
     super('A draft cannot be cancelled');
   }
 }
+
+/** Cancelling is for good (R11): no edition, publication or deletion after it (A7 of the spec of F07). */
+export class EventCancelledError extends AppError {
+  readonly category = 'rule-violated';
+
+  constructor() {
+    super('The event was cancelled and can no longer be changed');
+  }
+}

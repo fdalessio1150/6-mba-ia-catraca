@@ -17,7 +17,7 @@
 <%- include('check-in.ejs', { path: event.path, result: checkIn.result }) %>
 <% } -%>
 <h2>Editar evento</h2>
-<% if (editable) { -%>
+<% if (!closed) { -%>
 <form method="post" action="<%= event.path %>">
 <%- include('event-fields.ejs', { locked: event.published ? event : null }) %>
   <%# The first button is the one of the Enter key: it only saves. -%>
@@ -26,7 +26,7 @@
 </form>
 <% if (!event.published) { %><p><a class="button" href="<%= event.path %>/deletion">Excluir rascunho</a></p><% } %>
 <% } else { -%>
-<p class="error" role="alert">O evento já começou e não pode mais ser editado.</p>
+<p class="error" role="alert"><%= closed %></p>
 <% } -%>
 <% if (event.published) { -%>
 <%- include('cancel-event-section.ejs', { path: event.path }) %>

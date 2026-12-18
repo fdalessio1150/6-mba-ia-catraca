@@ -1,5 +1,10 @@
 import type { FastifyReply, FastifyRequest } from 'fastify';
-import { EventStartedError, StartAndVenueLockedError, StartInPastError } from '@/app/events/errors.js';
+import {
+  EventCancelledError,
+  EventStartedError,
+  StartAndVenueLockedError,
+  StartInPastError,
+} from '@/app/events/errors.js';
 import { closedForEditing, type Event } from '@/app/events/event.js';
 import type { GetEventUseCase } from '@/app/events/get-event.usecase.js';
 import { CapacityBelowOccupiedError, TicketNotFoundError } from '@/app/sales/errors.js';
@@ -16,7 +21,7 @@ import {
   startInPast,
   wantsToPublish,
 } from '@/in/http/pages/events/event-form.model.js';
-import { ownedEvent, sendManageEventPage } from '@/in/http/pages/events/event-page.js';
+import { ownedEvent, sendCancelledRefusal, sendManageEventPage } from '@/in/http/pages/events/event-page.js';
 import { allowedResult, type CheckInResult, readCheckedIn } from '@/in/http/pages/sales/check-in.model.js';
 
 /** The page of one event, and the form that edits it. */
@@ -55,6 +60,9 @@ export class ManageEventHandler {
     // Before the fields: the event of another organizer is not found, whatever was sent (R13).
     const event = await ownedEvent(this.getEvent, request);
     const now = new Date();
+    if (event.status === 'cancelled') {
+      return sendCancelledRefusal(reply, event);
+    }
     // The page shows the refusal of a started event in place of the form, and no message of a field.
     if (closedForEditing(event, now)) {
       return sendManageEventPage(reply.code(422), event, eventFormView(request.body));
@@ -71,6 +79,11 @@ export class ManageEventHandler {
         signal: requestDeadline(request),
       });
     } catch (error) {
+      // Cancelled since it was read: the page shows it as it is now.
+      if (error instanceof EventCancelledError) {
+        const { event: current } = await this.getEvent.execute(input);
+        return sendCancelledRefusal(reply, current);
+      }
       if (
         error instanceof StartInPastError ||
         error instanceof EventStartedError ||

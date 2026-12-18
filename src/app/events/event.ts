@@ -2,6 +2,7 @@ import { randomBytes } from 'node:crypto';
 import { z } from 'zod';
 import {
   DraftCancellationError,
+  EventCancelledError,
   EventStartedError,
   PublishedEventDeletionError,
   StartAndVenueLockedError,
@@ -57,9 +58,19 @@ export function createDraft(data: Omit<Event, 'id' | 'status'>, now: Date): Even
 /** What the organizer types: everything but who owns the event and where it is in its life. */
 export type EventFields = Omit<Event, 'id' | 'organizerId' | 'status'>;
 
-/** A published event that has started: its start does not change (RN-03), and R01 requires it in the future. */
+/**
+ * A cancelled event, for good (R11), or a published one that has started: its start does not change (RN-03), and R01
+ * requires it in the future.
+ */
 export function closedForEditing(event: Event, now: Date): boolean {
-  return event.status === 'published' && !startsInFuture(event.startsAt, now);
+  return event.status === 'cancelled' || (event.status === 'published' && !startsInFuture(event.startsAt, now));
+}
+
+/** Comes before any other refusal: nothing takes an event out of the cancellation (A7 of the spec of F07). */
+function refuseCancelled(event: Event): void {
+  if (event.status === 'cancelled') {
+    throw new EventCancelledError();
+  }
 }
 
 /** Who bought chose the start and the venue: a published event keeps them (RN-03). */
@@ -70,10 +81,11 @@ export function changesStartOrVenue(event: Event, sent: Pick<Event, 'startsAt' |
 }
 
 /**
- * The refusals of the event come first: that it has started, then another start or venue. A draft whose start has
- * passed is still edited, by moving the start to the future.
+ * The refusals of the event come first: that it was cancelled, that it has started, then another start or venue. A
+ * draft whose start has passed is still edited, by moving the start to the future.
  */
 export function editEvent(event: Event, fields: EventFields, now: Date): Event {
+  refuseCancelled(event);
   if (closedForEditing(event, now)) {
     throw new EventStartedError();
   }
@@ -88,6 +100,7 @@ export function editEvent(event: Event, fields: EventFields, now: Date): Event {
 
 /** Publishing a draft whose start has passed is refused (R01). */
 export function publishEvent(event: Event, now: Date): Event {
+  refuseCancelled(event);
   if (!startsInFuture(event.startsAt, now)) {
     throw new StartInPastError();
   }
@@ -107,6 +120,7 @@ export function cancelEvent(event: Event): Event | undefined {
 
 /** Only a draft is deleted, whatever its start: no one but its owner has seen it. */
 export function deleteDraft(event: Event): void {
+  refuseCancelled(event);
   if (event.status !== 'draft') {
     throw new PublishedEventDeletionError();
   }

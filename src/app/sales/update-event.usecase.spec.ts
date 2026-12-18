@@ -1,5 +1,6 @@
 import { describe, expect, test } from 'vitest';
 import {
+  EventCancelledError,
   EventNotFoundError,
   EventStartedError,
   StartAndVenueLockedError,
@@ -99,6 +100,17 @@ describe('publicado, inclusive depois da leitura do formulário', () => {
 
     expect(events.saved).toEqual([started]);
   });
+});
+
+test('cancelado, inclusive depois da leitura do formulário: recusa e nada muda', async () => {
+  const cancelled = { ...event, status: 'cancelled' } as const;
+  const { events, updateEvent } = await setUp(cancelled);
+
+  await expect(updateEvent.execute({ id: event.id, organizerId: 'usr_1', ...fields })).rejects.toThrow(
+    EventCancelledError,
+  );
+
+  expect(events.saved).toEqual([cancelled]);
 });
 
 describe('com vagas ocupadas (R03, A14 da spec da F04)', () => {

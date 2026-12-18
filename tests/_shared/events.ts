@@ -43,3 +43,20 @@ export async function publishEvent(browser: Browser, event: TestEvent): Promise<
     throw new Error(`The event was not published: ${page.status}\n${page.html}`);
   }
 }
+
+/** A new event of the organizer of `browser`, already published. */
+export async function publishedEvent(browser: Browser, chosen: Partial<EventFields> = {}): Promise<TestEvent> {
+  const event = await createEvent(browser, chosen);
+  await publishEvent(browser, event);
+  return event;
+}
+
+/** A new event of the organizer of `browser`, published and then cancelled. */
+export async function cancelledEvent(browser: Browser, chosen: Partial<EventFields> = {}): Promise<TestEvent> {
+  const event = await publishedEvent(browser, chosen);
+  const page = await browser.submit(`${event.path}/cancellation`);
+  if (page.status !== 303) {
+    throw new Error(`The event was not cancelled: ${page.status}\n${page.html}`);
+  }
+  return event;
+}

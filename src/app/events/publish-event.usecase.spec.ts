@@ -1,5 +1,5 @@
 import { expect, test, vi } from 'vitest';
-import { EventNotFoundError, StartInPastError } from '@/app/events/errors.js';
+import { EventCancelledError, EventNotFoundError, StartInPastError } from '@/app/events/errors.js';
 import { createDraft } from '@/app/events/event.js';
 import { PublishEventUseCase } from '@/app/events/publish-event.usecase.js';
 import { EventInMemoryRepository } from '../../../tests/_shared/fakes/events/event.in-memory.js';
@@ -56,6 +56,15 @@ test('o já publicado não muda nada, nem depois do início', async () => {
 
   expect(update).not.toHaveBeenCalled();
   expect(events.saved).toEqual([published]);
+});
+
+test('o cancelado é recusado, e continua cancelado', async () => {
+  const cancelled = { ...createDraft(data, new Date()), status: 'cancelled' } as const;
+  const { events, publishEvent } = await setUp(cancelled);
+
+  await expect(publishEvent.execute({ id: cancelled.id, organizerId: 'usr_1' })).rejects.toThrow(EventCancelledError);
+
+  expect(events.saved).toEqual([cancelled]);
 });
 
 test("repassa o sinal do pedido à Unit of Work, para o prazo desfazer a transação", async () => {

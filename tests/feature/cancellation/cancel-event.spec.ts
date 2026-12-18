@@ -3,7 +3,7 @@ import { describe, expect, test } from 'vitest';
 import { readLogs } from '../../../scripts/lib.mjs';
 import { logInOrganizer } from '../../_shared/accounts.js';
 import type { Browser, Page } from '../../_shared/browser.js';
-import { createEvent, type EventFields, publishEvent, startingIn, type TestEvent } from '../../_shared/events.js';
+import { createEvent, publishedEvent, publishEvent, startingIn, type TestEvent } from '../../_shared/events.js';
 import {
   availableSeatsOf,
   callApi,
@@ -22,13 +22,6 @@ const started = 'O evento já começou e não pode mais ser editado.';
 const draftRefused = '<p class="error" role="alert">Rascunho não se cancela: para tirá-lo da lista, exclua-o.</p>';
 // The slow final stays pending for at least 3 s in the gates, and the cancellation comes before that.
 const slowCard = '4000000000000003';
-
-/** A new event of the organizer of `browser`, already published. */
-async function publishedEvent(browser: Browser, chosen: Partial<EventFields> = {}): Promise<TestEvent> {
-  const event = await createEvent(browser, chosen);
-  await publishEvent(browser, event);
-  return event;
-}
 
 /** The section "Cancelar evento" of the management page, or `''` if there is none. */
 function cancellationSection({ html }: Page): string {
