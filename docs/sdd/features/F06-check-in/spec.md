@@ -1,6 +1,6 @@
 # F06 — Check-in
 
-**Status:** aprovado
+**Status:** implementado
 > **Pronto quando:** nenhuma célula da matriz tem "?"; CA-28, CX-01, CX-07 e CX-11 têm item no contrato, e cada item aponta uma linha da matriz; todo item de "Provê" e "Consome" diz a interface concreta; o contrato da feature está pronto; nenhuma pergunta bloqueante em aberto. O plano da F06 pode começar.
 
 ## Em aberto
@@ -28,6 +28,8 @@
 - A12: Log de cada tentativa que chega ao código, em `info`: `check-in`, com `eventId`, o resultado (`allowed`, `invalid`, `not_confirmed`, `already_used`) e o `ticketId` quando o ingresso foi achado. Nunca o código digitado: um código válido é o que libera a entrada.
 - A13: Na wave paralela, a avaliação roda numa worktree, com a porta de `CATRACA_PORT` (AGENTS.md); o contrato usa essa porta, e a 8081 quando ela não está definida (spec da F05, A18).
 - A14: O ingresso comprado pela vitrine (F05) passa pelo mesmo caminho, porque a busca é pelo código no evento, sem olhar o canal. O contrato da F06 usa só compras pela API, para rodar sem a F05; a F08 confere os dois canais no painel.
+- A15: O código digitado volta inteiro na resposta 422, sem limite próprio de tamanho: o teto é o do corpo do pedido, que dá 413 acima dele, e só o organizador dono chega ao envio (contraprova de `avaliacoes/2026-12-15-194002-61adf03.md`).
+- A16: Caracteres de controle, inclusive o nulo, voltam no eco como foram digitados, com o escape do HTML: o navegador mostra o nulo como "�", não há injeção, e a mensagem continua a de A7 (mesma contraprova).
 
 ## Contexto
 - **Cobre:** CA-28, CX-01, CX-07, CX-11; R04 (o check-in na página de gestão), R09, R10, R13; PRD A23, A24; J3.6a a 6c; o "Guardado por feature" da F06 (minúsculas e espaços nas pontas). "Evento cancelado", o segundo item de R10, entra com a F07 (CX-16).
