@@ -1,11 +1,11 @@
 # Estado
 
 - **Fluxo:** completo
-- **Fase:** avaliação
+- **Fase:** F07 concluída, aguardando o PR
 - **Feature atual:** F07
-- **Feito:** briefing ✔, PRD ✔, arquitetura ✔, F01 ✔, F02 ✔, F03 ✔ (PR #3 mesclado), F04 ✔ (PR #4 mesclado), F05 ✔ (PR #6 mesclado), F06 ✔ (PR #7 mesclado)
+- **Feito:** briefing ✔, PRD ✔, arquitetura ✔, F01 ✔, F02 ✔, F03 ✔ (PR #3 mesclado), F04 ✔ (PR #4 mesclado), F05 ✔ (PR #6 mesclado), F06 ✔ (PR #7 mesclado), F07 ✔
 - **Arquitetura:** criada (D1–D5), `docs/sdd/arquitetura.md`
-- **Próximo:** `/sdd avaliar F07` (nova avaliação completa, depois da correção da T08)
+- **Próximo:** PR da F07 para a `main` (o merge é do usuário); depois do merge, `/sdd spec F08`
 - **Pendências:**
   - organização das skills: guardar as de terceiros também em `docs/referencias/` com link em `.claude/skills/`; genéricas × específicas fica para depois da entrega
   - specs da F02 em diante: a pasta de cada feature usa o nome que já está no mapa do `README.md`
@@ -20,5 +20,5 @@
 | F04 Venda pela API de parceiros | 4 | concluída | `feat/F04-venda-api-parceiros`, PR #4 | `docs/sdd/features/F04-venda-api-parceiros/avaliacoes/2026-12-15-142202-5d1b544.md` |
 | F05 Vitrine e Meus ingressos | 5 (paralela) | concluída | `feat/F05-vitrine-meus-ingressos`, PR #6 | `docs/sdd/features/F05-vitrine-meus-ingressos/avaliacoes/2026-12-15-194616-3d7d5e8.md` |
 | F06 Check-in | 5 (paralela) | concluída | `feat/F06-check-in`, PR #7 | `docs/sdd/features/F06-check-in/avaliacoes/2026-12-15-194002-61adf03.md` |
-| F07 Cancelamento de evento | 6 | avaliando | `feat/F07-cancelamento-evento` | `docs/sdd/features/F07-cancelamento-evento/avaliacoes/2026-12-18-160717-924e2b2.md` |
+| F07 Cancelamento de evento | 6 | concluída | `feat/F07-cancelamento-evento` | `docs/sdd/features/F07-cancelamento-evento/avaliacoes/2026-12-18-162923-6e35bfc.md` |
 | F08 Painel do evento | 7 | a planejar | — | — |

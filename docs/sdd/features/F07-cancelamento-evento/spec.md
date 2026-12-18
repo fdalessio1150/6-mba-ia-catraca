@@ -1,6 +1,6 @@
 # F07 — Cancelamento de evento
 
-**Status:** aprovado
+**Status:** implementado
 > **Pronto quando:** nenhuma célula da matriz tem "?"; CA-29, CA-30, CA-36, CX-01, CX-08, CX-12, CX-14 e CX-16 têm item no contrato, e cada item aponta uma linha da matriz; todo item de "Provê" e "Consome" diz a interface concreta; o contrato da feature está pronto; nenhuma pergunta bloqueante em aberto. O plano da F07 pode começar.
 
 ## Em aberto
@@ -31,6 +31,7 @@
 **Outros**
 - A14: Log do cancelamento, em `info`: `event cancelled`, com `eventId` e quantos ingressos foram estornados e cancelados. O cancelamento repetido (A4) não registra nada.
 - A15: O README ganha, no "Mapa dos artefatos", os links dos PRs da wave paralela: F05, `https://github.com/fdalessio1150/6-mba-ia-catraca/pull/6`, e F06, `https://github.com/fdalessio1150/6-mba-ia-catraca/pull/7` (CA-36, PRD A6).
+- A18: O C14 aceita qualquer proporção de compras aceitas e recusadas, então pode passar sem que as compras e o cancelamento se cruzem. Fica assim: a disputa é coberta pelos testes de `tests/feature/cancellation/contention.spec.ts` e, na contraprova de `avaliacoes/2026-12-18-162923-6e35bfc.md`, apareceu em 7 de 20 rodadas, sem nenhum ingresso `confirmed` ou `pending` no fim.
 
 ## Contexto
 - **Cobre:** CA-29, CA-30, CA-36, CX-01, CX-08, CX-12, CX-14, CX-16; R02, R05 (cancelado tem zero vagas), R10 ("Evento cancelado"), R11, R13; PRD A22, A25; J3.8 (8a a 8e), J7.2d, J5.2a.
