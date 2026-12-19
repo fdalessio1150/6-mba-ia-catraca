@@ -50,7 +50,7 @@ docker stop catraca-investiga   # antes dos próximos gates, que apagam o volume
 | `docs/sdd/prd.md` | Features, dependências, waves e critérios de aceite |
 | `docs/sdd/arquitetura.md` | Decisões e padrões que valem para todas as features |
 | `docs/sdd/features/` | Uma pasta por feature: `spec.md`, `contrato.md`, `plano.md` e os relatórios, em `avaliacoes/` |
-| `.claude/skills/` | Skills, inclusive a do fluxo (`/sdd`) |
+| `.claude/skills/sdd/` | A skill do fluxo (`/sdd`) |
 
 ## Onde fica o código
 
@@ -99,7 +99,7 @@ As dependências apontam para `app`. Detalhes e nomes dos arquivos: `docs/sdd/ar
 
 ## Skills
 
-Carregue a skill antes do trabalho. Onde ela contradiz a arquitetura, vale a arquitetura; as exceções conhecidas estão em `docs/sdd/arquitetura.md`, "Skills".
+As da tabela são de terceiros e não ficam no repositório: se estiverem instaladas, carregue a skill antes do trabalho; sem elas, valem a arquitetura e este guia. Onde uma skill contradiz a arquitetura, vale a arquitetura; as exceções conhecidas estão em `docs/sdd/arquitetura.md`, "Skills".
 
 | Trabalho | Skill |
 |---|---|

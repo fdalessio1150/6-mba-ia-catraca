@@ -120,7 +120,7 @@
 
 ## Skills
 
-Em `.claude/skills/`. Onde uma skill contradiz esta arquitetura, vale a arquitetura. A `clean-arch` do curso (`https://github.com/devfullcycle/mba-ia-videomax-harness-scaffold`) serviu só de referência e não fica neste repositório: dela vêm os modelos dos verificadores dos gates (spec da F01); as camadas e as regras dela não valem aqui.
+As da tabela são de terceiros, instaladas em `.claude/skills/` por quem for usá-las, e não ficam no repositório. Onde uma skill contradiz esta arquitetura, vale a arquitetura. A `clean-arch` do curso (`https://github.com/devfullcycle/mba-ia-videomax-harness-scaffold`) serviu só de referência e não fica neste repositório: dela vêm os modelos dos verificadores dos gates (spec da F01); as camadas e as regras dela não valem aqui.
 
 | Skill | Quando usar | Onde vale a arquitetura |
 |---|---|---|
