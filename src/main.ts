@@ -2,6 +2,7 @@ import { AuthenticateSessionUseCase } from '@/app/accounts/authenticate-session.
 import { LogInUseCase } from '@/app/accounts/log-in.usecase.js';
 import { LogOutUseCase } from '@/app/accounts/log-out.usecase.js';
 import { SignUpUseCase } from '@/app/accounts/sign-up.usecase.js';
+import { GetDashboardUseCase } from '@/app/dashboard/get-dashboard.usecase.js';
 import { CreateEventUseCase } from '@/app/events/create-event.usecase.js';
 import { DeleteEventUseCase } from '@/app/events/delete-event.usecase.js';
 import { GetEventUseCase } from '@/app/events/get-event.usecase.js';
@@ -27,6 +28,7 @@ import { SignUpHandler } from '@/in/http/pages/accounts/sign-up.handler.js';
 import { CancelEventHandler } from '@/in/http/pages/events/cancel-event.handler.js';
 import { CreateEventHandler } from '@/in/http/pages/events/create-event.handler.js';
 import { DeleteEventHandler } from '@/in/http/pages/events/delete-event.handler.js';
+import { ManageEventPage } from '@/in/http/pages/events/event-page.js';
 import { ManageEventHandler } from '@/in/http/pages/events/manage-event.handler.js';
 import { MyEventsHandler } from '@/in/http/pages/events/my-events.handler.js';
 import { PublishEventHandler } from '@/in/http/pages/events/publish-event.handler.js';
@@ -96,8 +98,6 @@ const publishEvent = new PublishEventUseCase(events, unitOfWork);
 const deleteEvent = new DeleteEventUseCase(events, unitOfWork);
 const myEventsHandler = new MyEventsHandler(listEvents);
 const createEventHandler = new CreateEventHandler(createEvent);
-const publishEventHandler = new PublishEventHandler(getEvent, publishEvent);
-const deleteEventHandler = new DeleteEventHandler(getEvent, deleteEvent);
 
 // Sales
 const tickets = new TicketPgRepository(db);
@@ -108,7 +108,6 @@ const purchaseTicket = new PurchaseTicketUseCase(events, tickets, charges, payme
 const getTicket = new GetTicketUseCase(tickets);
 // The edit of an event counts the seats taken (R03), so it belongs to Sales.
 const updateEvent = new UpdateEventUseCase(events, tickets, unitOfWork);
-const manageEventHandler = new ManageEventHandler(getEvent, updateEvent, getTicket);
 const applyDuePayment = new ApplyDuePaymentUseCase(events, tickets, charges, unitOfWork);
 const paymentWorker = new PaymentWorker(
   applyDuePayment,
@@ -125,10 +124,18 @@ const getEventOnSale = new GetEventOnSaleUseCase(events, tickets);
 const showEventHandler = new ShowEventHandler(getEventOnSale);
 const purchaseTicketPageHandler = new PurchaseTicketPageHandler(getEventOnSale, purchaseTicket);
 const checkInTicket = new CheckInTicketUseCase(events, tickets, unitOfWork);
-const checkInHandler = new CheckInHandler(getEvent, checkInTicket);
 // The cancellation settles the tickets (R11), so it belongs to Sales too.
 const cancelEvent = new CancelEventUseCase(events, tickets, unitOfWork);
-const cancelEventHandler = new CancelEventHandler(getEvent, cancelEvent);
+
+// Dashboard
+const getDashboard = new GetDashboardUseCase(events, tickets);
+const manageEventPage = new ManageEventPage(getDashboard);
+// The handlers of Events and Sales that answer with the management page, which has the dashboard.
+const manageEventHandler = new ManageEventHandler(getEvent, updateEvent, getTicket, manageEventPage);
+const publishEventHandler = new PublishEventHandler(getEvent, publishEvent, manageEventPage);
+const deleteEventHandler = new DeleteEventHandler(getEvent, deleteEvent, manageEventPage);
+const checkInHandler = new CheckInHandler(getEvent, checkInTicket, manageEventPage);
+const cancelEventHandler = new CancelEventHandler(getEvent, cancelEvent, manageEventPage);
 
 registerAssets(server);
 registerPages(server, authenticateSession, {

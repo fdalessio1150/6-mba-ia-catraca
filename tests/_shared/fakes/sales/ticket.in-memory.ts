@@ -1,5 +1,5 @@
 import type { Ticket, TicketStatus } from '@/app/sales/ticket.js';
-import type { TicketOfAccount, TicketRepository } from '@/app/sales/ticket.repository.js';
+import type { EventSales, TicketOfAccount, TicketRepository } from '@/app/sales/ticket.repository.js';
 
 export class TicketInMemoryRepository implements TicketRepository {
   /** The `eventIds` of each call to `occupiedSeats`. */
@@ -78,5 +78,15 @@ export class TicketInMemoryRepository implements TicketRepository {
   async listByAccount(accountId: string): Promise<readonly TicketOfAccount[]> {
     this.listedAccounts.push(accountId);
     return this.ofAccounts.filter(({ ticket }) => 'accountId' in ticket.buyer && ticket.buyer.accountId === accountId);
+  }
+
+  /** What `salesOf` answers for each event: the counts are SQL, proved by the HTTP tests. */
+  readonly sales = new Map<string, EventSales>();
+  /** The events asked of `salesOf`. */
+  readonly salesQueries: string[] = [];
+
+  async salesOf(eventId: string): Promise<EventSales | undefined> {
+    this.salesQueries.push(eventId);
+    return this.sales.get(eventId);
   }
 }

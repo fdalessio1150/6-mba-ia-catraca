@@ -7,7 +7,7 @@ import { requestDeadline } from '@/in/http/deadline.js';
 import { requireUser } from '@/in/http/pages/area.js';
 import { eventPath, eventView, readEventId } from '@/in/http/pages/events/event.model.js';
 import { savedEventFormView } from '@/in/http/pages/events/event-form.model.js';
-import { ownedEvent, sendManageEventPage } from '@/in/http/pages/events/event-page.js';
+import { type ManageEventPage, ownedEvent } from '@/in/http/pages/events/event-page.js';
 
 const draftCancellationRefused = 'Rascunho não se cancela: para tirá-lo da lista, exclua-o.';
 
@@ -16,6 +16,7 @@ export class CancelEventHandler {
   constructor(
     private readonly getEvent: GetEventUseCase,
     private readonly cancelEvent: CancelEventUseCase,
+    private readonly page: ManageEventPage,
   ) {}
 
   readonly show = async (request: FastifyRequest, reply: FastifyReply): Promise<FastifyReply> => {
@@ -35,7 +36,7 @@ export class CancelEventHandler {
     } catch (error) {
       if (error instanceof DraftCancellationError) {
         const { event } = await this.getEvent.execute({ id: eventId, organizerId });
-        return sendManageEventPage(reply.code(422), event, savedEventFormView(event), {
+        return this.page.send(reply.code(422), event, savedEventFormView(event), {
           refusal: draftCancellationRefused,
         });
       }

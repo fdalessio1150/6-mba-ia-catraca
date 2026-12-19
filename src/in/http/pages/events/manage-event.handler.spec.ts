@@ -1,6 +1,7 @@
 import { expect, onTestFinished, test, vi } from 'vitest';
 import { AuthenticateSessionUseCase } from '@/app/accounts/authenticate-session.usecase.js';
 import { openSession } from '@/app/accounts/session.js';
+import { GetDashboardUseCase } from '@/app/dashboard/get-dashboard.usecase.js';
 import { StartInPastError } from '@/app/events/errors.js';
 import { createDraft, publishEvent } from '@/app/events/event.js';
 import { GetEventUseCase } from '@/app/events/get-event.usecase.js';
@@ -8,6 +9,7 @@ import { CapacityBelowOccupiedError } from '@/app/sales/errors.js';
 import { GetTicketUseCase } from '@/app/sales/get-ticket.usecase.js';
 import { UpdateEventUseCase } from '@/app/sales/update-event.usecase.js';
 import { describeError } from '@/describe-error.js';
+import { ManageEventPage } from '@/in/http/pages/events/event-page.js';
 import { ManageEventHandler } from '@/in/http/pages/events/manage-event.handler.js';
 import { registerPages } from '@/in/http/pages/pages.routes.js';
 import { createServer } from '@/in/http/server.js';
@@ -35,7 +37,21 @@ async function setUp() {
   await events.save(event);
   const tickets = new TicketInMemoryRepository(new Map());
   const updateEvent = new UpdateEventUseCase(events, tickets, new InMemoryUnitOfWork());
-  const handler = new ManageEventHandler(new GetEventUseCase(events), updateEvent, new GetTicketUseCase(tickets));
+  tickets.sales.set(event.id, {
+    event: { capacity: 50, status: 'draft' },
+    occupied: 0,
+    confirmed: 0,
+    pending: 0,
+    checkedIn: 0,
+    revenueCents: 0,
+    refunded: 0,
+  });
+  const handler = new ManageEventHandler(
+    new GetEventUseCase(events),
+    updateEvent,
+    new GetTicketUseCase(tickets),
+    new ManageEventPage(new GetDashboardUseCase(events, tickets)),
+  );
   const server = createServer({ handlerTimeoutMs: 1000 }, describeError, { apiKey: 'chave' });
   server.log.level = 'silent';
   onTestFinished(() => server.close());

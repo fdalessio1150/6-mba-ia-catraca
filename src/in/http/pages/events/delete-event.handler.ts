@@ -6,7 +6,7 @@ import { requestDeadline } from '@/in/http/deadline.js';
 import { requireUser } from '@/in/http/pages/area.js';
 import { eventPath, eventView, readEventId } from '@/in/http/pages/events/event.model.js';
 import { savedEventFormView } from '@/in/http/pages/events/event-form.model.js';
-import { ownedEvent, sendCancelledRefusal, sendManageEventPage } from '@/in/http/pages/events/event-page.js';
+import { type ManageEventPage, ownedEvent } from '@/in/http/pages/events/event-page.js';
 
 const publishedDeletionRefused = 'Evento publicado não pode ser excluído.';
 
@@ -15,6 +15,7 @@ export class DeleteEventHandler {
   constructor(
     private readonly getEvent: GetEventUseCase,
     private readonly deleteEvent: DeleteEventUseCase,
+    private readonly page: ManageEventPage,
   ) {}
 
   readonly show = async (request: FastifyRequest, reply: FastifyReply): Promise<FastifyReply> => {
@@ -32,11 +33,11 @@ export class DeleteEventHandler {
     } catch (error) {
       if (error instanceof EventCancelledError) {
         const { event } = await this.getEvent.execute(input);
-        return sendCancelledRefusal(reply, event);
+        return this.page.sendCancelledRefusal(reply, event);
       }
       if (error instanceof PublishedEventDeletionError) {
         const { event } = await this.getEvent.execute(input);
-        return sendManageEventPage(reply.code(422), event, savedEventFormView(event), {
+        return this.page.send(reply.code(422), event, savedEventFormView(event), {
           refusal: publishedDeletionRefused,
         });
       }

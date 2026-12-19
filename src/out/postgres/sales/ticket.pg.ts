@@ -1,17 +1,20 @@
 import type { EventStatus } from '@/app/events/event.js';
 import type { Ticket, TicketStatus } from '@/app/sales/ticket.js';
-import type { TicketOfAccount, TicketRepository } from '@/app/sales/ticket.repository.js';
+import type { EventSales, TicketOfAccount, TicketRepository } from '@/app/sales/ticket.repository.js';
 import type { Db } from '@/out/postgres/transaction-context.js';
+
+/** R05: the tickets that hold a seat, of `tickets t`. The only place of the rule. */
+const holdsSeat = "t.status in ('pending', 'confirmed')";
 
 export class TicketPgRepository implements TicketRepository {
   constructor(private readonly db: Db) {}
 
   async occupiedSeats(eventIds: readonly string[]): Promise<ReadonlyMap<string, number>> {
     const { rows } = await this.db.query<{ event_id: string; occupied: string }>(
-      `select event_id, count(*) as occupied
-         from tickets
-        where event_id = any($1) and status in ('pending', 'confirmed')
-        group by event_id`,
+      `select t.event_id, count(*) as occupied
+         from tickets t
+        where t.event_id = any($1) and ${holdsSeat}
+        group by t.event_id`,
       [eventIds],
     );
     // `count` is a bigint, which `pg` hands over as text.
@@ -103,6 +106,51 @@ export class TicketPgRepository implements TicketRepository {
       event: { id: row.event_id, name: row.event_name, startsAt: row.event_starts_at, status: row.event_status },
     }));
   }
+
+  /** One query, which sees a single moment. An event without tickets is one row of the join, with no status to count. */
+  async salesOf(eventId: string): Promise<EventSales | undefined> {
+    const { rows } = await this.db.query<EventSalesRow>(
+      `select e.capacity, e.status,
+              count(*) filter (where ${holdsSeat}) as occupied,
+              count(*) filter (where t.status = 'confirmed') as confirmed,
+              count(*) filter (where t.status = 'pending') as pending,
+              count(*) filter (where t.status = 'confirmed' and t.checked_in_at is not null) as checked_in,
+              coalesce(sum(t.price_cents) filter (where t.status = 'confirmed'), 0) as revenue_cents,
+              count(*) filter (where t.status = 'refunded') as refunded
+         from events e
+         left join tickets t on t.event_id = e.id
+        where e.id = $1
+        group by e.id`,
+      [eventId],
+    );
+    const [row] = rows;
+    return row === undefined ? undefined : toEventSales(row);
+  }
+}
+
+/** `count` and `sum` are bigint, which `pg` hands over as text. */
+type EventSalesRow = Readonly<{
+  capacity: number;
+  status: EventStatus;
+  occupied: string;
+  confirmed: string;
+  pending: string;
+  checked_in: string;
+  revenue_cents: string;
+  refunded: string;
+}>;
+
+/** The limits of the capacity and of the price (R01) keep the revenue far below what a `number` holds exactly. */
+function toEventSales(row: EventSalesRow): EventSales {
+  return {
+    event: { capacity: row.capacity, status: row.status },
+    occupied: Number(row.occupied),
+    confirmed: Number(row.confirmed),
+    pending: Number(row.pending),
+    checkedIn: Number(row.checked_in),
+    revenueCents: Number(row.revenue_cents),
+    refunded: Number(row.refunded),
+  };
 }
 
 type TicketRow = Readonly<{

@@ -1,0 +1,12 @@
+<%# numbers: the name and the value of each, already formatted. The class tells the values from the data of the event. -%>
+<section class="dashboard" aria-labelledby="dashboard-title">
+  <h2 id="dashboard-title">Painel</h2>
+  <dl>
+<% for (const { label, value } of numbers) { -%>
+    <div>
+      <dt><%= label %></dt>
+      <dd class="number"><%= value %></dd>
+    </div>
+<% } -%>
+  </dl>
+</section>
