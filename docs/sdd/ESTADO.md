@@ -1,11 +1,11 @@
 # Estado
 
 - **Fluxo:** completo
-- **Fase:** entrega, verificação final
+- **Fase:** entregue; verificação final aprovada em `docs/sdd/entrega/2026-12-19-152557-2112b85.md`
 - **Feature atual:** — (todas concluídas)
 - **Feito:** briefing ✔, PRD ✔, arquitetura ✔, F01 ✔, F02 ✔, F03 ✔ (PR #3 mesclado), F04 ✔ (PR #4 mesclado), F05 ✔ (PR #6 mesclado), F06 ✔ (PR #7 mesclado), F07 ✔ (PR #8 mesclado), F08 ✔ (PR #9 mesclado)
 - **Arquitetura:** criada (D1–D5), `docs/sdd/arquitetura.md`
-- **Próximo:** `/sdd entregar`: verificação final na `main`, a partir de um clone limpo
+- **Próximo:** nenhum; mudança no produto daqui em diante é spec nova
 - **Pendências:**
   - organização das skills: guardar as de terceiros também em `docs/referencias/` com link em `.claude/skills/`; genéricas × específicas fica para depois da entrega
 
