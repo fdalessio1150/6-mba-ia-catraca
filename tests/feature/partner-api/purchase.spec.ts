@@ -1,7 +1,8 @@
 import { describe, expect, test } from 'vitest';
 import { logInOrganizer } from '../../_shared/accounts.js';
 import { createEvent, publishEvent, startingIn } from '../../_shared/events.js';
-import { availableSeatsOf, callApi, purchase, purchaseOk } from '../../_shared/partner-api.js';
+import { postOversized } from '../../_shared/oversized-body.js';
+import { availableSeatsOf, callApi, partnerKey, purchase, purchaseOk } from '../../_shared/partner-api.js';
 import { setTimeout as sleep } from 'node:timers/promises';
 
 async function publishedEvent(chosen: Parameters<typeof createEvent>[1] = {}) {
@@ -60,8 +61,6 @@ describe('esgotado (M5, M9)', () => {
   });
 });
 
-const validBody = { buyerEmail: 'a@example.com', cardNumber: '4000000000000001' };
-
 describe('corpo inválido (M7, A3)', () => {
   test.each([
     ['sem o e-mail', { cardNumber: '4000000000000001' }],
@@ -113,11 +112,14 @@ describe('corpo inválido (M7, A3)', () => {
 
   test('corpo acima do limite do Fastify (1 MiB): 422, e não 413', async () => {
     const event = await publishedEvent({ capacity: '5' });
-    const body = JSON.stringify({ ...validBody, filler: 'x'.repeat(1024 * 1024) });
 
-    const response = await callApi('POST', `/api/partner/events/${event.id}/purchases`, { body });
+    const response = await postOversized(`/api/partner/events/${event.id}/purchases`, {
+      'Content-Type': 'application/json',
+      'X-Api-Key': partnerKey,
+    });
 
-    expect(response).toMatchObject({ status: 422, body: { error: 'invalid_request' } });
+    expect(response.status).toBe(422);
+    expect(JSON.parse(response.text)).toEqual({ error: 'invalid_request' });
     expect(await availableSeatsOf(event.id)).toBe(5);
   });
 
