@@ -1,6 +1,6 @@
 # F08 — Painel do evento
 
-**Status:** aprovado
+**Status:** implementado
 > **Pronto quando:** nenhuma célula da matriz tem "?"; CA-31, CX-01, CX-09, CX-13, CX-15, CX-17 e CX-18 têm item no contrato, e cada item aponta uma linha da matriz; todo item de "Consome" diz a interface concreta; o contrato da feature está pronto; nenhuma pergunta bloqueante em aberto. O plano da F08 pode começar.
 
 ## Em aberto
