@@ -2,6 +2,7 @@ import { describe, expect, test } from 'vitest';
 import { newEmail, signUpParticipant } from '../../_shared/accounts.js';
 import { Browser } from '../../_shared/browser.js';
 import { createTestPool } from '../../_shared/database.js';
+import { postOversized } from '../../_shared/oversized-body.js';
 import { webUrl } from '../../_shared/stack.js';
 
 const database = createTestPool();
@@ -120,8 +121,16 @@ describe('e-mail já usado', () => {
 });
 
 describe('corpo que o cadastro não lê: a página de erro, com o status do motivo', () => {
+  test('grande demais: 413', async () => {
+    const response = await postOversized('/signup', { 'Content-Type': 'application/x-www-form-urlencoded' });
+
+    expect(response.status).toBe(413);
+    expect(response.contentType).toBe('text/html; charset=utf-8');
+    expect(response.text).toContain(failure);
+    expect(response.text).toContain('href="/login"');
+  });
+
   test.each<[string, number, string, string]>([
-    ['grande demais', 413, 'application/x-www-form-urlencoded', `name=${'a'.repeat(1024 * 1024)}`],
     ['JSON', 415, 'application/json', '{"name":"Ana"}'],
     ['texto', 415, 'text/plain', 'name=Ana'],
   ])('%s: %i', async (_case, status, contentType, body) => {

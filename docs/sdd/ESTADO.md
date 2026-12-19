@@ -7,7 +7,7 @@
 - **Arquitetura:** criada (D1–D5), `docs/sdd/arquitetura.md`
 - **Próximo:** nenhum; mudança no produto daqui em diante é spec nova
 - **Pendências:**
-  - organização das skills: guardar as de terceiros também em `docs/referencias/` com link em `.claude/skills/`; genéricas × específicas fica para depois da entrega
+  - skill `/sdd`: separar o genérico do específico deste projeto, depois da entrega
 
 ## Features
 

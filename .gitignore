@@ -589,3 +589,7 @@ vite.config.ts.timestamp-*
 
 # O código das saídas (adaptadores) fica em src/out/, que os modelos acima ignorariam.
 !src/out/
+
+# Das skills, só a do fluxo do projeto vai para o repositório; as de terceiros ficam na máquina.
+.claude/skills/*
+!.claude/skills/sdd/

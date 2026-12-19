@@ -1,4 +1,5 @@
-// Adaptado de docs/referencias/curso/clean-arch/templates/scaffold/backend/.dependency-cruiser.cjs.
+// Adaptado do .dependency-cruiser.cjs da skill clean-arch do curso:
+// https://github.com/devfullcycle/mba-ia-videomax-harness-scaffold
 // As regras são as de docs/sdd/arquitetura.md ("Organização" e "Dependência entre contextos").
 
 const entryPoints = 'main\\.ts$|migrate\\.ts$';
