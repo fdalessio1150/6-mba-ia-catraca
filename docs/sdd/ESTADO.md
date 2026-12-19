@@ -1,14 +1,13 @@
 # Estado
 
 - **Fluxo:** completo
-- **Fase:** F08 concluída, aguardando o PR
-- **Feature atual:** F08
-- **Feito:** briefing ✔, PRD ✔, arquitetura ✔, F01 ✔, F02 ✔, F03 ✔ (PR #3 mesclado), F04 ✔ (PR #4 mesclado), F05 ✔ (PR #6 mesclado), F06 ✔ (PR #7 mesclado), F07 ✔ (PR #8 mesclado), F08 ✔
+- **Fase:** entrega, verificação final
+- **Feature atual:** — (todas concluídas)
+- **Feito:** briefing ✔, PRD ✔, arquitetura ✔, F01 ✔, F02 ✔, F03 ✔ (PR #3 mesclado), F04 ✔ (PR #4 mesclado), F05 ✔ (PR #6 mesclado), F06 ✔ (PR #7 mesclado), F07 ✔ (PR #8 mesclado), F08 ✔ (PR #9 mesclado)
 - **Arquitetura:** criada (D1–D5), `docs/sdd/arquitetura.md`
-- **Próximo:** PR da F08 para a `main` (o merge é do usuário); depois do merge, `/sdd entregar`
+- **Próximo:** `/sdd entregar`: verificação final na `main`, a partir de um clone limpo
 - **Pendências:**
   - organização das skills: guardar as de terceiros também em `docs/referencias/` com link em `.claude/skills/`; genéricas × específicas fica para depois da entrega
-  - specs da F02 em diante: a pasta de cada feature usa o nome que já está no mapa do `README.md`
 
 ## Features
 
@@ -21,4 +20,4 @@
 | F05 Vitrine e Meus ingressos | 5 (paralela) | concluída | `feat/F05-vitrine-meus-ingressos`, PR #6 | `docs/sdd/features/F05-vitrine-meus-ingressos/avaliacoes/2026-12-15-194616-3d7d5e8.md` |
 | F06 Check-in | 5 (paralela) | concluída | `feat/F06-check-in`, PR #7 | `docs/sdd/features/F06-check-in/avaliacoes/2026-12-15-194002-61adf03.md` |
 | F07 Cancelamento de evento | 6 | concluída | `feat/F07-cancelamento-evento`, PR #8 | `docs/sdd/features/F07-cancelamento-evento/avaliacoes/2026-12-18-162923-6e35bfc.md` |
-| F08 Painel do evento | 7 | concluída | `feat/F08-painel-evento` | `docs/sdd/features/F08-painel-evento/avaliacoes/2026-12-18-180307-37006a5.md` |
+| F08 Painel do evento | 7 | concluída | `feat/F08-painel-evento`, PR #9 | `docs/sdd/features/F08-painel-evento/avaliacoes/2026-12-18-180307-37006a5.md` |
