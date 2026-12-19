@@ -50,7 +50,6 @@ docker stop catraca-investiga   # antes dos próximos gates, que apagam o volume
 | `docs/sdd/prd.md` | Features, dependências, waves e critérios de aceite |
 | `docs/sdd/arquitetura.md` | Decisões e padrões que valem para todas as features |
 | `docs/sdd/features/` | Uma pasta por feature: `spec.md`, `contrato.md`, `plano.md` e os relatórios, em `avaliacoes/` |
-| `docs/referencias/` | Material de consulta, só para leitura |
 | `.claude/skills/` | Skills, inclusive a do fluxo (`/sdd`) |
 
 ## Onde fica o código
@@ -77,7 +76,7 @@ As dependências apontam para `app`. Detalhes e nomes dos arquivos: `docs/sdd/ar
 
 **Fluxo**
 - O trabalho segue o `/sdd`; o próximo passo está em `docs/sdd/ESTADO.md`. Cada feature numa branch própria, integrada à `main` por PR, com os gates passando antes.
-- `docs/rascunho.txt` e `docs/referencias/` são só leitura. Relatório de avaliação commitado nunca é editado.
+- `docs/rascunho.txt` é só leitura. Relatório de avaliação commitado nunca é editado.
 - Quem implementou uma feature não a avalia.
 
 **Idioma**

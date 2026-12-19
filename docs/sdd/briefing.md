@@ -11,7 +11,7 @@
 
 - A1: Este repositório (`origin` = `fdalessio1150/6-mba-ia-catraca` no GitHub) é o da entrega e precisa estar público no fim.
 - A2: Regras, contrato da API, gateway simulado, critérios de aceite e fluxo do avaliador valem exatamente como no rascunho; os documentos do fluxo citam o rascunho (ex.: "rascunho, R07") em vez de copiar.
-- A3: Seguimos com os modelos próprios do fluxo, porque o rascunho diz que o formato é livre. Se o material do curso (PRD Writer, Spec Writer, formato de contrato) aparecer, ele vai para `docs/referencias/curso/` e os modelos são comparados com ele.
+- A3: Seguimos com os modelos próprios do fluxo, porque o rascunho diz que o formato é livre. O material do curso (PRD Writer, Spec Writer, formato de contrato) serviu de comparação e não fica neste repositório.
 
 ## O que é
 

@@ -1,4 +1,5 @@
-// Adaptado de docs/referencias/curso/clean-arch/templates/scaffold/backend/eslint.config.mjs.
+// Adaptado do eslint.config.mjs da skill clean-arch do curso:
+// https://github.com/devfullcycle/mba-ia-videomax-harness-scaffold
 import js from '@eslint/js';
 import globals from 'globals';
 import tseslint from 'typescript-eslint';
